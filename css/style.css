@@ -2687,3 +2687,141 @@ button, input, select, textarea {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* ==========================================================================
+   CITY AUTO-GEOCODING LOOKUP BAR (v1.5)
+   ========================================================================== */
+
+.geocode-box {
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius-md);
+  border: 1px solid color-mix(in srgb, var(--brass) 45%, var(--border));
+  background: color-mix(in srgb, var(--bg-elevated) 75%, var(--bg-card));
+}
+
+.geocode-bar {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+  margin-top: 0.25rem;
+}
+
+.geocode-bar .editorial-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.geocode-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.52rem 1rem;
+  white-space: nowrap;
+}
+
+.geocode-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.geocode-status {
+  margin-top: 0.45rem;
+  font-size: 0.77rem;
+  color: var(--ink-muted);
+  min-height: 1.1em;
+}
+
+.geocode-status.is-ok {
+  color: #3D7A4A;
+}
+
+[data-theme="dark"] .geocode-status.is-ok {
+  color: #7CC88D;
+}
+
+.geocode-status.is-warn {
+  color: var(--accent);
+}
+
+.geocode-status .text-btn {
+  font-size: 0.77rem;
+  text-decoration: underline;
+  color: var(--accent);
+  margin-left: 0.35rem;
+}
+
+.geocode-results {
+  margin-top: 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.geocode-item {
+  width: 100%;
+  text-align: left;
+  padding: 0.56rem 0.78rem;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.geocode-item:hover {
+  border-color: var(--accent);
+  background: var(--bg);
+  transform: translateY(-1px);
+}
+
+.geocode-item-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.geocode-item-title {
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.geocode-item-sub {
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.geocode-item-coords {
+  flex: 0 0 auto;
+  font-size: 0.72rem;
+  color: var(--brass);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+@media (max-width: 560px) {
+  .geocode-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .geocode-item {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

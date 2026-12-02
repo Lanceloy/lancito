@@ -81,6 +81,9 @@
       studioModeNew: '点亮一座新城市',
       studioModePhoto: '冲印胶片照片',
       fieldSelectCity: '选择要更新的城市',
+      fieldCityLookup: '自动查询城市经纬度（输入中/英文城市名或景点，回车或点击查询）',
+      lookupPlaceholder: '例如：汉堡、京都、苏黎世、Hallstatt...',
+      btnGeocode: '自动查坐标',
       fieldCityZh: '城市中文名 *',
       fieldCityEn: '城市英文名 *',
       fieldCountryZh: '国家中文 *',
@@ -192,6 +195,9 @@
       studioModeNew: 'New City',
       studioModePhoto: 'Add Film Photo',
       fieldSelectCity: 'Select City to Update',
+      fieldCityLookup: 'Auto-Lookup Coordinates (Enter city or landmark in Chinese/English)',
+      lookupPlaceholder: 'e.g. Hamburg, Kyoto, Zurich, Hallstatt...',
+      btnGeocode: 'Find Coords',
       fieldCityZh: 'City Name (ZH) *',
       fieldCityEn: 'City Name (EN) *',
       fieldCountryZh: 'Country (ZH) *',
@@ -999,6 +1005,289 @@
     document.getElementById('studio-entry-wrapper').hidden = mode === 'photo';
   }
 
+  // ---------- Automatic Bilingual City Geocoding (Open-Meteo + Nominatim Fallback) ----------
+  function getLocalizedCountryName(countryCode, fallback, lang) {
+    if (countryCode && typeof Intl !== 'undefined' && typeof Intl.DisplayNames === 'function') {
+      try {
+        const dn = new Intl.DisplayNames([lang === 'zh' ? 'zh-CN' : 'en'], { type: 'region' });
+        const resolved = dn.of(String(countryCode).toUpperCase());
+        if (resolved) return resolved;
+      } catch (_) {}
+    }
+    return fallback || '';
+  }
+
+  function inferRegionFromGeo(timezone = '', countryCode = '', lat = 0, lng = 0) {
+    const tz = String(timezone || '');
+    if (tz.startsWith('Europe/')) return 'europe';
+    if (tz.startsWith('Asia/')) return 'asia';
+    if (tz.startsWith('America/')) return 'americas';
+
+    const cc = String(countryCode || '').toUpperCase();
+    const europeCodes = new Set([
+      'DE','FR','IT','ES','PT','GB','IE','NL','BE','LU','CH','AT','CZ','PL','HU','SK','SI',
+      'HR','GR','DK','SE','NO','FI','IS','RO','BG','RS','UA','EE','LV','LT','MC','AD','MT','CY','LI','VA','SM'
+    ]);
+    const asiaCodes = new Set([
+      'CN','JP','KR','TW','HK','MO','SG','TH','VN','MY','ID','PH','IN','LK','NP','KH','LA','MM','MN','AE','TR','QA','OM','JO','IL','KZ','UZ','GE','AM','AZ'
+    ]);
+    const americasCodes = new Set([
+      'US','CA','MX','BR','AR','CL','PE','CO','CR','PA','CU','EC','UY','BO','PY','DO','JM','BS'
+    ]);
+    if (europeCodes.has(cc)) return 'europe';
+    if (asiaCodes.has(cc)) return 'asia';
+    if (americasCodes.has(cc)) return 'americas';
+
+    if (lng >= -25 && lng <= 45 && lat >= 34 && lat <= 72) return 'europe';
+    if (lng > 45 && lng <= 155 && lat >= -12 && lat <= 56) return 'asia';
+    if (lng >= -170 && lng <= -30) return 'americas';
+    return 'other';
+  }
+
+  function setGeocodeStatus(textOrHtml, { tone = 'muted', isHtml = false } = {}) {
+    const el = document.getElementById('geocode-status');
+    if (!el) return;
+    el.classList.remove('is-ok', 'is-warn');
+    if (tone === 'ok') el.classList.add('is-ok');
+    if (tone === 'warn') el.classList.add('is-warn');
+    if (isHtml) {
+      el.innerHTML = textOrHtml;
+    } else {
+      el.textContent = textOrHtml;
+    }
+  }
+
+  async function queryOpenMeteoBilingual(query) {
+    const enc = encodeURIComponent(query);
+    const zhUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${enc}&count=6&language=zh&format=json`;
+    const enUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${enc}&count=6&language=en&format=json`;
+
+    const [zhRes, enRes] = await Promise.allSettled([
+      fetch(zhUrl).then((r) => (r.ok ? r.json() : null)),
+      fetch(enUrl).then((r) => (r.ok ? r.json() : null))
+    ]);
+
+    const zhList = zhRes.status === 'fulfilled' && zhRes.value && Array.isArray(zhRes.value.results) ? zhRes.value.results : [];
+    const enList = enRes.status === 'fulfilled' && enRes.value && Array.isArray(enRes.value.results) ? enRes.value.results : [];
+
+    const enById = new Map(enList.map((item) => [item.id, item]));
+    const zhById = new Map(zhList.map((item) => [item.id, item]));
+    const primary = zhList.length ? zhList : enList;
+
+    return primary.map((item) => {
+      const zhItem = zhById.get(item.id) || item;
+      const enItem = enById.get(item.id) || item;
+      const cc = item.country_code || '';
+      const lat = Number(item.latitude);
+      const lng = Number(item.longitude);
+      return {
+        nameZh: zhItem.name || enItem.name || query,
+        nameEn: enItem.name || zhItem.name || query,
+        countryZh: getLocalizedCountryName(cc, zhItem.country || enItem.country, 'zh'),
+        countryEn: getLocalizedCountryName(cc, enItem.country || zhItem.country, 'en'),
+        admin: (state.lang === 'zh' ? zhItem.admin1 : enItem.admin1) || item.admin1 || '',
+        lat,
+        lng,
+        region: inferRegionFromGeo(item.timezone, cc, lat, lng)
+      };
+    });
+  }
+
+  async function queryNominatimFallback(query) {
+    const enc = encodeURIComponent(query);
+    const zhUrl = `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&accept-language=zh-CN&q=${enc}`;
+    const enUrl = `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&accept-language=en&q=${enc}`;
+
+    const [zhRes, enRes] = await Promise.allSettled([
+      fetch(zhUrl).then((r) => (r.ok ? r.json() : [])),
+      fetch(enUrl).then((r) => (r.ok ? r.json() : []))
+    ]);
+
+    const zhList = zhRes.status === 'fulfilled' && Array.isArray(zhRes.value) ? zhRes.value : [];
+    const enList = enRes.status === 'fulfilled' && Array.isArray(enRes.value) ? enRes.value : [];
+    const enByPlace = new Map(enList.map((item) => [item.place_id, item]));
+    const primary = zhList.length ? zhList : enList;
+
+    const extractCity = (item) => {
+      const addr = item.address || {};
+      return addr.city || addr.town || addr.village || addr.municipality || addr.county || item.name || (item.display_name || '').split(',')[0].trim();
+    };
+
+    return primary.map((item) => {
+      const enItem = enByPlace.get(item.place_id) || item;
+      const cc = ((item.address && item.address.country_code) || '').toUpperCase();
+      const lat = Number(item.lat);
+      const lng = Number(item.lon);
+      return {
+        nameZh: extractCity(item),
+        nameEn: extractCity(enItem),
+        countryZh: getLocalizedCountryName(cc, item.address && item.address.country, 'zh'),
+        countryEn: getLocalizedCountryName(cc, enItem.address && enItem.address.country, 'en'),
+        admin: (item.address && (item.address.state || item.address.region)) || '',
+        lat,
+        lng,
+        region: inferRegionFromGeo('', cc, lat, lng)
+      };
+    });
+  }
+
+  function applyGeocodeCandidate(cand) {
+    if (!cand) return;
+    const latStr = Number(cand.lat).toFixed(4);
+    const lngStr = Number(cand.lng).toFixed(4);
+
+    document.getElementById('new-city-zh').value = cand.nameZh || '';
+    document.getElementById('new-city-en').value = cand.nameEn || '';
+    document.getElementById('new-country-zh').value = cand.countryZh || '';
+    document.getElementById('new-country-en').value = cand.countryEn || '';
+    document.getElementById('new-city-lat').value = latStr;
+    document.getElementById('new-city-lng').value = lngStr;
+    document.getElementById('new-city-region').value = cand.region || 'other';
+
+    const resultsEl = document.getElementById('geocode-results');
+    if (resultsEl) resultsEl.hidden = true;
+
+    // Smoothly glide background 3D globe to preview the pin location
+    if (globeEngine && globeEngine.globe) {
+      globeEngine.setAutoRotate(false, true);
+      globeEngine.globe.pointOfView({ lat: cand.lat, lng: cand.lng, altitude: 0.72 }, 900);
+    }
+
+    // Check if this city is already lit on the atlas
+    const slug = (cand.nameEn || '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const duplicate = state.cities.find(
+      (c) =>
+        c.id === slug ||
+        (Math.abs(c.lat - cand.lat) < 0.12 && Math.abs(c.lng - cand.lng) < 0.12)
+    );
+
+    if (duplicate) {
+      const dupName = escapeHtml(localize(duplicate.name));
+      setGeocodeStatus(
+        state.lang === 'zh'
+          ? `⚠️ 已填入坐标（${formatCoords(cand.lat, cand.lng)}），但地球仪上似乎已点亮「${dupName}」<button type="button" class="text-btn" id="btn-switch-existing">直接给它追加更新 →</button>`
+          : `⚠️ Coords filled (${formatCoords(cand.lat, cand.lng)}), but "${dupName}" already exists on the atlas. <button type="button" class="text-btn" id="btn-switch-existing">Update it instead →</button>`,
+        { tone: 'warn', isHtml: true }
+      );
+      const switchBtn = document.getElementById('btn-switch-existing');
+      if (switchBtn) {
+        switchBtn.addEventListener('click', () => {
+          setStudioMode('update');
+          populateStudioCitySelect(duplicate.id);
+        });
+      }
+      return;
+    }
+
+    const displayName = state.lang === 'zh' ? `${cand.nameZh} (${cand.countryZh})` : `${cand.nameEn} (${cand.countryEn})`;
+    setGeocodeStatus(
+      state.lang === 'zh'
+        ? `✓ 已自动填入「${displayName}」坐标：${formatCoords(cand.lat, cand.lng)}`
+        : `✓ Auto-filled "${displayName}": ${formatCoords(cand.lat, cand.lng)}`,
+      { tone: 'ok' }
+    );
+  }
+
+  function renderGeocodeResults(candidates) {
+    const resultsEl = document.getElementById('geocode-results');
+    if (!resultsEl) return;
+
+    if (!candidates.length) {
+      resultsEl.hidden = true;
+      setGeocodeStatus(
+        state.lang === 'zh'
+          ? '未找到匹配地点，请尝试输入更常见的英文名或中文城市名（也可直接手动填经纬度）。'
+          : 'No matching location found. Try a broader city name or enter coordinates manually.',
+        { tone: 'warn' }
+      );
+      return;
+    }
+
+    // If only 1 exact result, apply immediately for a zero-friction flow
+    if (candidates.length === 1) {
+      applyGeocodeCandidate(candidates[0]);
+      return;
+    }
+
+    setGeocodeStatus(
+      state.lang === 'zh'
+        ? `找到 ${candidates.length} 个匹配结果，点击下方对应城市即可自动填表：`
+        : `Found ${candidates.length} matches—click one to auto-fill:`,
+      { tone: 'muted' }
+    );
+
+    resultsEl.innerHTML = candidates
+      .map((c, idx) => {
+        const title = state.lang === 'zh' ? `${c.nameZh}${c.nameEn && c.nameEn !== c.nameZh ? ' · ' + c.nameEn : ''}` : `${c.nameEn}${c.nameZh && c.nameZh !== c.nameEn ? ' · ' + c.nameZh : ''}`;
+        const country = state.lang === 'zh' ? c.countryZh : c.countryEn;
+        const sub = [c.admin, country].filter(Boolean).join(' · ');
+        return `
+          <button type="button" class="geocode-item" data-geo-idx="${idx}">
+            <span class="geocode-item-main">
+              <span class="geocode-item-title">${escapeHtml(title)}</span>
+              <span class="geocode-item-sub">${escapeHtml(sub)}</span>
+            </span>
+            <span class="geocode-item-coords">${formatCoords(c.lat, c.lng)}</span>
+          </button>
+        `;
+      })
+      .join('');
+
+    resultsEl.hidden = false;
+    resultsEl.querySelectorAll('[data-geo-idx]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = parseInt(btn.dataset.geoIdx, 10);
+        if (candidates[idx]) applyGeocodeCandidate(candidates[idx]);
+      });
+    });
+  }
+
+  async function handleGeocodeLookup() {
+    const lookupInput = document.getElementById('new-city-lookup');
+    const zhInput = document.getElementById('new-city-zh');
+    const enInput = document.getElementById('new-city-en');
+    const btn = document.getElementById('btn-geocode-city');
+    const resultsEl = document.getElementById('geocode-results');
+
+    const query = (
+      (lookupInput && lookupInput.value.trim()) ||
+      (zhInput && zhInput.value.trim()) ||
+      (enInput && enInput.value.trim()) ||
+      ''
+    );
+
+    if (!query) {
+      setGeocodeStatus(
+        state.lang === 'zh' ? '请先输入想点亮的城市名（中/英文皆可）。' : 'Please enter a city name first.',
+        { tone: 'warn' }
+      );
+      if (lookupInput) lookupInput.focus();
+      return;
+    }
+
+    if (btn) btn.disabled = true;
+    if (resultsEl) resultsEl.hidden = true;
+    setGeocodeStatus(state.lang === 'zh' ? `⏳ 正在查询「${query}」的经纬度...` : `⏳ Looking up "${query}"...`);
+
+    try {
+      let candidates = await queryOpenMeteoBilingual(query);
+      if (!candidates.length) {
+        candidates = await queryNominatimFallback(query);
+      }
+      renderGeocodeResults(candidates);
+    } catch (err) {
+      console.error('Geocoding lookup failed:', err);
+      setGeocodeStatus(
+        state.lang === 'zh'
+          ? '坐标查询服务暂时无法访问，请检查网络或手动填入经纬度。'
+          : 'Geocoding service temporarily unavailable. Please enter coordinates manually.',
+        { tone: 'warn' }
+      );
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
   async function handleLocalPhotoSelected(file) {
     if (!file) return;
     state.pendingPhotoFile = file;
@@ -1496,10 +1785,16 @@
       const input = document.getElementById('photo-file-input');
       if (input) input.value = '';
     } else {
-      ['entry-title-zh', 'entry-title-en', 'entry-excerpt-zh', 'entry-excerpt-en', 'entry-markdown', 'entry-cover'].forEach((id) => {
+      [
+        'entry-title-zh', 'entry-title-en', 'entry-excerpt-zh', 'entry-excerpt-en', 'entry-markdown', 'entry-cover',
+        'new-city-lookup', 'new-city-zh', 'new-city-en', 'new-country-zh', 'new-country-en', 'new-city-lat', 'new-city-lng', 'new-tagline-zh'
+      ].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.value = '';
       });
+      const geoResults = document.getElementById('geocode-results');
+      if (geoResults) geoResults.hidden = true;
+      setGeocodeStatus('');
       const hint = document.getElementById('entry-cover-hint');
       if (hint) hint.hidden = true;
       const coverInput = document.getElementById('entry-cover-file');
@@ -1735,6 +2030,20 @@
       coverInput.addEventListener('change', (e) => {
         if (e.target.files && e.target.files[0]) {
           handleLocalCoverSelected(e.target.files[0]);
+        }
+      });
+    }
+
+    const geocodeBtn = document.getElementById('btn-geocode-city');
+    if (geocodeBtn) {
+      geocodeBtn.addEventListener('click', handleGeocodeLookup);
+    }
+    const geocodeInput = document.getElementById('new-city-lookup');
+    if (geocodeInput) {
+      geocodeInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          handleGeocodeLookup();
         }
       });
     }

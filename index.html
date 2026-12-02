@@ -417,29 +417,42 @@
           </div>
 
           <div id="studio-new-fields" class="form-grid" hidden>
+            <div class="form-field full geocode-box">
+              <span data-i18n="fieldCityLookup">自动查询城市经纬度（输入中/英文城市名或景点，回车或点击查询）</span>
+              <div class="geocode-bar">
+                <input type="search" id="new-city-lookup" class="editorial-input" autocomplete="off" placeholder="例如：汉堡、京都、苏黎世、Hallstatt..." data-i18n-placeholder="lookupPlaceholder" />
+                <button type="button" class="secondary-btn geocode-btn" id="btn-geocode-city">
+                  <span aria-hidden="true">⌖</span>
+                  <span data-i18n="btnGeocode">自动查坐标</span>
+                </button>
+              </div>
+              <div class="geocode-status" id="geocode-status" aria-live="polite"></div>
+              <div class="geocode-results" id="geocode-results" hidden></div>
+            </div>
+
             <label class="form-field">
               <span data-i18n="fieldCityZh">城市中文名 *</span>
-              <input type="text" id="new-city-zh" class="editorial-input" placeholder="例如：京都" />
+              <input type="text" id="new-city-zh" class="editorial-input" autocomplete="off" placeholder="例如：京都" />
             </label>
             <label class="form-field">
               <span data-i18n="fieldCityEn">城市英文名 *</span>
-              <input type="text" id="new-city-en" class="editorial-input" placeholder="e.g. Kyoto" />
+              <input type="text" id="new-city-en" class="editorial-input" autocomplete="off" placeholder="e.g. Kyoto" />
             </label>
             <label class="form-field">
               <span data-i18n="fieldCountryZh">国家中文 *</span>
-              <input type="text" id="new-country-zh" class="editorial-input" placeholder="例如：日本" />
+              <input type="text" id="new-country-zh" class="editorial-input" autocomplete="off" placeholder="例如：日本" />
             </label>
             <label class="form-field">
               <span data-i18n="fieldCountryEn">国家英文 *</span>
-              <input type="text" id="new-country-en" class="editorial-input" placeholder="e.g. Japan" />
+              <input type="text" id="new-country-en" class="editorial-input" autocomplete="off" placeholder="e.g. Japan" />
             </label>
             <label class="form-field">
               <span data-i18n="fieldLat">纬度 Latitude *</span>
-              <input type="number" step="0.0001" id="new-city-lat" class="editorial-input" placeholder="35.0116" />
+              <input type="number" step="0.0001" id="new-city-lat" class="editorial-input" autocomplete="off" placeholder="35.0116" />
             </label>
             <label class="form-field">
               <span data-i18n="fieldLng">经度 Longitude *</span>
-              <input type="number" step="0.0001" id="new-city-lng" class="editorial-input" placeholder="135.7681" />
+              <input type="number" step="0.0001" id="new-city-lng" class="editorial-input" autocomplete="off" placeholder="135.7681" />
             </label>
             <label class="form-field">
               <span data-i18n="fieldRegion">所属大洲</span>
@@ -452,7 +465,7 @@
             </label>
             <label class="form-field">
               <span data-i18n="fieldTaglineZh">城市一句话印象（中）</span>
-              <input type="text" id="new-tagline-zh" class="editorial-input" placeholder="鸭川晚风与寺庙檐角" />
+              <input type="text" id="new-tagline-zh" class="editorial-input" autocomplete="off" placeholder="鸭川晚风与寺庙檐角" />
             </label>
           </div>
 
