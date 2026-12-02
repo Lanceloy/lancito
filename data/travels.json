@@ -773,6 +773,27 @@
       },
       "entries": [],
       "photos": []
+    },
+    {
+      "id": "hamburg",
+      "name": {
+        "zh": "汉堡",
+        "en": "Hamburg"
+      },
+      "country": {
+        "zh": "德国",
+        "en": "Germany"
+      },
+      "region": "europe",
+      "lat": 53.5502,
+      "lng": 10.0013,
+      "cover": "",
+      "tagline": {
+        "zh": "汉堡，待续写的旅途坐标。",
+        "en": "Hamburg, a new coordinate pinned to the atlas."
+      },
+      "entries": [],
+      "photos": []
     }
   ]
 }
