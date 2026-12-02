@@ -1,10 +1,11 @@
 /**
- * Lancito Travelogue — Core Application Logic
+ * Lancito Travelogue — Core Application Logic (v1.2 Route Toggle & Persistence)
  */
 (() => {
   const STORAGE_KEYS = {
     lang: 'lancito_lang',
     theme: 'lancito_theme',
+    routes: 'lancito_show_routes',
     drafts: 'lancito_local_travels_draft_v1'
   };
 
@@ -23,10 +24,13 @@
       statEntries: '收录篇目',
       legendPublished: '已写游记（点击阅读）',
       legendFootprint: '已去足迹（待补长文）',
+      legendRoutes: '欧亚复古航线',
       quickFocus: '快捷视角：',
       focusEurope: '欧洲星群',
       focusAsia: '东亚 · 上海',
       focusWorld: '全景视角',
+      btnRoutesHide: '隐藏航线',
+      btnRoutesShow: '显示航线',
       btnRotatePause: '暂停自转',
       btnRotatePlay: '开启自转',
       globeLoading: '正在绘制复古地球仪...',
@@ -96,10 +100,13 @@
       statEntries: 'Dispatches',
       legendPublished: 'Published Story (Click to Read)',
       legendFootprint: 'Visited Footprint (Story Pending)',
+      legendRoutes: 'Brass Route Arcs',
       quickFocus: 'Quick View:',
       focusEurope: 'Europe Cluster',
       focusAsia: 'East Asia · Shanghai',
       focusWorld: 'World View',
+      btnRoutesHide: 'Hide Routes',
+      btnRoutesShow: 'Show Routes',
       btnRotatePause: 'Pause Spin',
       btnRotatePlay: 'Resume Spin',
       globeLoading: 'Drafting vintage globe...',
@@ -157,9 +164,12 @@
     }
   };
 
+  const savedRoutesPref = localStorage.getItem(STORAGE_KEYS.routes);
+
   const state = {
     lang: localStorage.getItem(STORAGE_KEYS.lang) || 'zh',
     theme: localStorage.getItem(STORAGE_KEYS.theme) || 'light',
+    showRoutes: savedRoutesPref === null ? true : savedRoutesPref === 'true',
     cities: [],
     selectedCityId: null,
     activeReaderContext: null,
@@ -251,6 +261,7 @@
     });
 
     updateRotateButtonLabel();
+    updateRoutesButtonState();
     renderStats();
     renderCityRail();
     renderJournalGrid();
@@ -272,6 +283,14 @@
     const btn = document.getElementById('btn-toggle-rotate');
     if (!btn || !globeEngine) return;
     btn.textContent = globeEngine.isAutoRotating ? t('btnRotatePause') : t('btnRotatePlay');
+  }
+
+  function updateRoutesButtonState() {
+    const btn = document.getElementById('btn-toggle-routes');
+    if (!btn) return;
+    btn.textContent = state.showRoutes ? t('btnRoutesHide') : t('btnRoutesShow');
+    btn.classList.toggle('is-active', state.showRoutes);
+    btn.setAttribute('aria-pressed', String(state.showRoutes));
   }
 
   async function loadTravelsData() {
@@ -910,6 +929,14 @@
       });
     });
 
+    document.getElementById('btn-toggle-routes').addEventListener('click', () => {
+      if (globeEngine) {
+        state.showRoutes = globeEngine.toggleRoutes();
+        localStorage.setItem(STORAGE_KEYS.routes, String(state.showRoutes));
+        updateRoutesButtonState();
+      }
+    });
+
     document.getElementById('btn-toggle-rotate').addEventListener('click', () => {
       if (globeEngine) {
         globeEngine.toggleAutoRotate();
@@ -1011,6 +1038,7 @@
     globeEngine = new window.LancitoGlobe('globe-container', {
       getLang: () => state.lang,
       isPublished: isCityPublished,
+      initialShowRoutes: state.showRoutes,
       onCitySelect: (city) => renderCityDrawer(city)
     });
 

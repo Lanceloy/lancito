@@ -140,20 +140,36 @@
               <span class="dot dot-footprint"></span>
               <span data-i18n="legendFootprint">已去足迹（待补长文）</span>
             </div>
+            <div class="legend-item">
+              <span class="legend-arc" aria-hidden="true"></span>
+              <span data-i18n="legendRoutes">欧亚复古航线</span>
+            </div>
           </div>
 
-          <!-- Quick Jump Controls for Dense Regions -->
+          <!-- Quick Jump & Route Controls -->
           <div class="region-controls">
             <span class="controls-caption" data-i18n="quickFocus">快捷视角：</span>
             <button type="button" class="chip-btn is-active" data-focus="europe" data-i18n="focusEurope">欧洲星群</button>
             <button type="button" class="chip-btn" data-focus="asia" data-i18n="focusAsia">东亚 · 上海</button>
             <button type="button" class="chip-btn" data-focus="world" data-i18n="focusWorld">全景视角</button>
+            <button type="button" class="chip-btn chip-route is-active" id="btn-toggle-routes" aria-pressed="true" data-i18n="btnRoutesHide">隐藏航线</button>
             <button type="button" class="chip-btn" id="btn-toggle-rotate" data-i18n="btnRotatePause">暂停自转</button>
           </div>
         </div>
 
         <!-- Right Interactive 3D Globe Canvas Stage -->
         <div class="globe-stage">
+          <!-- Editorial Plate Corner Register Marks -->
+          <span class="plate-corner tl" aria-hidden="true"></span>
+          <span class="plate-corner tr" aria-hidden="true"></span>
+          <span class="plate-corner bl" aria-hidden="true"></span>
+          <span class="plate-corner br" aria-hidden="true"></span>
+
+          <div class="globe-plate-caption" aria-hidden="true">
+            <span>FIG. 01 — INTERACTIVE TERRESTRIAL ATLAS</span>
+            <span>DRAG · SCROLL TO ZOOM</span>
+          </div>
+
           <div id="globe-container" class="globe-canvas" role="region" aria-label="Interactive 3D Travel Globe">
             <div class="globe-loading" id="globe-loading">
               <span class="spinner"></span>
@@ -163,7 +179,14 @@
 
           <!-- Coordinate Readout Badge -->
           <div class="globe-hud-coords" id="globe-hud-coords" aria-live="polite">
-            47.50° N, 9.00° E
+            47.20° N, 9.80° E
+          </div>
+
+          <!-- Quick Zoom Controls -->
+          <div class="globe-zoom-controls" aria-label="Globe Zoom Controls">
+            <button type="button" class="zoom-btn" id="btn-zoom-in" title="Zoom In / 放大" aria-label="Zoom In">+</button>
+            <button type="button" class="zoom-btn" id="btn-zoom-out" title="Zoom Out / 缩小" aria-label="Zoom Out">−</button>
+            <button type="button" class="zoom-btn" id="btn-zoom-reset" title="Reset View / 重置视角" aria-label="Reset View">⌖</button>
           </div>
 
           <!-- Floating City Preview Card (Slides in when a city is clicked) -->
