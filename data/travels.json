@@ -1,0 +1,531 @@
+{
+  "cities": [
+    {
+      "id": "paris",
+      "name": {
+        "zh": "巴黎",
+        "en": "Paris"
+      },
+      "country": {
+        "zh": "法国",
+        "en": "France"
+      },
+      "region": "europe",
+      "lat": 48.8566,
+      "lng": 2.3522,
+      "cover": "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=1200&q=80",
+      "tagline": {
+        "zh": "塞纳河的金色薄雾、左岸旧书摊，与每一次重返都不重样的傍晚。",
+        "en": "Golden mist over the Seine, Left Bank bookstalls, and evenings that never repeat themselves."
+      },
+      "entries": [
+        {
+          "id": "paris-autumn-return",
+          "date": "2026-09-14",
+          "season": {
+            "zh": "重访更新 · Vol. 02",
+            "en": "Return Dispatch · Vol. 02"
+          },
+          "title": {
+            "zh": "再访皇家桥：九月巴黎的琥珀色黄昏",
+            "en": "Returning to Pont Royal: Amber Dusk in September Paris"
+          },
+          "excerpt": {
+            "zh": "二次造访同一座城市的好处在于不再赶路，只是沿着河岸走过桥梁，看暮色把奥斯曼石墙染暖。",
+            "en": "The gift of returning to a city is abandoning itineraries—simply crossing bridges as twilight warms the Haussmann limestone."
+          },
+          "cover": "https://images.unsplash.com/photo-1499856871958-5b9627545d1a?auto=format&fit=crop&w=1200&q=80",
+          "markdown": {
+            "zh": "./posts/paris-autumn-zh.md",
+            "en": "./posts/paris-autumn-en.md"
+          }
+        },
+        {
+          "id": "paris-seine-first",
+          "date": "2025-04-18",
+          "season": {
+            "zh": "初遇 · Vol. 01",
+            "en": "First Chapter · Vol. 01"
+          },
+          "title": {
+            "zh": "塞纳河畔的漫游笔记",
+            "en": "Notes from a Drift Along the Seine"
+          },
+          "excerpt": {
+            "zh": "从清晨街角面包房的黄油香气开始，用双脚重新丈量电影里出现过无数次的巴黎街区。",
+            "en": "Beginning with warm butter from a corner boulangerie, measuring on foot the boulevards once known only through cinema."
+          },
+          "cover": "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=1200&q=80",
+          "markdown": {
+            "zh": "./posts/paris-seine-zh.md",
+            "en": "./posts/paris-seine-en.md"
+          }
+        }
+      ]
+    },
+    {
+      "id": "bologna",
+      "name": {
+        "zh": "博洛尼亚",
+        "en": "Bologna"
+      },
+      "country": {
+        "zh": "意大利",
+        "en": "Italy"
+      },
+      "region": "europe",
+      "lat": 44.4949,
+      "lng": 11.3426,
+      "cover": "https://images.unsplash.com/photo-1596484552834-6a58f850e0a1?auto=format&fit=crop&w=1200&q=80",
+      "tagline": {
+        "zh": "绵延几十公里的赤陶色拱廊、浓缩咖啡的焦香与红砖塔影。",
+        "en": "Kilometers of terracotta porticoes, dark espresso crema, and medieval brick towers."
+      },
+      "entries": [
+        {
+          "id": "bologna-porticoes",
+          "date": "2025-05-22",
+          "season": {
+            "zh": "初夏 · Vol. 01",
+            "en": "Early Summer · Vol. 01"
+          },
+          "title": {
+            "zh": "在赤陶拱廊下躲一场午后阳光",
+            "en": "Taking Shelter Under Terracotta Porticoes"
+          },
+          "excerpt": {
+            "zh": "博洛尼亚是一座连影子都带着暖色调的城市。穿过古老的大学区拱廊，时间在这里慢了半拍。",
+            "en": "Even the shadows in Bologna hold a warm hue. Beneath the university porticoes, time moves at half-tempo."
+          },
+          "cover": "https://images.unsplash.com/photo-1596484552834-6a58f850e0a1?auto=format&fit=crop&w=1200&q=80",
+          "markdown": {
+            "zh": "./posts/bologna-porticoes-zh.md",
+            "en": "./posts/bologna-porticoes-en.md"
+          }
+        }
+      ]
+    },
+    {
+      "id": "shanghai",
+      "name": {
+        "zh": "上海",
+        "en": "Shanghai"
+      },
+      "country": {
+        "zh": "中国",
+        "en": "China"
+      },
+      "region": "asia",
+      "lat": 31.2304,
+      "lng": 121.4737,
+      "cover": "https://images.unsplash.com/photo-1548919973-5cef591cdbc9?auto=format&fit=crop&w=1200&q=80",
+      "tagline": {
+        "zh": "梧桐树影下的咖啡窗、外滩夜风，与摩登和烟火并行的江岸。",
+        "en": "Plane-tree shadows over coffee windows, river breezes on the Bund, and timeless urban contrast."
+      },
+      "entries": [
+        {
+          "id": "shanghai-wutong",
+          "date": "2025-08-10",
+          "season": {
+            "zh": "盛夏 · Vol. 01",
+            "en": "High Summer · Vol. 01"
+          },
+          "title": {
+            "zh": "梧桐区与黄浦江之间的慢节奏切片",
+            "en": "Slow Slices Between the Plane Trees and the Huangpu"
+          },
+          "excerpt": {
+            "zh": "清晨的生煎锅气与深夜街角的爵士乐，构成上海最迷人的折叠感。",
+            "en": "Morning steam from pan-fried buns and late-night corner jazz fold Shanghai into an unforgettable rhythm."
+          },
+          "cover": "https://images.unsplash.com/photo-1548919973-5cef591cdbc9?auto=format&fit=crop&w=1200&q=80",
+          "markdown": {
+            "zh": "./posts/shanghai-wutong-zh.md",
+            "en": "./posts/shanghai-wutong-en.md"
+          }
+        }
+      ]
+    },
+    {
+      "id": "nancy",
+      "name": {
+        "zh": "南锡",
+        "en": "Nancy"
+      },
+      "country": {
+        "zh": "法国",
+        "en": "France"
+      },
+      "region": "europe",
+      "lat": 48.6921,
+      "lng": 6.1844,
+      "cover": "",
+      "tagline": {
+        "zh": "斯坦尼斯拉斯广场的镀金铁艺，与洛林微风里的青春记忆。",
+        "en": "Gilded wrought-iron gates of Place Stanislas and quiet chapters in Lorraine."
+      },
+      "entries": []
+    },
+    {
+      "id": "nice",
+      "name": {
+        "zh": "尼斯",
+        "en": "Nice"
+      },
+      "country": {
+        "zh": "法国",
+        "en": "France"
+      },
+      "region": "europe",
+      "lat": 43.7102,
+      "lng": 7.262,
+      "cover": "",
+      "tagline": {
+        "zh": "天使湾的蔚蓝卵石滩、赭黄色老城百叶窗与地中海阳光。",
+        "en": "Pebble shores of the Baie des Anges, ochre shutters, and pure Riviera light."
+      },
+      "entries": []
+    },
+    {
+      "id": "marseille",
+      "name": {
+        "zh": "马赛",
+        "en": "Marseille"
+      },
+      "country": {
+        "zh": "法国",
+        "en": "France"
+      },
+      "region": "europe",
+      "lat": 43.2965,
+      "lng": 5.3698,
+      "cover": "",
+      "tagline": {
+        "zh": "老港桅杆林立、海风咸涩，粗粝而热烈的南法港城。",
+        "en": "Forests of masts in the Vieux-Port and sun-drenched, untamed Mediterranean energy."
+      },
+      "entries": []
+    },
+    {
+      "id": "cannes",
+      "name": {
+        "zh": "戛纳",
+        "en": "Cannes"
+      },
+      "country": {
+        "zh": "法国",
+        "en": "France"
+      },
+      "region": "europe",
+      "lat": 43.5528,
+      "lng": 7.0174,
+      "cover": "",
+      "tagline": {
+        "zh": "十字大道的棕榈树影与银幕之外的海湾微风。",
+        "en": "Palm silhouettes along La Croisette and gentle breezes beyond the silver screen."
+      },
+      "entries": []
+    },
+    {
+      "id": "barcelona",
+      "name": {
+        "zh": "巴塞罗那",
+        "en": "Barcelona"
+      },
+      "country": {
+        "zh": "西班牙",
+        "en": "Spain"
+      },
+      "region": "europe",
+      "lat": 41.3874,
+      "lng": 2.1686,
+      "cover": "",
+      "tagline": {
+        "zh": "高迪的彩色光影、扩展区棋盘街角与九点才开场的晚餐。",
+        "en": "Gaudí's stained-glass geometry, chamfered Eixample corners, and dinners beginning at nine."
+      },
+      "entries": []
+    },
+    {
+      "id": "luxembourg",
+      "name": {
+        "zh": "卢森堡",
+        "en": "Luxembourg"
+      },
+      "country": {
+        "zh": "卢森堡",
+        "en": "Luxembourg"
+      },
+      "region": "europe",
+      "lat": 49.6116,
+      "lng": 6.1319,
+      "cover": "",
+      "tagline": {
+        "zh": "悬崖峡谷之上的精致古堡与免费电车穿梭的童话山谷。",
+        "en": "Cliffside fortifications overlooking quiet green gorges and serene European balconies."
+      },
+      "entries": []
+    },
+    {
+      "id": "brussels",
+      "name": {
+        "zh": "布鲁塞尔",
+        "en": "Brussels"
+      },
+      "country": {
+        "zh": "比利时",
+        "en": "Belgium"
+      },
+      "region": "europe",
+      "lat": 50.8503,
+      "lng": 4.3517,
+      "cover": "",
+      "tagline": {
+        "zh": "大广场的巴洛克金边、热腾腾的华夫饼香与街头漫画壁画。",
+        "en": "Gilded Baroque facades on the Grand-Place, warm waffles, and comic-strip murals."
+      },
+      "entries": []
+    },
+    {
+      "id": "berlin",
+      "name": {
+        "zh": "柏林",
+        "en": "Berlin"
+      },
+      "country": {
+        "zh": "德国",
+        "en": "Germany"
+      },
+      "region": "europe",
+      "lat": 52.52,
+      "lng": 13.405,
+      "cover": "",
+      "tagline": {
+        "zh": "粗犷工业砖墙、河畔落日啤酒，以及自由到近乎任性的城市气息。",
+        "en": "Raw brickwork, Spree sunsets, and an unapologetic spirit of creative freedom."
+      },
+      "entries": []
+    },
+    {
+      "id": "dusseldorf",
+      "name": {
+        "zh": "杜塞尔多夫",
+        "en": "Düsseldorf"
+      },
+      "country": {
+        "zh": "德国",
+        "en": "Germany"
+      },
+      "region": "europe",
+      "lat": 51.2277,
+      "lng": 6.7735,
+      "cover": "",
+      "tagline": {
+        "zh": "莱茵河堤的傍晚散步、老城黑啤与日常里的从容秩序。",
+        "en": "Evening strolls along the Rhine promenade, Altbier houses, and effortless everyday rhythm."
+      },
+      "entries": []
+    },
+    {
+      "id": "cologne",
+      "name": {
+        "zh": "科隆",
+        "en": "Cologne"
+      },
+      "country": {
+        "zh": "德国",
+        "en": "Germany"
+      },
+      "region": "europe",
+      "lat": 50.9375,
+      "lng": 6.9603,
+      "cover": "",
+      "tagline": {
+        "zh": "走出车站瞬间直击视线的哥特双塔与霍亨索伦桥上的火车轰鸣。",
+        "en": "Twin Gothic spires rising straight from the station steps and trains crossing the Rhine."
+      },
+      "entries": []
+    },
+    {
+      "id": "harz",
+      "name": {
+        "zh": "哈茨山",
+        "en": "Harz Mountains"
+      },
+      "country": {
+        "zh": "德国",
+        "en": "Germany"
+      },
+      "region": "europe",
+      "lat": 51.7991,
+      "lng": 10.6156,
+      "cover": "",
+      "tagline": {
+        "zh": "雾凇覆盖的布罗肯峰、峡谷溪流与穿行林间的蒸汽小火车。",
+        "en": "Frost-laced pines on the Brocken peak, granite gorges, and steam trains through winter mist."
+      },
+      "entries": []
+    },
+    {
+      "id": "salzburg",
+      "name": {
+        "zh": "萨尔茨堡",
+        "en": "Salzburg"
+      },
+      "country": {
+        "zh": "奥地利",
+        "en": "Austria"
+      },
+      "region": "europe",
+      "lat": 47.8095,
+      "lng": 13.055,
+      "cover": "",
+      "tagline": {
+        "zh": "雪山脚下的巴洛克尖顶、粮食胡同的锻铁招牌与莫扎特旋律。",
+        "en": "Alpine silhouettes behind Baroque domes, wrought-iron shop signs, and echoes of Mozart."
+      },
+      "entries": []
+    },
+    {
+      "id": "vienna",
+      "name": {
+        "zh": "维也纳",
+        "en": "Vienna"
+      },
+      "country": {
+        "zh": "奥地利",
+        "en": "Austria"
+      },
+      "region": "europe",
+      "lat": 48.2082,
+      "lng": 16.3738,
+      "cover": "",
+      "tagline": {
+        "zh": "百年咖啡馆的银托盘、帝国宫殿穹顶与冬日音乐厅的金色余韵。",
+        "en": "Silver trays in historic coffeehouses, imperial domes, and gilded concert-hall resonance."
+      },
+      "entries": []
+    },
+    {
+      "id": "prague",
+      "name": {
+        "zh": "布拉格",
+        "en": "Prague"
+      },
+      "country": {
+        "zh": "捷克",
+        "en": "Czechia"
+      },
+      "region": "europe",
+      "lat": 50.0755,
+      "lng": 14.4378,
+      "cover": "",
+      "tagline": {
+        "zh": "查理大桥晨雾、层叠红屋顶与伏尔塔瓦河上的百塔剪影。",
+        "en": "Morning mist on Charles Bridge, cascading red roofs, and a hundred spires over the Vltava."
+      },
+      "entries": []
+    },
+    {
+      "id": "budapest",
+      "name": {
+        "zh": "布达佩斯",
+        "en": "Budapest"
+      },
+      "country": {
+        "zh": "匈牙利",
+        "en": "Hungary"
+      },
+      "region": "europe",
+      "lat": 47.4979,
+      "lng": 19.0402,
+      "cover": "",
+      "tagline": {
+        "zh": "多瑙河两岸亮灯的国会大厦、复古黄电车与渔人堡的晚风。",
+        "en": "Parliament glowing across the Danube, vintage yellow trams, and dusk winds at Fisherman's Bastion."
+      },
+      "entries": []
+    },
+    {
+      "id": "milan",
+      "name": {
+        "zh": "米兰",
+        "en": "Milan"
+      },
+      "country": {
+        "zh": "意大利",
+        "en": "Italy"
+      },
+      "region": "europe",
+      "lat": 45.4642,
+      "lng": 9.19,
+      "cover": "",
+      "tagline": {
+        "zh": "大理石蕾丝般的杜莫大教堂、老式有轨电车与运河区餐前酒。",
+        "en": "Marble lacework of the Duomo, wooden heritage trams, and golden-hour aperitivo along the Navigli."
+      },
+      "entries": []
+    },
+    {
+      "id": "venice",
+      "name": {
+        "zh": "威尼斯",
+        "en": "Venice"
+      },
+      "country": {
+        "zh": "意大利",
+        "en": "Italy"
+      },
+      "region": "europe",
+      "lat": 45.4408,
+      "lng": 12.3155,
+      "cover": "",
+      "tagline": {
+        "zh": "迷失在没有汽车的水巷迷宫，看泻湖把黄昏揉碎成金色波纹。",
+        "en": "Wandering car-free alleys where the lagoon folds sunset light into rippling gold."
+      },
+      "entries": []
+    },
+    {
+      "id": "rome",
+      "name": {
+        "zh": "罗马",
+        "en": "Rome"
+      },
+      "country": {
+        "zh": "意大利",
+        "en": "Italy"
+      },
+      "region": "europe",
+      "lat": 41.9028,
+      "lng": 12.4964,
+      "cover": "",
+      "tagline": {
+        "zh": "转角即遇两千年遗迹、伞松剪影与广场喷泉永不疲倦的水声。",
+        "en": "Two millennia of stone around every corner, umbrella pines, and endless fountain music."
+      },
+      "entries": []
+    },
+    {
+      "id": "naples",
+      "name": {
+        "zh": "那不勒斯",
+        "en": "Naples"
+      },
+      "country": {
+        "zh": "意大利",
+        "en": "Italy"
+      },
+      "region": "europe",
+      "lat": 40.8518,
+      "lng": 14.2681,
+      "cover": "",
+      "tagline": {
+        "zh": "维苏威火山背景下的喧闹老街、柴火窑炉披萨与直抵心底的生命力。",
+        "en": "Vesuvius on the horizon, wood-fired pizza blistered to perfection, and raw southern vitality."
+      },
+      "entries": []
+    }
+  ]
+}

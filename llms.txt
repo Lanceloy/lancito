@@ -1,0 +1,28 @@
+# Lancito Travelogue (Lancito 私人地理志)
+
+> A warm editorial personal travelogue and interactive 3D globe memory atlas documenting journeys across Europe and Asia in Chinese and English.
+
+## Core Features
+- Interactive 3D vintage paper-styled globe (`globe.gl` + `topojson-client`) with clickable city pins.
+- Continuous per-city memory timeline allowing multiple dated updates and essays per destination.
+- Bilingual Chinese/English toggle and Light/Dark editorial reading themes.
+
+## Visited Cities (22 Initial Coordinates)
+- Published Dispatches:
+  - Paris, France (2 entries: Pont Royal return dispatch & Seine walk)
+  - Bologna, Italy (1 entry: Terracotta porticoes & espresso)
+  - Shanghai, China (1 entry: Plane trees & Huangpu slices)
+- Visited Footprints (Archive in Progress):
+  - France: Nancy, Nice, Marseille, Cannes
+  - Germany: Berlin, Düsseldorf, Cologne, Harz Mountains
+  - Italy: Milan, Venice, Rome, Naples
+  - Austria: Salzburg, Vienna
+  - Spain: Barcelona
+  - Luxembourg: Luxembourg
+  - Belgium: Brussels
+  - Czechia: Prague
+  - Hungary: Budapest
+
+## Data & Content Structure
+- `./data/travels.json`: Master index of coordinates, bilingual metadata, and per-city timelines.
+- `./posts/*.md`: Individual Markdown travelogue dispatches in Chinese (`-zh.md`) and English (`-en.md`).

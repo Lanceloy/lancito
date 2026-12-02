@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lancito — 私人地理志与旅途回忆录 | Personal Travelogue &amp; Memory Atlas</title>
+  <meta name="description" content="Lancito 是一座可旋转的个人 3D 旅途地理志，以暖色编辑杂志美学收藏跨越欧亚的城市足迹、光影随笔与持续更新的记忆档案。" />
+  <meta name="author" content="Lancito" />
+  <meta name="theme-color" content="#F7F3EB" />
+
+  <!-- Open Graph / Social Sharing -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Lancito — Personal Travelogue &amp; Memory Atlas" />
+  <meta property="og:description" content="转动地球，重返巴黎、博洛尼亚、上海等 22 座城市的纸媒风格旅行记忆。" />
+  <meta property="og:url" content="https://lanceloy.github.io/lancito/" />
+  <meta property="og:image" content="https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=1200&q=80" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <!-- GEO & AI Index Link -->
+  <link rel="alternate" type="text/plain" title="LLMs.txt" href="./llms.txt" />
+
+  <!-- Editorial Typography: Cormorant Garamond + Noto Serif SC + Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Inter:wght@300;400;500;600&family=Noto+Sans+SC:wght@300;400;500&family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Relative Stylesheet Path for GitHub Pages Sub-Repository -->
+  <link rel="stylesheet" href="./css/style.css" />
+
+  <!-- JSON-LD Structured Data (SEO & GEO) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Blog",
+    "name": "Lancito Travelogue",
+    "alternateName": "Lancito 私人地理志",
+    "description": "A warm editorial personal travelogue and interactive 3D memory atlas documenting journeys across Europe and Asia.",
+    "inLanguage": ["zh-CN", "en"],
+    "author": {
+      "@type": "Person",
+      "name": "Lancito"
+    },
+    "about": [
+      "Paris", "Shanghai", "Nancy", "Nice", "Marseille", "Barcelona",
+      "Luxembourg", "Brussels", "Berlin", "Düsseldorf", "Cologne",
+      "Salzburg", "Harz Mountains", "Vienna", "Prague", "Budapest",
+      "Milan", "Bologna", "Cannes", "Venice", "Rome", "Naples"
+    ]
+  }
+  </script>
+</head>
+<body>
+  <!-- Subtle Paper Grain Texture -->
+  <div class="paper-grain" aria-hidden="true"></div>
+
+  <!-- Masthead Navigation -->
+  <header class="masthead" id="top">
+    <div class="masthead-inner container">
+      <a href="#top" class="brand" aria-label="Lancito Home">
+        <span class="brand-name">LANCITO</span>
+        <span class="brand-issue" data-i18n="brandIssue">ATLAS · VOL. I</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Main Navigation">
+        <a href="#atlas-hero" data-i18n="navGlobe">地球仪</a>
+        <a href="#journal-section" data-i18n="navJournal">游记目录</a>
+        <a href="#footprints-section" data-i18n="navFootprints">城市档案</a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="pill-btn" id="btn-open-studio" title="Add or Update Travel Memory">
+          <span class="icon-pen" aria-hidden="true">✎</span>
+          <span data-i18n="btnStudio">记录更新</span>
+        </button>
+        <button type="button" class="icon-btn" id="btn-lang-toggle" aria-label="Switch Language">
+          <span id="lang-label">EN</span>
+        </button>
+        <button type="button" class="icon-btn" id="btn-theme-toggle" aria-label="Toggle Color Theme">
+          <span id="theme-icon" aria-hidden="true">☽</span>
+        </button>
+        <button type="button" class="icon-btn mobile-menu-btn" id="btn-mobile-menu" aria-label="Toggle Menu" aria-expanded="false">
+          <span>☰</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Drawer -->
+    <div class="mobile-nav" id="mobile-nav" hidden>
+      <a href="#atlas-hero" data-i18n="navGlobe">地球仪</a>
+      <a href="#journal-section" data-i18n="navJournal">游记目录</a>
+      <a href="#footprints-section" data-i18n="navFootprints">城市档案</a>
+      <button type="button" class="mobile-studio-link" id="btn-open-studio-mobile" data-i18n="btnStudio">记录更新</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- HERO: 3D Interactive Vintage Globe + Editorial Masthead -->
+    <section class="hero-atlas" id="atlas-hero">
+      <div class="container hero-layout">
+        <!-- Left Editorial Column -->
+        <div class="hero-editorial">
+          <div class="eyebrow">
+            <span class="eyebrow-rule"></span>
+            <span data-i18n="heroEyebrow">A LIVING GEOGRAPHY OF MEMORY</span>
+          </div>
+
+          <h1 class="hero-title" data-i18n="heroTitle">
+            把走过的经纬，<br />装订成一册<br /><em>不会褪色的纸页</em>。
+          </h1>
+
+          <p class="hero-subtitle" data-i18n="heroSubtitle">
+            拖动或缩放右侧的立体地球仪，点击任意亮起的城市坐标。赤陶红锚点已收录完整游记，黄铜环则珍藏着等待续写的足迹。
+          </p>
+
+          <!-- Live Stats Strip -->
+          <div class="stats-bar" aria-label="Travel Statistics">
+            <div class="stat-item">
+              <span class="stat-num" id="stat-cities">0</span>
+              <span class="stat-label" data-i18n="statCities">点亮城市</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-item">
+              <span class="stat-num" id="stat-countries">0</span>
+              <span class="stat-label" data-i18n="statCountries">跨越国家</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-item">
+              <span class="stat-num" id="stat-entries">0</span>
+              <span class="stat-label" data-i18n="statEntries">收录篇目</span>
+            </div>
+          </div>
+
+          <!-- Legend -->
+          <div class="globe-legend">
+            <div class="legend-item">
+              <span class="dot dot-published"></span>
+              <span data-i18n="legendPublished">已写游记（点击阅读）</span>
+            </div>
+            <div class="legend-item">
+              <span class="dot dot-footprint"></span>
+              <span data-i18n="legendFootprint">已去足迹（待补长文）</span>
+            </div>
+          </div>
+
+          <!-- Quick Jump Controls for Dense Regions -->
+          <div class="region-controls">
+            <span class="controls-caption" data-i18n="quickFocus">快捷视角：</span>
+            <button type="button" class="chip-btn is-active" data-focus="europe" data-i18n="focusEurope">欧洲星群</button>
+            <button type="button" class="chip-btn" data-focus="asia" data-i18n="focusAsia">东亚 · 上海</button>
+            <button type="button" class="chip-btn" data-focus="world" data-i18n="focusWorld">全景视角</button>
+            <button type="button" class="chip-btn" id="btn-toggle-rotate" data-i18n="btnRotatePause">暂停自转</button>
+          </div>
+        </div>
+
+        <!-- Right Interactive 3D Globe Canvas Stage -->
+        <div class="globe-stage">
+          <div id="globe-container" class="globe-canvas" role="region" aria-label="Interactive 3D Travel Globe">
+            <div class="globe-loading" id="globe-loading">
+              <span class="spinner"></span>
+              <span data-i18n="globeLoading">正在绘制复古地球仪...</span>
+            </div>
+          </div>
+
+          <!-- Coordinate Readout Badge -->
+          <div class="globe-hud-coords" id="globe-hud-coords" aria-live="polite">
+            47.50° N, 9.00° E
+          </div>
+
+          <!-- Floating City Preview Card (Slides in when a city is clicked) -->
+          <aside class="city-drawer" id="city-drawer" aria-hidden="true">
+            <button type="button" class="drawer-close" id="drawer-close" aria-label="Close Preview">×</button>
+            <div id="city-drawer-content"></div>
+          </aside>
+        </div>
+      </div>
+
+      <!-- Horizontal Quick City Selector Rail -->
+      <div class="city-rail-wrap">
+        <div class="container">
+          <div class="city-rail-header">
+            <span class="mono-label" data-i18n="railLabel">快速定位坐标 · QUICK PIN LOCATOR</span>
+            <span class="mono-hint" data-i18n="railHint">点击任意城市，地球将自动飞跃聚焦</span>
+          </div>
+          <div class="city-rail" id="city-rail" role="list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- JOURNAL INDEX: Editorial Published Dispatches -->
+    <section class="section journal-section" id="journal-section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="section-kicker">DISPATCHES &amp; ESSAYS</span>
+            <h2 class="section-title" data-i18n="journalHeading">旅途手记目录</h2>
+          </div>
+          <div class="filter-group" id="journal-filters">
+            <button type="button" class="filter-tab is-active" data-filter="all" data-i18n="filterAll">全部篇目</button>
+            <button type="button" class="filter-tab" data-filter="europe" data-i18n="filterEurope">欧洲</button>
+            <button type="button" class="filter-tab" data-filter="asia" data-i18n="filterAsia">亚洲</button>
+          </div>
+        </div>
+
+        <div class="journal-grid" id="journal-grid"></div>
+      </div>
+    </section>
+
+    <!-- FOOTPRINTS DIRECTORY: All 22+ Visited Cities Ledger -->
+    <section class="section footprints-section" id="footprints-section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="section-kicker">THE COMPLETE GAZETTEER</span>
+            <h2 class="section-title" data-i18n="footprintsHeading">全部足迹档案库</h2>
+          </div>
+          <div class="footprints-toolbar">
+            <input type="search" id="city-search" class="editorial-input" placeholder="搜索城市或国家..." data-i18n-placeholder="searchPlaceholder" />
+            <div class="filter-group" id="status-filters">
+              <button type="button" class="filter-tab is-active" data-status="all" data-i18n="statusAll">全部</button>
+              <button type="button" class="filter-tab" data-status="published" data-i18n="statusPublished">已成文</button>
+              <button type="button" class="filter-tab" data-status="footprint" data-i18n="statusFootprint">待续写</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="gazetteer-grid" id="gazetteer-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Editorial Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <span class="brand-name">LANCITO</span>
+        <p class="footer-note" data-i18n="footerNote">
+          一部持续生长的个人旅行杂志与地理记忆库。每一次重返，都会留下新的页码。
+        </p>
+      </div>
+      <div class="footer-meta">
+        <div class="footer-links">
+          <a href="#atlas-hero" data-i18n="backToTop">返回地球仪 ↑</a>
+          <a href="./llms.txt" target="_blank" rel="noopener">llms.txt</a>
+          <button type="button" class="text-btn" id="btn-footer-studio" data-i18n="btnStudio">记录更新</button>
+        </div>
+        <p class="copyright">© <span id="current-year">2026</span> Lancito Travelogue. Crafted for GitHub Pages.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- EDITORIAL ARTICLE READER MODAL -->
+  <div class="modal-backdrop reader-modal" id="reader-modal" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="reader-shell">
+      <header class="reader-topbar">
+        <button type="button" class="text-btn" id="reader-close">
+          ← <span data-i18n="readerBack">返回地球仪</span>
+        </button>
+        <div class="reader-topbar-meta" id="reader-topbar-meta"></div>
+        <div class="reader-topbar-actions">
+          <button type="button" class="chip-btn" id="reader-locate-btn" data-i18n="locateOnGlobe">在地球上定位</button>
+        </div>
+      </header>
+      <article class="reader-article" id="reader-article"></article>
+    </div>
+  </div>
+
+  <!-- IMAGE LIGHTBOX -->
+  <div class="lightbox" id="lightbox" aria-hidden="true">
+    <button type="button" class="lightbox-close" id="lightbox-close" aria-label="Close Image">×</button>
+    <figure class="lightbox-figure">
+      <img id="lightbox-img" src="" alt="" />
+      <figcaption id="lightbox-caption"></figcaption>
+    </figure>
+  </div>
+
+  <!-- MEMORY COMPOSER STUDIO (Continuous City Update & New Pin Tool) -->
+  <div class="modal-backdrop studio-modal" id="studio-modal" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="studio-shell">
+      <header class="studio-header">
+        <div>
+          <span class="section-kicker">LANCITO PUBLISHING STUDIO</span>
+          <h2 class="studio-title" data-i18n="studioTitle">足迹与游记更新工坊</h2>
+        </div>
+        <button type="button" class="drawer-close" id="studio-close" aria-label="Close Studio">×</button>
+      </header>
+
+      <div class="studio-body">
+        <p class="studio-intro" data-i18n="studioIntro">
+          在这里可以给已去过的城市<strong>追加新的时间轴记录</strong>，或<strong>点亮一座新城市</strong>。保存后可立即在当前地球仪上实时预览，再一键下载更新后的 JSON 与 Markdown 文件提交到 GitHub 即可永久发布。
+        </p>
+
+        <div class="studio-mode-switch">
+          <button type="button" class="filter-tab is-active" data-studio-mode="update" data-i18n="studioModeUpdate">给已有城市追加更新</button>
+          <button type="button" class="filter-tab" data-studio-mode="new-city" data-i18n="studioModeNew">点亮一座新城市</button>
+        </div>
+
+        <form id="studio-form" class="studio-form">
+          <div id="studio-existing-fields" class="form-grid">
+            <label class="form-field full">
+              <span data-i18n="fieldSelectCity">选择要更新的城市</span>
+              <select id="studio-city-select" class="editorial-input"></select>
+            </label>
+          </div>
+
+          <div id="studio-new-fields" class="form-grid" hidden>
+            <label class="form-field">
+              <span data-i18n="fieldCityZh">城市中文名 *</span>
+              <input type="text" id="new-city-zh" class="editorial-input" placeholder="例如：京都" />
+            </label>
+            <label class="form-field">
+              <span data-i18n="fieldCityEn">城市英文名 *</span>
+              <input type="text" id="new-city-en" class="editorial-input" placeholder="e.g. Kyoto" />
+            </label>
+            <label class="form-field">
+              <span data-i18n="fieldCountryZh">国家中文 *</span>
+              <input type="text" id="new-country-zh" class="editorial-input" placeholder="例如：日本" />
+            </label>
+            <label class="form-field">
+              <span data-i18n="fieldCountryEn">国家英文 *</span>
+              <input type="text" id="new-country-en" class="editorial-input" placeholder="e.g. Japan" />
+            </label>
+            <label class="form-field">
+              <span data-i18n="fieldLat">纬度 Latitude *</span>
+              <input type="number" step="0.0001" id="new-city-lat" class="editorial-input" placeholder="35.0116" />
+            </label>
+            <label class="form-field">
+              <span data-i18n="fieldLng">经度 Longitude *</span>
+              <input type="number" step="0.0001" id="new-city-lng" class="editorial-input" placeholder="135.7681" />
+            </label>
+            <label class="form-field">
+              <span data-i18n="fieldRegion">所属大洲</span>
+              <select id="new-city-region" class="editorial-input">
+                <option value="europe">Europe / 欧洲</option>
+                <option value="asia">Asia / 亚洲</option>
+                <option value="americas">Americas / 美洲</option>
+                <option value="other">Other / 其他</option>
+              </select>
+            </label>
+            <label class="form-field">
+              <span data-i18n="fieldTaglineZh">城市一句话印象（中）</span>
+              <input type="text" id="new-tagline-zh" class="editorial-input" placeholder="鸭川晚风与寺庙檐角" />
+            </label>
+          </div>
+
+          <div class="form-divider" data-i18n="fieldEntrySection">新增一条旅途记录 / 游记（可选：若新城市暂不写长文，可留空正文）</div>
+
+          <div class="form-grid">
+            <label class="form-field">
+              <span data-i18n="fieldDate">到访日期</span>
+              <input type="date" id="entry-date" class="editorial-input" />
+            </label>
+            <label class="form-field">
+              <span data-i18n="fieldCover">封面图链接（可选）</span>
+              <input type="url" id="entry-cover" class="editorial-input" placeholder="https://... 或 ./assets/images/photo.jpg" />
+            </label>
+            <label class="form-field">
+              <span data-i18n="fieldTitleZh">游记标题（中文）</span>
+              <input type="text" id="entry-title-zh" class="editorial-input" placeholder="例如：重返蒙马特的雨夜" />
+            </label>
+            <label class="form-field">
+              <span data-i18n="fieldTitleEn">游记标题（英文）</span>
+              <input type="text" id="entry-title-en" class="editorial-input" placeholder="e.g. Returning to Montmartre in the Rain" />
+            </label>
+            <label class="form-field full">
+              <span data-i18n="fieldExcerptZh">简短导语 / 防忘碎碎念（中文）</span>
+              <input type="text" id="entry-excerpt-zh" class="editorial-input" placeholder="一句话记录这次重访最难忘的瞬间..." />
+            </label>
+            <label class="form-field full">
+              <span data-i18n="fieldExcerptEn">Short Excerpt (English)</span>
+              <input type="text" id="entry-excerpt-en" class="editorial-input" placeholder="A brief note capturing this chapter..." />
+            </label>
+            <label class="form-field full">
+              <span data-i18n="fieldMarkdown">游记正文（支持 Markdown 语法，留空则仅作为轻足迹更新）</span>
+              <textarea id="entry-markdown" rows="6" class="editorial-input editorial-textarea" placeholder="写下你的旅途故事... 支持 ## 小标题、> 引用、![图注](图片地址)"></textarea>
+            </label>
+          </div>
+
+          <div class="studio-actions">
+            <button type="submit" class="primary-btn" data-i18n="studioPreviewBtn">实时应用并预览到地球</button>
+            <button type="button" class="secondary-btn" id="btn-download-json" data-i18n="studioDownloadJson">下载最新 travels.json</button>
+            <button type="button" class="secondary-btn" id="btn-download-md" hidden data-i18n="studioDownloadMd">下载本次 .md 文件</button>
+            <button type="button" class="text-btn danger-text" id="btn-reset-drafts" data-i18n="studioResetDrafts">清除本地预览草稿</button>
+          </div>
+
+          <p class="studio-status" id="studio-status" aria-live="polite"></p>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Zero-Build Modern Static Libraries via jsDelivr -->
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/globe.gl@2.32.1/dist/globe.gl.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+
+  <!-- Relative Application Scripts -->
+  <script src="./js/globe.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
