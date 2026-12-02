@@ -550,7 +550,19 @@
         "en": "Evening strolls along the Rhine promenade, Altbier houses, and effortless everyday rhythm."
       },
       "entries": [],
-      "photos": []
+      "photos": [
+        {
+          "id": "dusseldorf-f-38479",
+          "src": "./assets/images/dusseldorf-whatsapp-image-2026-12-02-at-3-5-38479.jpg",
+          "caption": {
+            "zh": "杜塞尔多夫胶片切片",
+            "en": "Düsseldorf Film Frame"
+          },
+          "date": "2026-12-02",
+          "film": "Fujifilm Pro 400H",
+          "exif": {}
+        }
+      ]
     },
     {
       "id": "cologne",
