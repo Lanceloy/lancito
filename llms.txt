@@ -6,6 +6,7 @@
 - Interactive 3D vintage paper-styled globe (`globe.gl` + `topojson-client`) with clickable city pins.
 - Continuous per-city memory timeline allowing multiple dated updates and essays per destination.
 - Bilingual Chinese/English toggle and Light/Dark editorial reading themes.
+- Per-city Visual Contact Sheet (35mm film strip & Polaroid photo wall) with automatic EXIF extraction.
 
 ## Visited Cities (22 Initial Coordinates)
 - Published Dispatches:

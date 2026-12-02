@@ -65,6 +65,7 @@
         <a href="#atlas-hero" data-i18n="navGlobe">地球仪</a>
         <a href="#journal-section" data-i18n="navJournal">游记目录</a>
         <a href="#footprints-section" data-i18n="navFootprints">城市档案</a>
+        <button type="button" class="nav-film-btn" id="nav-contact-sheet" data-i18n="navContactSheet">胶片照片墙</button>
       </nav>
 
       <div class="header-actions">
@@ -89,6 +90,7 @@
       <a href="#atlas-hero" data-i18n="navGlobe">地球仪</a>
       <a href="#journal-section" data-i18n="navJournal">游记目录</a>
       <a href="#footprints-section" data-i18n="navFootprints">城市档案</a>
+      <button type="button" class="mobile-studio-link" id="mobile-contact-sheet" data-i18n="navContactSheet">胶片照片墙</button>
       <button type="button" class="mobile-studio-link" id="btn-open-studio-mobile" data-i18n="btnStudio">记录更新</button>
     </div>
   </header>
@@ -287,12 +289,49 @@
     </div>
   </div>
 
-  <!-- IMAGE LIGHTBOX -->
+  <!-- VISUAL CONTACT SHEET MODAL (Per-City 35mm Film & Polaroid Photo Wall) -->
+  <div class="modal-backdrop contact-sheet-modal" id="contact-sheet-modal" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="cs-shell">
+      <header class="cs-topbar">
+        <div class="cs-topbar-left">
+          <button type="button" class="text-btn cs-back-btn" id="cs-close">
+            ← <span data-i18n="csBack">返回</span>
+          </button>
+          <select id="cs-city-select" class="editorial-input cs-city-select" aria-label="Select City Film Roll"></select>
+        </div>
+
+        <div class="cs-topbar-center">
+          <div class="cs-style-switch" role="group" aria-label="Gallery Display Mode">
+            <button type="button" class="cs-mode-btn is-active" data-cs-style="film" data-i18n="csModeFilm">35mm 底片</button>
+            <button type="button" class="cs-mode-btn" data-cs-style="polaroid" data-i18n="csModePolaroid">拍立得照片墙</button>
+          </div>
+        </div>
+
+        <div class="cs-topbar-right">
+          <button type="button" class="pill-btn cs-add-btn" id="cs-add-photo-btn">
+            <span>+</span>
+            <span data-i18n="csAddPhoto">冲印照片</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="cs-body" id="cs-body">
+        <div class="cs-roll-header" id="cs-roll-header"></div>
+        <div class="cs-grid mode-film" id="cs-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ENHANCED IMAGE LIGHTBOX (With Film Roll Navigation & EXIF Telemetry) -->
   <div class="lightbox" id="lightbox" aria-hidden="true">
     <button type="button" class="lightbox-close" id="lightbox-close" aria-label="Close Image">×</button>
+    <button type="button" class="lightbox-nav lightbox-prev" id="lightbox-prev" aria-label="Previous Frame" hidden>‹</button>
+    <button type="button" class="lightbox-nav lightbox-next" id="lightbox-next" aria-label="Next Frame" hidden>›</button>
     <figure class="lightbox-figure">
+      <div class="lightbox-counter" id="lightbox-counter" hidden></div>
       <img id="lightbox-img" src="" alt="" />
       <figcaption id="lightbox-caption"></figcaption>
+      <div class="lightbox-exif" id="lightbox-exif" hidden></div>
     </figure>
   </div>
 
@@ -315,6 +354,7 @@
         <div class="studio-mode-switch">
           <button type="button" class="filter-tab is-active" data-studio-mode="update" data-i18n="studioModeUpdate">给已有城市追加更新</button>
           <button type="button" class="filter-tab" data-studio-mode="new-city" data-i18n="studioModeNew">点亮一座新城市</button>
+          <button type="button" class="filter-tab" data-studio-mode="photo" data-i18n="studioModePhoto">冲印胶片照片</button>
         </div>
 
         <form id="studio-form" class="studio-form">
@@ -365,6 +405,87 @@
             </label>
           </div>
 
+          <!-- Mode: Add Film Photo with Local Auto-EXIF Reader -->
+          <div id="studio-photo-fields" hidden>
+            <div class="form-grid">
+              <label class="form-field full">
+                <span data-i18n="fieldPhotoCity">选择照片归属城市</span>
+                <select id="photo-city-select" class="editorial-input"></select>
+              </label>
+
+              <div class="form-field full">
+                <span data-i18n="fieldPhotoDrop">拖入或选择本地实拍原图（自动读取 EXIF 焦段 / 光圈 / 快门 / ISO）</span>
+                <label class="exif-dropzone" id="photo-dropzone" for="photo-file-input">
+                  <input type="file" id="photo-file-input" accept="image/jpeg,image/png,image/webp,image/heic,image/*" hidden />
+                  <div class="exif-dropzone-inner" id="photo-dropzone-prompt">
+                    <span class="exif-drop-icon">🎞</span>
+                    <span data-i18n="dropzoneHint">点击选择照片或直接拖拽至此 · 自动解析原图 EXIF 参数</span>
+                  </div>
+                  <div class="exif-preview-row" id="photo-preview-row" hidden>
+                    <img id="photo-preview-thumb" src="" alt="Preview" />
+                    <div class="exif-preview-meta">
+                      <div class="exif-preview-name" id="photo-preview-name"></div>
+                      <div class="exif-status-badge" id="photo-exif-status"></div>
+                    </div>
+                  </div>
+                </label>
+              </div>
+
+              <label class="form-field full">
+                <span data-i18n="fieldPhotoSrc">图片路径或外链 URL *（本地照片请放入仓库 assets/images/ 目录）</span>
+                <input type="text" id="photo-src" class="editorial-input" placeholder="./assets/images/paris-01.jpg 或 https://..." />
+              </label>
+
+              <label class="form-field">
+                <span data-i18n="fieldPhotoCaptionZh">照片图注（中文）</span>
+                <input type="text" id="photo-caption-zh" class="editorial-input" placeholder="例如：午后四点的左岸旧书摊" />
+              </label>
+              <label class="form-field">
+                <span data-i18n="fieldPhotoCaptionEn">Caption (English)</span>
+                <input type="text" id="photo-caption-en" class="editorial-input" placeholder="e.g. Left Bank bookstalls at 4 PM" />
+              </label>
+
+              <label class="form-field">
+                <span data-i18n="fieldPhotoDate">拍摄日期</span>
+                <input type="date" id="photo-date" class="editorial-input" />
+              </label>
+              <label class="form-field">
+                <span data-i18n="fieldPhotoFilm">胶片型号 / 色彩风格</span>
+                <input type="text" id="photo-film" class="editorial-input" list="film-stock-list" placeholder="Kodak Portra 400" />
+                <datalist id="film-stock-list">
+                  <option value="Kodak Portra 400"></option>
+                  <option value="Kodak Gold 200"></option>
+                  <option value="Fujifilm Pro 400H"></option>
+                  <option value="Fujifilm Classic Chrome"></option>
+                  <option value="Ilford HP5 Plus 400"></option>
+                  <option value="CineStill 800T"></option>
+                </datalist>
+              </label>
+
+              <label class="form-field">
+                <span data-i18n="fieldPhotoCamera">相机型号（自动读取或手动填）</span>
+                <input type="text" id="photo-camera" class="editorial-input" placeholder="Fujifilm X100VI / iPhone 16 Pro" />
+              </label>
+              <label class="form-field">
+                <span data-i18n="fieldPhotoFocal">焦段 Focal Length</span>
+                <input type="text" id="photo-focal" class="editorial-input" placeholder="35mm" />
+              </label>
+
+              <label class="form-field">
+                <span data-i18n="fieldPhotoAperture">光圈 Aperture</span>
+                <input type="text" id="photo-aperture" class="editorial-input" placeholder="f/2.0" />
+              </label>
+              <label class="form-field">
+                <span data-i18n="fieldPhotoShutter">快门 / ISO</span>
+                <div class="dual-input">
+                  <input type="text" id="photo-shutter" class="editorial-input" placeholder="1/500s" />
+                  <input type="text" id="photo-iso" class="editorial-input" placeholder="ISO 400" />
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <div id="studio-entry-wrapper">
           <div class="form-divider" data-i18n="fieldEntrySection">新增一条旅途记录 / 游记（可选：若新城市暂不写长文，可留空正文）</div>
 
           <div class="form-grid">
@@ -398,6 +519,8 @@
             </label>
           </div>
 
+          </div>
+
           <div class="studio-actions">
             <button type="submit" class="primary-btn" data-i18n="studioPreviewBtn">实时应用并预览到地球</button>
             <button type="button" class="secondary-btn" id="btn-download-json" data-i18n="studioDownloadJson">下载最新 travels.json</button>
@@ -415,9 +538,11 @@
   <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/globe.gl@2.32.1/dist/globe.gl.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/lite.umd.js"></script>
 
   <!-- Relative Application Scripts -->
   <script src="./js/globe.js"></script>
+  <script src="./js/contact-sheet.js"></script>
   <script src="./js/app.js"></script>
 </body>
 </html>

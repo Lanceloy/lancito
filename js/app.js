@@ -1,5 +1,5 @@
 /**
- * Lancito Travelogue — Core Application Logic (v1.2 Route Toggle & Persistence)
+ * Lancito Travelogue — Core Application Logic (v1.3 Contact Sheet + Auto-EXIF Studio)
  */
 (() => {
   const STORAGE_KEYS = {
@@ -15,6 +15,7 @@
       navGlobe: '地球仪',
       navJournal: '游记目录',
       navFootprints: '城市档案',
+      navContactSheet: '胶片照片墙',
       btnStudio: '记录更新',
       heroEyebrow: 'A LIVING GEOGRAPHY OF MEMORY',
       heroTitle: '把走过的经纬，<br />装订成一册<br /><em>不会褪色的纸页</em>。',
@@ -56,10 +57,17 @@
       updatesCount: (n) => `共 ${n} 条记录`,
       footprintEmpty: '这座城市的坐标已点亮，长文游记正在笔记本里沉淀中。你随时可以通过「记录更新」为它写下第一篇故事。',
       appendUpdateBtn: '+ 为此城追加新记录',
+      drawerOpenGallery: '打开城市胶片照片墙',
+      framesCount: (n) => `${n} 帧`,
+      csBack: '返回',
+      csModeFilm: '35mm 底片',
+      csModePolaroid: '拍立得照片墙',
+      csAddPhoto: '冲印照片',
       studioTitle: '足迹与游记更新工坊',
-      studioIntro: '在这里可以给已去过的城市<strong>追加新的时间轴记录</strong>，或<strong>点亮一座新城市</strong>。保存后可立即在当前地球仪上实时预览，再一键下载更新后的 JSON 与 Markdown 文件提交到 GitHub 即可永久发布。',
+      studioIntro: '在这里可以给已去过的城市<strong>追加新的时间轴记录</strong>、<strong>点亮一座新城市</strong>，或直接拖入实拍原图<strong>冲印胶片照片</strong>（自动读取 EXIF 焦段与光圈）。实时预览满意后，下载最新 JSON 提交到 GitHub 即可永久发布。',
       studioModeUpdate: '给已有城市追加更新',
       studioModeNew: '点亮一座新城市',
+      studioModePhoto: '冲印胶片照片',
       fieldSelectCity: '选择要更新的城市',
       fieldCityZh: '城市中文名 *',
       fieldCityEn: '城市英文名 *',
@@ -69,6 +77,18 @@
       fieldLng: '经度 Longitude *',
       fieldRegion: '所属大洲',
       fieldTaglineZh: '城市一句话印象（中）',
+      fieldPhotoCity: '选择照片归属城市',
+      fieldPhotoDrop: '拖入或选择本地实拍原图（自动读取 EXIF 焦段 / 光圈 / 快门 / ISO）',
+      dropzoneHint: '点击选择照片或直接拖拽至此 · 自动解析原图 EXIF 参数',
+      fieldPhotoSrc: '图片路径或外链 URL *（本地照片请放入仓库 assets/images/ 目录）',
+      fieldPhotoCaptionZh: '照片图注（中文）',
+      fieldPhotoCaptionEn: 'Caption (English)',
+      fieldPhotoDate: '拍摄日期',
+      fieldPhotoFilm: '胶片型号 / 色彩风格',
+      fieldPhotoCamera: '相机型号（自动读取或手动填）',
+      fieldPhotoFocal: '焦段 Focal Length',
+      fieldPhotoAperture: '光圈 Aperture',
+      fieldPhotoShutter: '快门 / ISO',
       fieldEntrySection: '新增一条旅途记录 / 游记（可选：若新城市暂不写长文，可留空正文）',
       fieldDate: '到访日期',
       fieldCover: '封面图链接（可选）',
@@ -77,7 +97,7 @@
       fieldExcerptZh: '简短导语 / 防忘碎碎念（中文）',
       fieldExcerptEn: 'Short Excerpt (English)',
       fieldMarkdown: '游记正文（支持 Markdown 语法，留空则仅作为轻足迹更新）',
-      studioPreviewBtn: '实时应用并预览到地球',
+      studioPreviewBtn: '实时应用并预览',
       studioDownloadJson: '下载最新 travels.json',
       studioDownloadMd: '下载本次 .md 文件',
       studioResetDrafts: '清除本地预览草稿',
@@ -91,6 +111,7 @@
       navGlobe: 'Globe',
       navJournal: 'Journal',
       navFootprints: 'Gazetteer',
+      navContactSheet: 'Contact Sheet',
       btnStudio: 'Log Update',
       heroEyebrow: 'A LIVING GEOGRAPHY OF MEMORY',
       heroTitle: 'Coordinates walked,<br />bound into pages<br /><em>that never fade</em>.',
@@ -132,10 +153,17 @@
       updatesCount: (n) => `${n} ${n === 1 ? 'Entry' : 'Entries'}`,
       footprintEmpty: 'This coordinate is lit on the globe while its full story simmers in the notebook. Use "Log Update" anytime to add its first chapter.',
       appendUpdateBtn: '+ Append Update to City',
-      studioTitle: 'Memory & Update Studio',
-      studioIntro: 'Append a <strong>new dated chapter</strong> to any visited city, or <strong>light up a brand-new destination</strong>. Preview live on the 3D globe immediately, then download the updated JSON and Markdown files to commit to GitHub.',
-      studioModeUpdate: 'Update Existing City',
-      studioModeNew: 'Add New City',
+      drawerOpenGallery: 'Open Visual Contact Sheet',
+      framesCount: (n) => `${n} ${n === 1 ? 'Frame' : 'Frames'}`,
+      csBack: 'Close',
+      csModeFilm: '35mm Film',
+      csModePolaroid: 'Polaroid Wall',
+      csAddPhoto: 'Add Photo',
+      studioTitle: 'Memory & Film Publishing Studio',
+      studioIntro: 'Append a <strong>new dated chapter</strong>, <strong>pin a new city</strong>, or drop raw travel photos to <strong>develop onto the Contact Sheet</strong> with automatic EXIF focal length &amp; aperture reading. Preview live, then export your updated JSON for GitHub.',
+      studioModeUpdate: 'Update City',
+      studioModeNew: 'New City',
+      studioModePhoto: 'Add Film Photo',
       fieldSelectCity: 'Select City to Update',
       fieldCityZh: 'City Name (ZH) *',
       fieldCityEn: 'City Name (EN) *',
@@ -145,6 +173,18 @@
       fieldLng: 'Longitude *',
       fieldRegion: 'Region',
       fieldTaglineZh: 'One-line Impression (ZH)',
+      fieldPhotoCity: 'Destination City',
+      fieldPhotoDrop: 'Drop or pick an original photo (Auto-reads EXIF focal length, aperture, shutter & ISO)',
+      dropzoneHint: 'Click or drag a photo here · Automatic local EXIF extraction',
+      fieldPhotoSrc: 'Image Path or URL * (Place local files in assets/images/)',
+      fieldPhotoCaptionZh: 'Photo Caption (ZH)',
+      fieldPhotoCaptionEn: 'Caption (English)',
+      fieldPhotoDate: 'Capture Date',
+      fieldPhotoFilm: 'Film Stock / Color Profile',
+      fieldPhotoCamera: 'Camera Model (Auto-filled or manual)',
+      fieldPhotoFocal: 'Focal Length',
+      fieldPhotoAperture: 'Aperture',
+      fieldPhotoShutter: 'Shutter / ISO',
       fieldEntrySection: 'Add a Journey Update / Essay (Optional for footprint-only pins)',
       fieldDate: 'Visit Date',
       fieldCover: 'Cover Image URL (Optional)',
@@ -153,7 +193,7 @@
       fieldExcerptZh: 'Short Excerpt (ZH)',
       fieldExcerptEn: 'Short Excerpt (EN)',
       fieldMarkdown: 'Essay Body (Markdown supported; leave blank for a brief timeline note)',
-      studioPreviewBtn: 'Apply & Preview Live on Globe',
+      studioPreviewBtn: 'Apply & Preview Live',
       studioDownloadJson: 'Download Updated travels.json',
       studioDownloadMd: 'Download .md File',
       studioResetDrafts: 'Reset Local Drafts',
@@ -177,10 +217,14 @@
     gazetteerStatus: 'all',
     gazetteerSearch: '',
     studioMode: 'update',
-    lastGeneratedMd: null
+    lastGeneratedMd: null,
+    pendingPhotoPreviewUrl: null,
+    lightboxRoll: [],
+    lightboxIndex: 0
   };
 
   let globeEngine = null;
+  let contactSheet = null;
 
   const t = (key, arg) => {
     const dict = I18N[state.lang] || I18N.zh;
@@ -268,6 +312,7 @@
     renderGazetteer();
     populateStudioCitySelect();
     if (globeEngine) globeEngine.refreshLabels();
+    if (contactSheet) contactSheet.refresh();
 
     if (state.selectedCityId) {
       const city = state.cities.find((c) => c.id === state.selectedCityId);
@@ -371,6 +416,7 @@
       : [];
 
     const cityLabel = localize(city.name);
+    const photoCount = contactSheet ? contactSheet.getPhotoCount(city) : 0;
     const coverUrl = city.cover || (entries[0] && entries[0].cover) || '';
     const coverHtml = coverUrl
       ? `<div class="drawer-cover"><img src="${escapeHtml(coverUrl)}" alt="${escapeHtml(cityLabel)}" data-fallback-label="${escapeHtml(cityLabel)}" /></div>`
@@ -408,6 +454,13 @@
       <h3 class="drawer-city-title">${escapeHtml(cityLabel)}</h3>
       <div class="drawer-city-meta">${escapeHtml(localize(city.country))} · ${formatCoords(city.lat, city.lng)}</div>
       <p class="drawer-tagline">${escapeHtml(localize(city.tagline))}</p>
+      <button type="button" class="drawer-film-btn" id="drawer-open-gallery">
+        <span class="drawer-film-btn-left">
+          <span aria-hidden="true">🎞</span>
+          <span>${t('drawerOpenGallery')}</span>
+        </span>
+        <span class="drawer-film-count">${t('framesCount', photoCount)}</span>
+      </button>
       ${timelineHtml}
       <div class="drawer-footer-actions">
         <button type="button" class="text-btn" id="drawer-append-btn">${t('appendUpdateBtn')}</button>
@@ -415,6 +468,11 @@
     `;
 
     attachImageFallbacks(content);
+
+    const galleryBtn = document.getElementById('drawer-open-gallery');
+    if (galleryBtn && contactSheet) {
+      galleryBtn.addEventListener('click', () => contactSheet.open(city.id));
+    }
 
     content.querySelectorAll('.timeline-card.is-clickable').forEach((card) => {
       card.addEventListener('click', () => {
@@ -553,6 +611,7 @@
       .map((city) => {
         const published = isCityPublished(city);
         const count = Array.isArray(city.entries) ? city.entries.length : 0;
+        const photoCount = contactSheet ? contactSheet.getPhotoCount(city) : 0;
         return `
           <div class="gazetteer-card" data-gazetteer-city="${escapeHtml(city.id)}" tabindex="0" role="button">
             <div>
@@ -569,12 +628,25 @@
             </div>
             <div class="gazetteer-bottom">
               <span class="gazetteer-coords">${formatCoords(city.lat, city.lng)}</span>
-              <span>${count > 0 ? t('updatesCount', count) : '→'}</span>
+              <div class="gazetteer-bottom-actions">
+                <button type="button" class="gazetteer-film-btn${photoCount > 0 ? ' has-photos' : ''}" data-gallery-city="${escapeHtml(city.id)}" title="${t('drawerOpenGallery')}">
+                  <span>🎞</span>
+                  <span>${photoCount > 0 ? photoCount : '+'}</span>
+                </button>
+                <span>${count > 0 ? t('updatesCount', count) : '→'}</span>
+              </div>
             </div>
           </div>
         `;
       })
       .join('');
+
+    grid.querySelectorAll('[data-gallery-city]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (contactSheet) contactSheet.open(btn.dataset.galleryCity);
+      });
+    });
 
     grid.querySelectorAll('.gazetteer-card').forEach((card) => {
       const activate = () => {
@@ -685,7 +757,7 @@
     `;
 
     articleEl.querySelectorAll('img').forEach((img) => {
-      img.addEventListener('click', () => openLightbox(img.src, img.alt));
+      img.addEventListener('click', () => openLightboxSingle(img.src, img.alt));
     });
 
     articleEl.querySelectorAll('[data-series-entry]').forEach((card) => {
@@ -709,12 +781,64 @@
     }
   }
 
-  function openLightbox(src, caption = '') {
+  // ---------- Enhanced Lightbox (Single Image or Multi-Frame Film Roll) ----------
+  function openLightboxSingle(src, caption = '') {
+    openLightboxRoll([{ src, caption, exif: null, film: '' }], 0);
+  }
+
+  function openLightboxRoll(items, startIndex = 0) {
+    if (!Array.isArray(items) || !items.length) return;
+    state.lightboxRoll = items;
+    state.lightboxIndex = Math.max(0, Math.min(items.length - 1, startIndex));
+    renderLightboxFrame();
+
     const lb = document.getElementById('lightbox');
-    document.getElementById('lightbox-img').src = src;
-    document.getElementById('lightbox-caption').textContent = caption;
     lb.classList.add('is-open');
     lb.setAttribute('aria-hidden', 'false');
+  }
+
+  function renderLightboxFrame() {
+    const item = state.lightboxRoll[state.lightboxIndex];
+    if (!item) return;
+
+    const total = state.lightboxRoll.length;
+    const prevBtn = document.getElementById('lightbox-prev');
+    const nextBtn = document.getElementById('lightbox-next');
+    const counterEl = document.getElementById('lightbox-counter');
+    const exifEl = document.getElementById('lightbox-exif');
+
+    document.getElementById('lightbox-img').src = item.src;
+    document.getElementById('lightbox-caption').textContent = item.caption || '';
+
+    const multi = total > 1;
+    prevBtn.hidden = !multi;
+    nextBtn.hidden = !multi;
+
+    if (multi) {
+      counterEl.hidden = false;
+      counterEl.textContent = `FRAME ${item.frameCode || String(state.lightboxIndex + 1).padStart(2, '0')} · ${state.lightboxIndex + 1} / ${total}`;
+    } else {
+      counterEl.hidden = true;
+    }
+
+    if (contactSheet && (item.exif || item.film)) {
+      const pills = contactSheet.buildExifPillsHtml(item.exif, item.film);
+      if (pills) {
+        exifEl.innerHTML = pills;
+        exifEl.hidden = false;
+      } else {
+        exifEl.hidden = true;
+      }
+    } else {
+      exifEl.hidden = true;
+    }
+  }
+
+  function stepLightbox(delta) {
+    if (state.lightboxRoll.length <= 1) return;
+    const total = state.lightboxRoll.length;
+    state.lightboxIndex = (state.lightboxIndex + delta + total) % total;
+    renderLightboxFrame();
   }
 
   function closeLightbox() {
@@ -723,25 +847,32 @@
     lb.setAttribute('aria-hidden', 'true');
   }
 
+  // ---------- Publishing Studio (Update City, New City, Add Film Photo) ----------
   function populateStudioCitySelect(preselectId = null) {
-    const select = document.getElementById('studio-city-select');
-    if (!select) return;
-    select.innerHTML = state.cities
+    const optionsHtml = state.cities
       .map(
         (c) =>
           `<option value="${escapeHtml(c.id)}">${escapeHtml(localize(c.name))} (${escapeHtml(localize(c.country))})</option>`
       )
       .join('');
-    if (preselectId) select.value = preselectId;
+
+    ['studio-city-select', 'photo-city-select'].forEach((id) => {
+      const select = document.getElementById(id);
+      if (!select) return;
+      select.innerHTML = optionsHtml;
+      if (preselectId) select.value = preselectId;
+    });
   }
 
   function openStudio(mode = 'update', preselectCityId = null) {
     setStudioMode(mode);
     populateStudioCitySelect(preselectCityId);
+    const today = new Date().toISOString().slice(0, 10);
     const dateInput = document.getElementById('entry-date');
-    if (dateInput && !dateInput.value) {
-      dateInput.value = new Date().toISOString().slice(0, 10);
-    }
+    if (dateInput && !dateInput.value) dateInput.value = today;
+    const photoDate = document.getElementById('photo-date');
+    if (photoDate && !photoDate.value) photoDate.value = today;
+
     const modal = document.getElementById('studio-modal');
     modal.classList.add('is-open');
     modal.setAttribute('aria-hidden', 'false');
@@ -762,6 +893,55 @@
     });
     document.getElementById('studio-existing-fields').hidden = mode !== 'update';
     document.getElementById('studio-new-fields').hidden = mode !== 'new-city';
+    document.getElementById('studio-photo-fields').hidden = mode !== 'photo';
+    document.getElementById('studio-entry-wrapper').hidden = mode === 'photo';
+  }
+
+  async function handleLocalPhotoSelected(file) {
+    if (!file) return;
+    const promptEl = document.getElementById('photo-dropzone-prompt');
+    const previewRow = document.getElementById('photo-preview-row');
+    const thumbEl = document.getElementById('photo-preview-thumb');
+    const nameEl = document.getElementById('photo-preview-name');
+    const statusEl = document.getElementById('photo-exif-status');
+
+    // Create live preview URL
+    if (state.pendingPhotoPreviewUrl && state.pendingPhotoPreviewUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(state.pendingPhotoPreviewUrl);
+    }
+    state.pendingPhotoPreviewUrl = URL.createObjectURL(file);
+
+    thumbEl.src = state.pendingPhotoPreviewUrl;
+    nameEl.textContent = file.name;
+    promptEl.hidden = true;
+    previewRow.hidden = false;
+
+    // Suggest relative GitHub Pages asset path
+    const safeFilename = file.name.replace(/\s+/g, '-');
+    document.getElementById('photo-src').value = `./assets/images/${safeFilename}`;
+
+    statusEl.textContent = state.lang === 'zh' ? '正在解析 EXIF 参数...' : 'Scanning EXIF metadata...';
+
+    const exif = contactSheet ? await contactSheet.extractExifFromFile(file) : null;
+    if (exif) {
+      if (exif.camera) document.getElementById('photo-camera').value = exif.camera;
+      if (exif.focal) document.getElementById('photo-focal').value = exif.focal;
+      if (exif.aperture) document.getElementById('photo-aperture').value = exif.aperture;
+      if (exif.shutter) document.getElementById('photo-shutter').value = exif.shutter;
+      if (exif.iso) document.getElementById('photo-iso').value = exif.iso;
+      if (exif.date) document.getElementById('photo-date').value = exif.date;
+
+      const summary = [exif.camera, exif.focal, exif.aperture, exif.shutter, exif.iso].filter(Boolean).join(' · ');
+      statusEl.textContent =
+        state.lang === 'zh'
+          ? `✓ 已自动读取 EXIF：${summary}`
+          : `✓ EXIF extracted: ${summary}`;
+    } else {
+      statusEl.textContent =
+        state.lang === 'zh'
+          ? '未检测到 EXIF 参数（微信/压缩图常会抹除），可手动补填下方焦段与光圈'
+          : 'No embedded EXIF found (compressed images strip metadata). You can enter specs below.';
+    }
   }
 
   function downloadFile(filename, content, mimeType = 'text/plain;charset=utf-8') {
@@ -776,11 +956,93 @@
     URL.revokeObjectURL(url);
   }
 
+  function persistLocalDrafts() {
+    // Strip transient blob URLs before saving to localStorage so JSON stays serializable
+    const serializable = state.cities.map((city) => ({
+      ...city,
+      photos: (city.photos || []).map(({ previewDataUrl, ...p }) => p)
+    }));
+    try {
+      localStorage.setItem(STORAGE_KEYS.drafts, JSON.stringify(serializable));
+    } catch (_) {}
+  }
+
   function handleStudioSubmit(e) {
     e.preventDefault();
     const statusEl = document.getElementById('studio-status');
     const downloadMdBtn = document.getElementById('btn-download-md');
 
+    // Mode 3: Add Film Photo to a City's Visual Contact Sheet
+    if (state.studioMode === 'photo') {
+      const cityId = document.getElementById('photo-city-select').value;
+      const targetCity = state.cities.find((c) => c.id === cityId);
+      const src = document.getElementById('photo-src').value.trim();
+
+      if (!targetCity || (!src && !state.pendingPhotoPreviewUrl)) {
+        statusEl.textContent =
+          state.lang === 'zh'
+            ? '请拖入一张本地照片，或填写图片路径/链接。'
+            : 'Please select a local photo or provide an image path/URL.';
+        return;
+      }
+
+      if (!Array.isArray(targetCity.photos)) targetCity.photos = [];
+
+      const captionZh = document.getElementById('photo-caption-zh').value.trim();
+      const captionEn = document.getElementById('photo-caption-en').value.trim();
+      const date = document.getElementById('photo-date').value || new Date().toISOString().slice(0, 10);
+      const film = document.getElementById('photo-film').value.trim() || 'Kodak Portra 400';
+
+      const exif = {};
+      const camera = document.getElementById('photo-camera').value.trim();
+      const focal = document.getElementById('photo-focal').value.trim();
+      const aperture = document.getElementById('photo-aperture').value.trim();
+      const shutter = document.getElementById('photo-shutter').value.trim();
+      const iso = document.getElementById('photo-iso').value.trim();
+      if (camera) exif.camera = camera;
+      if (focal) exif.focal = focal;
+      if (aperture) exif.aperture = aperture;
+      if (shutter) exif.shutter = shutter;
+      if (iso) exif.iso = iso;
+
+      const newPhoto = {
+        id: `${targetCity.id}-f-${Date.now().toString().slice(-5)}`,
+        src: src || './assets/images/photo.jpg',
+        caption: {
+          zh: captionZh || captionEn || `${targetCity.name.zh}胶片切片`,
+          en: captionEn || captionZh || `${targetCity.name.en} Film Frame`
+        },
+        date,
+        film,
+        exif
+      };
+
+      if (state.pendingPhotoPreviewUrl) {
+        newPhoto.previewDataUrl = state.pendingPhotoPreviewUrl;
+      }
+
+      targetCity.photos.unshift(newPhoto);
+      persistLocalDrafts();
+
+      renderGazetteer();
+      if (state.selectedCityId === targetCity.id) {
+        renderCityDrawer(targetCity);
+      }
+
+      statusEl.textContent =
+        state.lang === 'zh'
+          ? `已冲印到「${targetCity.name.zh}」胶片墙！请点击“下载最新 travels.json”覆盖到 data/，并把原图放入 assets/images/ 目录。`
+          : `Added to ${targetCity.name.en}'s Contact Sheet! Download travels.json to data/ and copy your photo into assets/images/.`;
+
+      // Open the city's Contact Sheet live after a short beat so user sees their new frame
+      setTimeout(() => {
+        closeStudio();
+        if (contactSheet) contactSheet.open(targetCity.id);
+      }, 650);
+      return;
+    }
+
+    // Mode 1 & 2: Update City or Add New City
     const date = document.getElementById('entry-date').value || new Date().toISOString().slice(0, 10);
     const cover = document.getElementById('entry-cover').value.trim();
     const titleZh = document.getElementById('entry-title-zh').value.trim();
@@ -819,7 +1081,8 @@
           zh: taglineZh || `${cityZh}，待续写的旅途坐标。`,
           en: `${cityEn}, a new coordinate pinned to the atlas.`
         },
-        entries: []
+        entries: [],
+        photos: []
       };
       state.cities.push(targetCity);
     } else {
@@ -860,7 +1123,7 @@
       targetCity.entries.unshift(newEntry);
     }
 
-    localStorage.setItem(STORAGE_KEYS.drafts, JSON.stringify(state.cities));
+    persistLocalDrafts();
 
     renderStats();
     renderCityRail();
@@ -881,7 +1144,8 @@
   function exportCleanTravelsJson() {
     const cleanCities = state.cities.map((city) => ({
       ...city,
-      entries: (city.entries || []).map(({ inlineMarkdown, ...rest }) => rest)
+      entries: (city.entries || []).map(({ inlineMarkdown, ...rest }) => rest),
+      photos: (city.photos || []).map(({ previewDataUrl, ...rest }) => rest)
     }));
     const payload = JSON.stringify({ cities: cleanCities }, null, 2);
     downloadFile('travels.json', payload, 'application/json;charset=utf-8');
@@ -919,6 +1183,18 @@
         mobileNav.hidden = true;
         mobileBtn.setAttribute('aria-expanded', 'false');
       });
+    });
+
+    // Contact Sheet Nav triggers
+    ['nav-contact-sheet', 'mobile-contact-sheet'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('click', () => {
+          mobileNav.hidden = true;
+          mobileBtn.setAttribute('aria-expanded', 'false');
+          if (contactSheet) contactSheet.open(state.selectedCityId);
+        });
+      }
     });
 
     document.querySelectorAll('[data-focus]').forEach((btn) => {
@@ -974,11 +1250,21 @@
       if (e.target.id === 'reader-modal') closeReader();
     });
 
+    // Enhanced Lightbox Events
     document.getElementById('lightbox-close').addEventListener('click', closeLightbox);
+    document.getElementById('lightbox-prev').addEventListener('click', (e) => {
+      e.stopPropagation();
+      stepLightbox(-1);
+    });
+    document.getElementById('lightbox-next').addEventListener('click', (e) => {
+      e.stopPropagation();
+      stepLightbox(1);
+    });
     document.getElementById('lightbox').addEventListener('click', (e) => {
       if (e.target.id === 'lightbox') closeLightbox();
     });
 
+    // Studio & EXIF Dropzone Events
     ['btn-open-studio', 'btn-open-studio-mobile', 'btn-footer-studio'].forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.addEventListener('click', () => openStudio('update'));
@@ -992,6 +1278,34 @@
     document.querySelectorAll('[data-studio-mode]').forEach((btn) => {
       btn.addEventListener('click', () => setStudioMode(btn.dataset.studioMode));
     });
+
+    const photoInput = document.getElementById('photo-file-input');
+    const dropzone = document.getElementById('photo-dropzone');
+    if (photoInput) {
+      photoInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          handleLocalPhotoSelected(e.target.files[0]);
+        }
+      });
+    }
+    if (dropzone) {
+      ['dragenter', 'dragover'].forEach((evt) => {
+        dropzone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dropzone.classList.add('is-dragover');
+        });
+      });
+      ['dragleave', 'drop'].forEach((evt) => {
+        dropzone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dropzone.classList.remove('is-dragover');
+        });
+      });
+      dropzone.addEventListener('drop', (e) => {
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) handleLocalPhotoSelected(file);
+      });
+    }
 
     document.getElementById('studio-form').addEventListener('submit', handleStudioSubmit);
     document.getElementById('btn-download-json').addEventListener('click', exportCleanTravelsJson);
@@ -1010,18 +1324,31 @@
       renderGazetteer();
       populateStudioCitySelect();
       if (globeEngine) globeEngine.renderCities(state.cities);
+      if (contactSheet) contactSheet.refresh();
       document.getElementById('studio-status').textContent =
         state.lang === 'zh' ? '已恢复为仓库中的原始 travels.json 数据。' : 'Restored original repository travels.json data.';
     });
 
+    // Keyboard shortcuts (ESC closes topmost modal; Left/Right arrows navigate Lightbox roll)
     document.addEventListener('keydown', (e) => {
+      const lbOpen = document.getElementById('lightbox').classList.contains('is-open');
+      if (lbOpen && e.key === 'ArrowLeft') {
+        stepLightbox(-1);
+        return;
+      }
+      if (lbOpen && e.key === 'ArrowRight') {
+        stepLightbox(1);
+        return;
+      }
       if (e.key !== 'Escape') return;
-      if (document.getElementById('lightbox').classList.contains('is-open')) {
+      if (lbOpen) {
         closeLightbox();
       } else if (document.getElementById('reader-modal').classList.contains('is-open')) {
         closeReader();
       } else if (document.getElementById('studio-modal').classList.contains('is-open')) {
         closeStudio();
+      } else if (contactSheet && contactSheet.isOpen()) {
+        contactSheet.close();
       } else if (document.getElementById('city-drawer').classList.contains('is-open')) {
         closeCityDrawer();
       }
@@ -1034,6 +1361,13 @@
     applyTheme(state.theme);
     bindEvents();
     await loadTravelsData();
+
+    contactSheet = new window.LancitoContactSheet({
+      getCities: () => state.cities,
+      getLang: () => state.lang,
+      onOpenLightboxRoll: (items, idx) => openLightboxRoll(items, idx),
+      onRequestAddPhoto: (cityId) => openStudio('photo', cityId)
+    });
 
     globeEngine = new window.LancitoGlobe('globe-container', {
       getLang: () => state.lang,

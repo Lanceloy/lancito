@@ -61,6 +61,92 @@
             "en": "./posts/paris-seine-en.md"
           }
         }
+      ],
+      "photos": [
+        {
+          "id": "paris-f01",
+          "src": "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=1200&q=80",
+          "caption": {
+            "zh": "清晨八点，金色日光掠过塞纳河与铁塔",
+            "en": "Eight AM light grazing the Seine and iron lattice"
+          },
+          "location": {
+            "zh": "战神广场 · 塞纳河岸",
+            "en": "Champ de Mars"
+          },
+          "date": "2026-09-14",
+          "film": "Kodak Portra 400",
+          "exif": {
+            "camera": "Fujifilm X100VI",
+            "focal": "35mm",
+            "aperture": "f/2.8",
+            "shutter": "1/1000s",
+            "iso": "ISO 400"
+          }
+        },
+        {
+          "id": "paris-f02",
+          "src": "https://images.unsplash.com/photo-1499856871958-5b9627545d1a?auto=format&fit=crop&w=1200&q=80",
+          "caption": {
+            "zh": "皇家桥上的琥珀色黄昏与过桥行人",
+            "en": "Amber twilight along Pont Royal"
+          },
+          "location": {
+            "zh": "皇家桥 · Pont Royal",
+            "en": "Pont Royal"
+          },
+          "date": "2026-09-14",
+          "film": "Kodak Portra 400",
+          "exif": {
+            "camera": "Fujifilm X100VI",
+            "focal": "35mm",
+            "aperture": "f/2.0",
+            "shutter": "1/250s",
+            "iso": "ISO 400"
+          }
+        },
+        {
+          "id": "paris-f03",
+          "src": "https://images.unsplash.com/photo-1509439581779-6298f75bf6e5?auto=format&fit=crop&w=1200&q=80",
+          "caption": {
+            "zh": "左岸街角的藤编咖啡座与刚出炉的可颂",
+            "en": "Woven bistro chairs on a Left Bank corner"
+          },
+          "location": {
+            "zh": "圣日耳曼德佩",
+            "en": "Saint-Germain-des-Prés"
+          },
+          "date": "2025-04-18",
+          "film": "Kodak Gold 200",
+          "exif": {
+            "camera": "Leica Q2",
+            "focal": "28mm",
+            "aperture": "f/2.8",
+            "shutter": "1/500s",
+            "iso": "ISO 200"
+          }
+        },
+        {
+          "id": "paris-f04",
+          "src": "https://images.unsplash.com/photo-1511739001486-6bfe10ce785f?auto=format&fit=crop&w=1200&q=80",
+          "caption": {
+            "zh": "奥斯曼灰蓝色锌皮屋顶与傍晚微风",
+            "en": "Haussmann zinc roofs under evening light"
+          },
+          "location": {
+            "zh": "蒙马特高地",
+            "en": "Montmartre"
+          },
+          "date": "2025-04-19",
+          "film": "Fujifilm Pro 400H",
+          "exif": {
+            "camera": "Fujifilm X100VI",
+            "focal": "50mm",
+            "aperture": "f/4.0",
+            "shutter": "1/640s",
+            "iso": "ISO 400"
+          }
+        }
       ]
     },
     {
@@ -101,6 +187,71 @@
           "markdown": {
             "zh": "./posts/bologna-porticoes-zh.md",
             "en": "./posts/bologna-porticoes-en.md"
+          }
+        }
+      ],
+      "photos": [
+        {
+          "id": "bologna-f01",
+          "src": "https://images.unsplash.com/photo-1596484552834-6a58f850e0a1?auto=format&fit=crop&w=1200&q=80",
+          "caption": {
+            "zh": "赤陶红双塔与老城层叠屋檐",
+            "en": "Terracotta towers and medieval rooftops"
+          },
+          "location": {
+            "zh": "博洛尼亚双塔",
+            "en": "Due Torri"
+          },
+          "date": "2025-05-22",
+          "film": "Kodak Portra 400",
+          "exif": {
+            "camera": "Fujifilm X100VI",
+            "focal": "35mm",
+            "aperture": "f/5.6",
+            "shutter": "1/800s",
+            "iso": "ISO 200"
+          }
+        },
+        {
+          "id": "bologna-f02",
+          "src": "https://images.unsplash.com/photo-1555992336-03a23c7b20ee?auto=format&fit=crop&w=1200&q=80",
+          "caption": {
+            "zh": "午后斜阳穿过绵延几百米的拱廊长影",
+            "en": "Afternoon shadows stretching through stone porticoes"
+          },
+          "location": {
+            "zh": "大学区拱廊",
+            "en": "Via Zamboni"
+          },
+          "date": "2025-05-22",
+          "film": "Kodak Gold 200",
+          "exif": {
+            "camera": "Fujifilm X100VI",
+            "focal": "35mm",
+            "aperture": "f/2.0",
+            "shutter": "1/400s",
+            "iso": "ISO 200"
+          }
+        },
+        {
+          "id": "bologna-f03",
+          "src": "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=1200&q=80",
+          "caption": {
+            "zh": "老街咖啡吧台的一杯厚脂浓缩",
+            "en": "Standing espresso with rich hazelnut crema"
+          },
+          "location": {
+            "zh": "马焦雷广场旁",
+            "en": "Piazza Maggiore"
+          },
+          "date": "2025-05-23",
+          "film": "Kodak Portra 400",
+          "exif": {
+            "camera": "Fujifilm X100VI",
+            "focal": "35mm",
+            "aperture": "f/2.0",
+            "shutter": "1/125s",
+            "iso": "ISO 800"
           }
         }
       ]
@@ -145,6 +296,71 @@
             "en": "./posts/shanghai-wutong-en.md"
           }
         }
+      ],
+      "photos": [
+        {
+          "id": "shanghai-f01",
+          "src": "https://images.unsplash.com/photo-1548919973-5cef591cdbc9?auto=format&fit=crop&w=1200&q=80",
+          "caption": {
+            "zh": "黄浦江蓝调时刻的渡轮与天际线",
+            "en": "Blue hour over the Huangpu River skyline"
+          },
+          "location": {
+            "zh": "外滩北段",
+            "en": "The Bund"
+          },
+          "date": "2025-08-10",
+          "film": "CineStill 800T",
+          "exif": {
+            "camera": "Sony A7C II",
+            "focal": "50mm",
+            "aperture": "f/1.8",
+            "shutter": "1/160s",
+            "iso": "ISO 800"
+          }
+        },
+        {
+          "id": "shanghai-f02",
+          "src": "https://images.unsplash.com/photo-1538428494232-9c0d8a3ab403?auto=format&fit=crop&w=1200&q=80",
+          "caption": {
+            "zh": "梧桐叶影落满老洋房红砖墙",
+            "en": "Plane-tree dappled light along old lane houses"
+          },
+          "location": {
+            "zh": "安福路 · 武康路",
+            "en": "Former French Concession"
+          },
+          "date": "2025-08-11",
+          "film": "Fujifilm Classic Chrome",
+          "exif": {
+            "camera": "Sony A7C II",
+            "focal": "35mm",
+            "aperture": "f/2.8",
+            "shutter": "1/640s",
+            "iso": "ISO 200"
+          }
+        },
+        {
+          "id": "shanghai-f03",
+          "src": "https://images.unsplash.com/photo-1474181487882-5abf3f0ba6c2?auto=format&fit=crop&w=1200&q=80",
+          "caption": {
+            "zh": "夜幕下的陆家嘴灯火与江面倒影",
+            "en": "Lujiazui glowing across the dark water"
+          },
+          "location": {
+            "zh": "外白渡桥",
+            "en": "Waibaidu Bridge"
+          },
+          "date": "2025-08-12",
+          "film": "CineStill 800T",
+          "exif": {
+            "camera": "Sony A7C II",
+            "focal": "28mm",
+            "aperture": "f/2.0",
+            "shutter": "1/60s",
+            "iso": "ISO 1600"
+          }
+        }
       ]
     },
     {
@@ -165,7 +381,8 @@
         "zh": "斯坦尼斯拉斯广场的镀金铁艺，与洛林微风里的青春记忆。",
         "en": "Gilded wrought-iron gates of Place Stanislas and quiet chapters in Lorraine."
       },
-      "entries": []
+      "entries": [],
+      "photos": []
     },
     {
       "id": "nice",
@@ -185,7 +402,8 @@
         "zh": "天使湾的蔚蓝卵石滩、赭黄色老城百叶窗与地中海阳光。",
         "en": "Pebble shores of the Baie des Anges, ochre shutters, and pure Riviera light."
       },
-      "entries": []
+      "entries": [],
+      "photos": []
     },
     {
       "id": "marseille",
@@ -205,7 +423,8 @@
         "zh": "老港桅杆林立、海风咸涩，粗粝而热烈的南法港城。",
         "en": "Forests of masts in the Vieux-Port and sun-drenched, untamed Mediterranean energy."
       },
-      "entries": []
+      "entries": [],
+      "photos": []
     },
     {
       "id": "cannes",
@@ -225,7 +444,8 @@
         "zh": "十字大道的棕榈树影与银幕之外的海湾微风。",
         "en": "Palm silhouettes along La Croisette and gentle breezes beyond the silver screen."
       },
-      "entries": []
+      "entries": [],
+      "photos": []
     },
     {
       "id": "barcelona",
@@ -245,7 +465,8 @@
         "zh": "高迪的彩色光影、扩展区棋盘街角与九点才开场的晚餐。",
         "en": "Gaudí's stained-glass geometry, chamfered Eixample corners, and dinners beginning at nine."
       },
-      "entries": []
+      "entries": [],
+      "photos": []
     },
     {
       "id": "luxembourg",
@@ -265,7 +486,8 @@
         "zh": "悬崖峡谷之上的精致古堡与免费电车穿梭的童话山谷。",
         "en": "Cliffside fortifications overlooking quiet green gorges and serene European balconies."
       },
-      "entries": []
+      "entries": [],
+      "photos": []
     },
     {
       "id": "brussels",
@@ -285,7 +507,8 @@
         "zh": "大广场的巴洛克金边、热腾腾的华夫饼香与街头漫画壁画。",
         "en": "Gilded Baroque facades on the Grand-Place, warm waffles, and comic-strip murals."
       },
-      "entries": []
+      "entries": [],
+      "photos": []
     },
     {
       "id": "berlin",
@@ -305,7 +528,8 @@
         "zh": "粗犷工业砖墙、河畔落日啤酒，以及自由到近乎任性的城市气息。",
         "en": "Raw brickwork, Spree sunsets, and an unapologetic spirit of creative freedom."
       },
-      "entries": []
+      "entries": [],
+      "photos": []
     },
     {
       "id": "dusseldorf",
@@ -325,7 +549,8 @@
         "zh": "莱茵河堤的傍晚散步、老城黑啤与日常里的从容秩序。",
         "en": "Evening strolls along the Rhine promenade, Altbier houses, and effortless everyday rhythm."
       },
-      "entries": []
+      "entries": [],
+      "photos": []
     },
     {
       "id": "cologne",
@@ -345,7 +570,8 @@
         "zh": "走出车站瞬间直击视线的哥特双塔与霍亨索伦桥上的火车轰鸣。",
         "en": "Twin Gothic spires rising straight from the station steps and trains crossing the Rhine."
       },
-      "entries": []
+      "entries": [],
+      "photos": []
     },
     {
       "id": "harz",
@@ -365,7 +591,8 @@
         "zh": "雾凇覆盖的布罗肯峰、峡谷溪流与穿行林间的蒸汽小火车。",
         "en": "Frost-laced pines on the Brocken peak, granite gorges, and steam trains through winter mist."
       },
-      "entries": []
+      "entries": [],
+      "photos": []
     },
     {
       "id": "salzburg",
@@ -385,7 +612,8 @@
         "zh": "雪山脚下的巴洛克尖顶、粮食胡同的锻铁招牌与莫扎特旋律。",
         "en": "Alpine silhouettes behind Baroque domes, wrought-iron shop signs, and echoes of Mozart."
       },
-      "entries": []
+      "entries": [],
+      "photos": []
     },
     {
       "id": "vienna",
@@ -405,7 +633,8 @@
         "zh": "百年咖啡馆的银托盘、帝国宫殿穹顶与冬日音乐厅的金色余韵。",
         "en": "Silver trays in historic coffeehouses, imperial domes, and gilded concert-hall resonance."
       },
-      "entries": []
+      "entries": [],
+      "photos": []
     },
     {
       "id": "prague",
@@ -425,7 +654,8 @@
         "zh": "查理大桥晨雾、层叠红屋顶与伏尔塔瓦河上的百塔剪影。",
         "en": "Morning mist on Charles Bridge, cascading red roofs, and a hundred spires over the Vltava."
       },
-      "entries": []
+      "entries": [],
+      "photos": []
     },
     {
       "id": "budapest",
@@ -445,7 +675,8 @@
         "zh": "多瑙河两岸亮灯的国会大厦、复古黄电车与渔人堡的晚风。",
         "en": "Parliament glowing across the Danube, vintage yellow trams, and dusk winds at Fisherman's Bastion."
       },
-      "entries": []
+      "entries": [],
+      "photos": []
     },
     {
       "id": "milan",
@@ -465,7 +696,8 @@
         "zh": "大理石蕾丝般的杜莫大教堂、老式有轨电车与运河区餐前酒。",
         "en": "Marble lacework of the Duomo, wooden heritage trams, and golden-hour aperitivo along the Navigli."
       },
-      "entries": []
+      "entries": [],
+      "photos": []
     },
     {
       "id": "venice",
@@ -485,7 +717,8 @@
         "zh": "迷失在没有汽车的水巷迷宫，看泻湖把黄昏揉碎成金色波纹。",
         "en": "Wandering car-free alleys where the lagoon folds sunset light into rippling gold."
       },
-      "entries": []
+      "entries": [],
+      "photos": []
     },
     {
       "id": "rome",
@@ -505,7 +738,8 @@
         "zh": "转角即遇两千年遗迹、伞松剪影与广场喷泉永不疲倦的水声。",
         "en": "Two millennia of stone around every corner, umbrella pines, and endless fountain music."
       },
-      "entries": []
+      "entries": [],
+      "photos": []
     },
     {
       "id": "naples",
@@ -525,7 +759,8 @@
         "zh": "维苏威火山背景下的喧闹老街、柴火窑炉披萨与直抵心底的生命力。",
         "en": "Vesuvius on the horizon, wood-fired pizza blistered to perfection, and raw southern vitality."
       },
-      "entries": []
+      "entries": [],
+      "photos": []
     }
   ]
 }

@@ -1716,3 +1716,743 @@ button, input, select, textarea {
     padding: 2rem 1.15rem 4rem;
   }
 }
+
+
+/* ==========================================================================
+   VISUAL CONTACT SHEET — 35mm Film Strip & Vintage Polaroid Wall (v1.3)
+   ========================================================================== */
+
+.nav-film-btn {
+  background: none;
+  border: none;
+  padding: 0.25rem 0;
+  font-size: 0.9rem;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+  cursor: pointer;
+  position: relative;
+  transition: color var(--transition);
+}
+
+.nav-film-btn::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 0;
+  height: 1px;
+  background: var(--brass);
+  transition: width var(--transition);
+}
+
+.nav-film-btn:hover {
+  color: var(--ink);
+}
+
+.nav-film-btn:hover::after {
+  width: 100%;
+}
+
+/* City Drawer Film Gallery Trigger */
+.drawer-film-btn {
+  width: 100%;
+  margin: 0.2rem 0 1rem;
+  padding: 0.62rem 0.9rem;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--brass) 55%, var(--border));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--brass-soft) 75%, transparent), color-mix(in srgb, var(--bg-elevated) 85%, transparent));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  cursor: pointer;
+  font-size: 0.82rem;
+  color: var(--ink);
+  transition: all var(--transition);
+}
+
+.drawer-film-btn:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(38, 30, 22, 0.08);
+}
+
+.drawer-film-btn-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 500;
+}
+
+.drawer-film-count {
+  font-size: 0.72rem;
+  padding: 0.14rem 0.5rem;
+  border-radius: 999px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Gazetteer Card Quick Film Button */
+.gazetteer-bottom-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.gazetteer-film-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.18rem 0.52rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  font-size: 0.7rem;
+  color: var(--ink-muted);
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.gazetteer-film-btn:hover {
+  border-color: var(--brass);
+  color: var(--ink);
+  background: var(--brass-soft);
+}
+
+.gazetteer-film-btn.has-photos {
+  border-color: color-mix(in srgb, var(--brass) 55%, transparent);
+  color: var(--ink);
+}
+
+/* Contact Sheet Full-Height Editorial Darkroom Modal */
+.contact-sheet-modal {
+  align-items: stretch;
+  padding: 0;
+}
+
+.cs-shell {
+  width: min(1360px, 100%);
+  height: 100%;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: var(--shadow-soft);
+  transform: translateY(20px);
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.modal-backdrop.is-open .cs-shell {
+  transform: translateY(0);
+}
+
+.cs-topbar {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 1.75rem;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
+  backdrop-filter: blur(10px);
+  z-index: 15;
+}
+
+.cs-topbar-left,
+.cs-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.cs-city-select {
+  min-width: 190px;
+  padding: 0.42rem 0.75rem;
+  font-size: 0.84rem;
+  border-radius: 999px;
+}
+
+.cs-style-switch {
+  display: inline-flex;
+  padding: 0.22rem;
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  gap: 0.2rem;
+}
+
+.cs-mode-btn {
+  padding: 0.36rem 0.9rem;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.cs-mode-btn.is-active {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.cs-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 2rem clamp(1.25rem, 3.5vw, 3rem) 4rem;
+  transition: background-color 0.35s ease;
+}
+
+.cs-body.theme-darkroom {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(181, 142, 82, 0.08), transparent 60%),
+    #181512;
+  color: #EAE3D5;
+}
+
+.cs-body.theme-polaroid {
+  background:
+    radial-gradient(circle at 18% 12%, color-mix(in srgb, var(--bg-elevated) 90%, transparent), transparent 55%),
+    var(--bg-elevated);
+}
+
+/* Film Roll Header Strip */
+.cs-roll-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding-bottom: 1.35rem;
+  margin-bottom: 2.25rem;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+}
+
+.cs-roll-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--brass);
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 0.4rem;
+}
+
+.cs-roll-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.cs-roll-sub {
+  margin: 0.45rem 0 0;
+  font-size: 0.86rem;
+  opacity: 0.74;
+  max-width: 56ch;
+}
+
+.cs-roll-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  align-items: center;
+}
+
+.cs-spec-badge {
+  padding: 0.3rem 0.72rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+
+.cs-spec-badge.is-amber {
+  border-color: rgba(212, 160, 82, 0.55);
+  color: #E3B368;
+  background: rgba(212, 160, 82, 0.12);
+}
+
+.cs-body.theme-polaroid .cs-spec-badge.is-amber {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: var(--accent-soft);
+}
+
+/* ==========================================================================
+   MODE 1: 35mm VINTAGE FILM CONTACT SHEET
+   ========================================================================== */
+.cs-grid.mode-film {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  gap: 2.2rem 1.85rem;
+}
+
+.film-frame {
+  background: #100E0C;
+  border: 1px solid rgba(234, 227, 213, 0.14);
+  border-radius: 5px;
+  overflow: hidden;
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.45);
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.32s ease;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+}
+
+.film-frame:hover {
+  transform: translateY(-5px);
+  border-color: rgba(227, 179, 104, 0.6);
+  box-shadow: 0 26px 50px rgba(0, 0, 0, 0.62);
+}
+
+/* Realistic 35mm Sprocket Perforations */
+.film-sprockets {
+  height: 22px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #0C0A09;
+  position: relative;
+}
+
+.film-sprocket-holes {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  justify-content: space-between;
+}
+
+.film-sprocket-holes span {
+  display: block;
+  width: 11px;
+  height: 8px;
+  border-radius: 2px;
+  background: #231F1B;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+.film-edge-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.22rem 0.78rem;
+  background: #110F0D;
+  font-family: 'Inter', monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #D99B4E;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.9;
+}
+
+.film-photo-box {
+  position: relative;
+  aspect-ratio: 3 / 2;
+  background: #1E1A17;
+  margin: 0 0.72rem;
+  overflow: hidden;
+  border: 1px solid rgba(255, 245, 225, 0.08);
+}
+
+.film-photo-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: contrast(1.03) saturate(0.95);
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), filter 0.35s ease;
+}
+
+.film-frame:hover .film-photo-box img {
+  transform: scale(1.035);
+  filter: contrast(1.05) saturate(1.02);
+}
+
+.film-meta-panel {
+  padding: 0.85rem 0.85rem 0.7rem;
+  background: #14110F;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  flex: 1 1 auto;
+}
+
+.film-caption-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+
+.film-caption {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 0.96rem;
+  color: #F2ECE1;
+  line-height: 1.4;
+}
+
+.film-date {
+  flex: 0 0 auto;
+  font-size: 0.68rem;
+  color: #9E9386;
+  font-variant-numeric: tabular-nums;
+}
+
+.exif-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.exif-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.16rem 0.48rem;
+  border-radius: 3px;
+  font-size: 0.66rem;
+  letter-spacing: 0.05em;
+  font-variant-numeric: tabular-nums;
+  background: rgba(234, 227, 213, 0.08);
+  color: #CFC6B9;
+  border: 1px solid rgba(234, 227, 213, 0.12);
+}
+
+.exif-pill.is-optics {
+  color: #E3B368;
+  border-color: rgba(227, 179, 104, 0.35);
+  background: rgba(227, 179, 104, 0.1);
+}
+
+.exif-pill.is-auto {
+  color: #9DD6A8;
+  border-color: rgba(157, 214, 168, 0.3);
+}
+
+/* ==========================================================================
+   MODE 2: VINTAGE POLAROID INSTANT PHOTO WALL
+   ========================================================================== */
+.cs-grid.mode-polaroid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 2.6rem 2.2rem;
+  padding: 0.75rem 0.5rem 2rem;
+}
+
+.polaroid-card {
+  position: relative;
+  background: #FCF9F2;
+  color: #26221E;
+  padding: 14px 14px 20px;
+  border-radius: 3px;
+  border: 1px solid rgba(38, 34, 30, 0.1);
+  box-shadow:
+    0 2px 4px rgba(38, 30, 22, 0.06),
+    0 14px 30px rgba(38, 30, 22, 0.12);
+  transform: rotate(var(--tilt, 0deg));
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.36s ease;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+}
+
+[data-theme="dark"] .polaroid-card {
+  background: #F4EFE4;
+  color: #231F1B;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.52);
+}
+
+.polaroid-card:hover {
+  transform: rotate(0deg) translateY(-6px) scale(1.02);
+  box-shadow: 0 24px 48px rgba(38, 30, 22, 0.22);
+  z-index: 5;
+}
+
+.polaroid-tape {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-1.5deg);
+  width: 68px;
+  height: 20px;
+  background: rgba(224, 210, 184, 0.65);
+  border: 1px solid rgba(181, 142, 82, 0.2);
+  backdrop-filter: blur(2px);
+  pointer-events: none;
+}
+
+.polaroid-photo-box {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  background: #E6DFD1;
+  overflow: hidden;
+  box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.12);
+}
+
+.polaroid-photo-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: sepia(0.06) contrast(1.02);
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.polaroid-card:hover .polaroid-photo-box img {
+  transform: scale(1.03);
+}
+
+.polaroid-frame-stamp {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 0.14rem 0.44rem;
+  border-radius: 2px;
+  background: rgba(24, 20, 16, 0.68);
+  color: #F4E6C8;
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+  font-variant-numeric: tabular-nums;
+}
+
+.polaroid-chin {
+  padding-top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-height: 86px;
+  justify-content: space-between;
+}
+
+.polaroid-caption {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.45;
+  color: #26221E;
+}
+
+.polaroid-sub {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.7rem;
+  color: #7A7065;
+  font-variant-numeric: tabular-nums;
+}
+
+.polaroid-card .exif-pill {
+  background: rgba(38, 34, 30, 0.06);
+  color: #5C534A;
+  border-color: rgba(38, 34, 30, 0.12);
+}
+
+.polaroid-card .exif-pill.is-optics {
+  background: rgba(184, 93, 59, 0.1);
+  color: #9C492B;
+  border-color: rgba(184, 93, 59, 0.25);
+}
+
+/* Empty Darkroom State */
+.cs-empty-state {
+  grid-column: 1 / -1;
+  max-width: 560px;
+  margin: 2.5rem auto;
+  padding: 2.5rem 2rem;
+  border-radius: var(--radius-md);
+  border: 1px dashed color-mix(in srgb, currentColor 26%, transparent);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.cs-empty-icon {
+  font-size: 2.2rem;
+  opacity: 0.75;
+}
+
+.cs-empty-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.35rem;
+}
+
+.cs-empty-desc {
+  margin: 0;
+  font-size: 0.88rem;
+  opacity: 0.75;
+  line-height: 1.7;
+}
+
+/* Enhanced Lightbox Prev/Next & EXIF Strip */
+.lightbox-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 1px solid rgba(252, 249, 242, 0.24);
+  background: rgba(24, 20, 16, 0.55);
+  color: #FCF9F2;
+  font-size: 1.8rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all var(--transition);
+  z-index: 5;
+}
+
+.lightbox-nav[hidden] {
+  display: none;
+}
+
+.lightbox-nav:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.lightbox-prev { left: 1.5rem; }
+.lightbox-next { right: 1.5rem; }
+
+.lightbox-counter {
+  margin-bottom: 0.6rem;
+  font-size: 0.74rem;
+  letter-spacing: 0.18em;
+  color: #E3B368;
+  font-variant-numeric: tabular-nums;
+}
+
+.lightbox-exif {
+  margin-top: 0.65rem;
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.45rem;
+}
+
+.lightbox-exif[hidden] {
+  display: none;
+}
+
+.lightbox-exif .exif-pill {
+  background: rgba(252, 249, 242, 0.1);
+  color: #E8DFD1;
+  border-color: rgba(252, 249, 242, 0.2);
+}
+
+/* Studio EXIF Dropzone & Dual Inputs */
+.exif-dropzone {
+  display: block;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  padding: 1.15rem;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.exif-dropzone:hover,
+.exif-dropzone.is-dragover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.exif-dropzone-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  text-align: center;
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+}
+
+.exif-drop-icon {
+  font-size: 1.5rem;
+}
+
+.exif-preview-row {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.exif-preview-row[hidden] {
+  display: none;
+}
+
+.exif-preview-row img {
+  width: 72px;
+  height: 54px;
+  object-fit: cover;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  flex: 0 0 auto;
+}
+
+.exif-preview-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.exif-preview-name {
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.exif-status-badge {
+  font-size: 0.74rem;
+  color: var(--accent);
+}
+
+.dual-input {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+@media (max-width: 720px) {
+  .cs-topbar {
+    padding: 0.75rem 1rem;
+  }
+
+  .cs-city-select {
+    min-width: 145px;
+  }
+
+  .cs-grid.mode-film,
+  .cs-grid.mode-polaroid {
+    grid-template-columns: 1fr;
+    gap: 1.65rem;
+  }
+
+  .lightbox-prev { left: 0.55rem; }
+  .lightbox-next { right: 0.55rem; }
+}
