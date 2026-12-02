@@ -7,6 +7,7 @@
 - Continuous per-city memory timeline allowing multiple dated updates and essays per destination.
 - Bilingual Chinese/English toggle and Light/Dark editorial reading themes.
 - Per-city Visual Contact Sheet (35mm film strip & Polaroid photo wall) with automatic EXIF extraction.
+- Browser-direct publishing studio powered by GitHub Contents REST API (uploads photos, Markdown essays, and updates travels.json directly).
 
 ## Visited Cities (22 Initial Coordinates)
 - Published Dispatches:

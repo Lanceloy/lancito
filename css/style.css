@@ -2456,3 +2456,229 @@ button, input, select, textarea {
   .lightbox-prev { left: 0.55rem; }
   .lightbox-next { right: 0.55rem; }
 }
+
+
+/* ==========================================================================
+   GITHUB DIRECT CLOUD PUBLISHING UI (v1.4)
+   ========================================================================== */
+
+.gh-sync-card {
+  margin-bottom: 1.35rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  overflow: hidden;
+  transition: border-color var(--transition);
+}
+
+.gh-sync-card[open] {
+  border-color: var(--brass);
+}
+
+.gh-sync-summary {
+  list-style: none;
+  padding: 0.78rem 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  cursor: pointer;
+  user-select: none;
+  font-size: 0.82rem;
+}
+
+.gh-sync-summary::-webkit-details-marker {
+  display: none;
+}
+
+.gh-sync-summary-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.gh-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--brass);
+  flex: 0 0 auto;
+  box-shadow: 0 0 0 3px var(--brass-soft);
+}
+
+.gh-dot.is-connected {
+  background: #4C8C5A;
+  box-shadow: 0 0 0 3px rgba(76, 140, 90, 0.22);
+}
+
+.gh-sync-label {
+  font-weight: 500;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gh-sync-toggle-hint {
+  font-size: 0.75rem;
+  color: var(--accent);
+  flex: 0 0 auto;
+}
+
+.gh-sync-body {
+  padding: 0.9rem 1rem 1.05rem;
+  border-top: 1px dashed var(--border-strong);
+  background: var(--bg-card);
+}
+
+.gh-grid-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.token-input-wrap {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.token-input-wrap .editorial-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.token-eye-btn {
+  flex: 0 0 auto;
+  padding: 0.48rem 0.7rem;
+}
+
+.gh-checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-top: 0.85rem;
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.gh-checkbox-row input[type="checkbox"] {
+  accent-color: var(--accent);
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+}
+
+.gh-sync-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.9rem;
+}
+
+.gh-security-note {
+  margin: 0.75rem 0 0;
+  font-size: 0.74rem;
+  color: var(--ink-subtle);
+  line-height: 1.5;
+}
+
+.gh-test-status {
+  margin: 0.55rem 0 0;
+  font-size: 0.8rem;
+  min-height: 1.1em;
+  color: var(--accent);
+}
+
+.gh-test-status.is-ok {
+  color: #3D7A4A;
+}
+
+[data-theme="dark"] .gh-test-status.is-ok {
+  color: #7CC88D;
+}
+
+.cover-upload-row {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.cover-upload-row .editorial-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.cover-pick-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.48rem 0.8rem;
+}
+
+.cover-file-hint {
+  font-size: 0.73rem;
+  color: var(--accent);
+  margin-top: 0.15rem;
+}
+
+.md-label-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.md-lang-select {
+  padding: 0.25rem 0.6rem;
+  font-size: 0.76rem;
+  border-radius: 999px;
+}
+
+.gh-publish-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.gh-publish-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+  transform: none;
+}
+
+.studio-fallback-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.95rem;
+  margin-top: 0.95rem;
+  padding-top: 0.8rem;
+  border-top: 1px dashed var(--border);
+  font-size: 0.78rem;
+}
+
+.fallback-caption {
+  color: var(--ink-subtle);
+}
+
+.studio-status.is-success {
+  color: #3D7A4A;
+}
+
+[data-theme="dark"] .studio-status.is-success {
+  color: #7CC88D;
+}
+
+.studio-status a {
+  text-decoration: underline;
+  font-weight: 500;
+}
+
+@media (max-width: 720px) {
+  .gh-grid-3 {
+    grid-template-columns: 1fr;
+  }
+}

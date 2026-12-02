@@ -348,8 +348,59 @@
 
       <div class="studio-body">
         <p class="studio-intro" data-i18n="studioIntro">
-          在这里可以给已去过的城市<strong>追加新的时间轴记录</strong>，或<strong>点亮一座新城市</strong>。保存后可立即在当前地球仪上实时预览，再一键下载更新后的 JSON 与 Markdown 文件提交到 GitHub 即可永久发布。
+          配置一次 GitHub 令牌后，即可在网页端<strong>直接上传实拍照片、发布游记并同步上线</strong>，无需再手动下载替换文件。也随时支持仅本地预览或导出备份。
         </p>
+
+        <!-- GitHub Direct Publishing Configuration Drawer -->
+        <details class="gh-sync-card" id="gh-sync-panel">
+          <summary class="gh-sync-summary">
+            <div class="gh-sync-summary-left">
+              <span class="gh-dot" id="gh-status-dot" aria-hidden="true"></span>
+              <span class="gh-sync-label" id="gh-status-label" data-i18n="ghDisconnected">GitHub 云端直传：未配置（点此展开绑定）</span>
+            </div>
+            <span class="gh-sync-toggle-hint" data-i18n="ghConfigToggle">配置令牌 ▾</span>
+          </summary>
+
+          <div class="gh-sync-body">
+            <div class="form-grid gh-grid-3">
+              <label class="form-field">
+                <span data-i18n="ghOwner">GitHub 用户名</span>
+                <input type="text" id="gh-owner" class="editorial-input" placeholder="例如：Lanceloy" autocomplete="off" />
+              </label>
+              <label class="form-field">
+                <span data-i18n="ghRepo">仓库名 Repository</span>
+                <input type="text" id="gh-repo" class="editorial-input" placeholder="lancito" autocomplete="off" />
+              </label>
+              <label class="form-field">
+                <span data-i18n="ghBranch">分支 Branch</span>
+                <input type="text" id="gh-branch" class="editorial-input" value="main" autocomplete="off" />
+              </label>
+              <label class="form-field full">
+                <span data-i18n="ghTokenLabel">Fine-grained 访问令牌 (Personal Access Token)</span>
+                <div class="token-input-wrap">
+                  <input type="password" id="gh-token" class="editorial-input" placeholder="github_pat_..." autocomplete="new-password" />
+                  <button type="button" class="chip-btn token-eye-btn" id="btn-gh-eye" title="Show/Hide Token">👁</button>
+                </div>
+              </label>
+            </div>
+
+            <label class="gh-checkbox-row">
+              <input type="checkbox" id="gh-compress" checked />
+              <span data-i18n="ghCompressLabel">上传前智能压缩大图至 2K（自动保留已读取的 EXIF 焦段与光圈，加载更快）</span>
+            </label>
+
+            <div class="gh-sync-actions">
+              <button type="button" class="secondary-btn" id="btn-gh-test" data-i18n="ghTestBtn">保存并测试连接</button>
+              <button type="button" class="secondary-btn" id="btn-gh-pull" data-i18n="ghPullBtn">拉取云端最新数据</button>
+              <button type="button" class="text-btn danger-text" id="btn-gh-clear" data-i18n="ghClearBtn">清除本地令牌</button>
+            </div>
+
+            <p class="gh-security-note" data-i18n="ghSecurityNote">
+              🔒 令牌仅保存在你当前设备的浏览器本地，绝不会上传至代码库或任何第三方服务器。
+            </p>
+            <p class="gh-test-status" id="gh-test-status" aria-live="polite"></p>
+          </div>
+        </details>
 
         <div class="studio-mode-switch">
           <button type="button" class="filter-tab is-active" data-studio-mode="update" data-i18n="studioModeUpdate">给已有城市追加更新</button>
@@ -493,10 +544,17 @@
               <span data-i18n="fieldDate">到访日期</span>
               <input type="date" id="entry-date" class="editorial-input" />
             </label>
-            <label class="form-field">
-              <span data-i18n="fieldCover">封面图链接（可选）</span>
-              <input type="url" id="entry-cover" class="editorial-input" placeholder="https://... 或 ./assets/images/photo.jpg" />
-            </label>
+            <div class="form-field">
+              <span data-i18n="fieldCover">封面图（可直接选本地图上传，或填链接）</span>
+              <div class="cover-upload-row">
+                <input type="text" id="entry-cover" class="editorial-input" placeholder="https://... 或 ./assets/images/cover.jpg" />
+                <label class="chip-btn cover-pick-btn" for="entry-cover-file">
+                  <span data-i18n="btnPickCover">选图</span>
+                  <input type="file" id="entry-cover-file" accept="image/*" hidden />
+                </label>
+              </div>
+              <span class="cover-file-hint" id="entry-cover-hint" hidden></span>
+            </div>
             <label class="form-field">
               <span data-i18n="fieldTitleZh">游记标题（中文）</span>
               <input type="text" id="entry-title-zh" class="editorial-input" placeholder="例如：重返蒙马特的雨夜" />
@@ -513,18 +571,32 @@
               <span data-i18n="fieldExcerptEn">Short Excerpt (English)</span>
               <input type="text" id="entry-excerpt-en" class="editorial-input" placeholder="A brief note capturing this chapter..." />
             </label>
-            <label class="form-field full">
-              <span data-i18n="fieldMarkdown">游记正文（支持 Markdown 语法，留空则仅作为轻足迹更新）</span>
+            <div class="form-field full">
+              <div class="md-label-row">
+                <span data-i18n="fieldMarkdown">游记正文（支持 Markdown 语法，留空则仅作为轻足迹更新）</span>
+                <select id="entry-md-lang" class="editorial-input md-lang-select" aria-label="Markdown Language">
+                  <option value="zh">中文正文 (-zh.md)</option>
+                  <option value="en">English (-en.md)</option>
+                </select>
+              </div>
               <textarea id="entry-markdown" rows="6" class="editorial-input editorial-textarea" placeholder="写下你的旅途故事... 支持 ## 小标题、> 引用、![图注](图片地址)"></textarea>
-            </label>
+            </div>
           </div>
 
           </div>
 
           <div class="studio-actions">
-            <button type="submit" class="primary-btn" data-i18n="studioPreviewBtn">实时应用并预览到地球</button>
-            <button type="button" class="secondary-btn" id="btn-download-json" data-i18n="studioDownloadJson">下载最新 travels.json</button>
-            <button type="button" class="secondary-btn" id="btn-download-md" hidden data-i18n="studioDownloadMd">下载本次 .md 文件</button>
+            <button type="button" class="primary-btn gh-publish-btn" id="btn-gh-publish">
+              <span aria-hidden="true">☁</span>
+              <span data-i18n="studioPublishBtn">一键直接发布到 GitHub</span>
+            </button>
+            <button type="submit" class="secondary-btn" data-i18n="studioPreviewBtn">仅本地实时预览</button>
+          </div>
+
+          <div class="studio-fallback-actions">
+            <span class="fallback-caption" data-i18n="studioFallbackLabel">手动备份：</span>
+            <button type="button" class="text-btn" id="btn-download-json" data-i18n="studioDownloadJson">下载 travels.json</button>
+            <button type="button" class="text-btn" id="btn-download-md" hidden data-i18n="studioDownloadMd">下载本次 .md</button>
             <button type="button" class="text-btn danger-text" id="btn-reset-drafts" data-i18n="studioResetDrafts">清除本地预览草稿</button>
           </div>
 
@@ -543,6 +615,7 @@
   <!-- Relative Application Scripts -->
   <script src="./js/globe.js"></script>
   <script src="./js/contact-sheet.js"></script>
+  <script src="./js/github-sync.js"></script>
   <script src="./js/app.js"></script>
 </body>
 </html>

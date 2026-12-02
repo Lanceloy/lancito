@@ -1,5 +1,5 @@
 /**
- * Lancito Travelogue — Core Application Logic (v1.3 Contact Sheet + Auto-EXIF Studio)
+ * Lancito Travelogue — Core Application Logic (v1.4 GitHub Direct Cloud Publishing)
  */
 (() => {
   const STORAGE_KEYS = {
@@ -64,7 +64,19 @@
       csModePolaroid: '拍立得照片墙',
       csAddPhoto: '冲印照片',
       studioTitle: '足迹与游记更新工坊',
-      studioIntro: '在这里可以给已去过的城市<strong>追加新的时间轴记录</strong>、<strong>点亮一座新城市</strong>，或直接拖入实拍原图<strong>冲印胶片照片</strong>（自动读取 EXIF 焦段与光圈）。实时预览满意后，下载最新 JSON 提交到 GitHub 即可永久发布。',
+      studioIntro: '配置一次 GitHub 令牌后，即可在网页端<strong>直接上传实拍照片、发布游记并同步上线</strong>，无需再手动下载替换文件。也随时支持仅本地预览或导出备份。',
+      ghDisconnected: 'GitHub 云端直传：未配置（点此展开绑定）',
+      ghConnected: (repo) => `已连接云端仓库：${repo}`,
+      ghConfigToggle: '配置令牌 ▾',
+      ghOwner: 'GitHub 用户名',
+      ghRepo: '仓库名 Repository',
+      ghBranch: '分支 Branch',
+      ghTokenLabel: 'Fine-grained 访问令牌 (Personal Access Token)',
+      ghCompressLabel: '上传前智能压缩大图至 2K（自动保留已读取的 EXIF 焦段与光圈，加载更快）',
+      ghTestBtn: '保存并测试连接',
+      ghPullBtn: '拉取云端最新数据',
+      ghClearBtn: '清除本地令牌',
+      ghSecurityNote: '🔒 令牌仅保存在你当前设备的浏览器本地，绝不会上传至代码库或任何第三方服务器。',
       studioModeUpdate: '给已有城市追加更新',
       studioModeNew: '点亮一座新城市',
       studioModePhoto: '冲印胶片照片',
@@ -80,7 +92,7 @@
       fieldPhotoCity: '选择照片归属城市',
       fieldPhotoDrop: '拖入或选择本地实拍原图（自动读取 EXIF 焦段 / 光圈 / 快门 / ISO）',
       dropzoneHint: '点击选择照片或直接拖拽至此 · 自动解析原图 EXIF 参数',
-      fieldPhotoSrc: '图片路径或外链 URL *（本地照片请放入仓库 assets/images/ 目录）',
+      fieldPhotoSrc: '图片路径或外链 URL *（直传发布时自动生成，也可填外链）',
       fieldPhotoCaptionZh: '照片图注（中文）',
       fieldPhotoCaptionEn: 'Caption (English)',
       fieldPhotoDate: '拍摄日期',
@@ -91,15 +103,18 @@
       fieldPhotoShutter: '快门 / ISO',
       fieldEntrySection: '新增一条旅途记录 / 游记（可选：若新城市暂不写长文，可留空正文）',
       fieldDate: '到访日期',
-      fieldCover: '封面图链接（可选）',
+      fieldCover: '封面图（可直接选本地图上传，或填链接）',
+      btnPickCover: '选图',
       fieldTitleZh: '游记标题（中文）',
       fieldTitleEn: '游记标题（英文）',
       fieldExcerptZh: '简短导语 / 防忘碎碎念（中文）',
       fieldExcerptEn: 'Short Excerpt (English)',
       fieldMarkdown: '游记正文（支持 Markdown 语法，留空则仅作为轻足迹更新）',
-      studioPreviewBtn: '实时应用并预览',
-      studioDownloadJson: '下载最新 travels.json',
-      studioDownloadMd: '下载本次 .md 文件',
+      studioPublishBtn: '一键直接发布到 GitHub',
+      studioPreviewBtn: '仅本地实时预览',
+      studioFallbackLabel: '手动备份：',
+      studioDownloadJson: '下载 travels.json',
+      studioDownloadMd: '下载本次 .md',
       studioResetDrafts: '清除本地预览草稿',
       langFallbackNotice: '提示：该篇游记当前提供原文版本，双语译文持续补充中。',
       sameCitySeries: '同城更多更新记录',
@@ -160,7 +175,19 @@
       csModePolaroid: 'Polaroid Wall',
       csAddPhoto: 'Add Photo',
       studioTitle: 'Memory & Film Publishing Studio',
-      studioIntro: 'Append a <strong>new dated chapter</strong>, <strong>pin a new city</strong>, or drop raw travel photos to <strong>develop onto the Contact Sheet</strong> with automatic EXIF focal length &amp; aperture reading. Preview live, then export your updated JSON for GitHub.',
+      studioIntro: 'Connect your GitHub token once to <strong>upload photos and publish dispatches directly from this page</strong>—no manual downloads required. Local preview and JSON export remain available anytime.',
+      ghDisconnected: 'GitHub Cloud Sync: Not Connected (Click to Configure)',
+      ghConnected: (repo) => `Connected to GitHub: ${repo}`,
+      ghConfigToggle: 'Settings ▾',
+      ghOwner: 'GitHub Username',
+      ghRepo: 'Repository Name',
+      ghBranch: 'Branch',
+      ghTokenLabel: 'Fine-grained Personal Access Token',
+      ghCompressLabel: 'Smart-compress large photos to 2K before upload (keeps extracted EXIF intact)',
+      ghTestBtn: 'Save & Test Connection',
+      ghPullBtn: 'Pull Latest from Cloud',
+      ghClearBtn: 'Forget Token',
+      ghSecurityNote: '🔒 Your token is stored only in this browser locally and is never sent to any third-party server.',
       studioModeUpdate: 'Update City',
       studioModeNew: 'New City',
       studioModePhoto: 'Add Film Photo',
@@ -176,7 +203,7 @@
       fieldPhotoCity: 'Destination City',
       fieldPhotoDrop: 'Drop or pick an original photo (Auto-reads EXIF focal length, aperture, shutter & ISO)',
       dropzoneHint: 'Click or drag a photo here · Automatic local EXIF extraction',
-      fieldPhotoSrc: 'Image Path or URL * (Place local files in assets/images/)',
+      fieldPhotoSrc: 'Image Path or URL * (Auto-filled on direct upload)',
       fieldPhotoCaptionZh: 'Photo Caption (ZH)',
       fieldPhotoCaptionEn: 'Caption (English)',
       fieldPhotoDate: 'Capture Date',
@@ -187,15 +214,18 @@
       fieldPhotoShutter: 'Shutter / ISO',
       fieldEntrySection: 'Add a Journey Update / Essay (Optional for footprint-only pins)',
       fieldDate: 'Visit Date',
-      fieldCover: 'Cover Image URL (Optional)',
+      fieldCover: 'Cover Photo (Pick local file to upload, or paste URL)',
+      btnPickCover: 'Pick',
       fieldTitleZh: 'Story Title (ZH)',
       fieldTitleEn: 'Story Title (EN)',
       fieldExcerptZh: 'Short Excerpt (ZH)',
       fieldExcerptEn: 'Short Excerpt (EN)',
       fieldMarkdown: 'Essay Body (Markdown supported; leave blank for a brief timeline note)',
-      studioPreviewBtn: 'Apply & Preview Live',
-      studioDownloadJson: 'Download Updated travels.json',
-      studioDownloadMd: 'Download .md File',
+      studioPublishBtn: 'Publish Directly to GitHub',
+      studioPreviewBtn: 'Local Preview Only',
+      studioFallbackLabel: 'Manual Backup:',
+      studioDownloadJson: 'Download travels.json',
+      studioDownloadMd: 'Download .md',
       studioResetDrafts: 'Reset Local Drafts',
       langFallbackNotice: 'Note: Displaying available original edition while bilingual translation is in progress.',
       sameCitySeries: 'More Updates From This City',
@@ -218,13 +248,18 @@
     gazetteerSearch: '',
     studioMode: 'update',
     lastGeneratedMd: null,
+    pendingPhotoFile: null,
     pendingPhotoPreviewUrl: null,
+    pendingCoverFile: null,
+    pendingCoverPreviewUrl: null,
+    isPublishing: false,
     lightboxRoll: [],
     lightboxIndex: 0
   };
 
   let globeEngine = null;
   let contactSheet = null;
+  let ghSync = null;
 
   const t = (key, arg) => {
     const dict = I18N[state.lang] || I18N.zh;
@@ -306,6 +341,7 @@
 
     updateRotateButtonLabel();
     updateRoutesButtonState();
+    syncGitHubStatusUI();
     renderStats();
     renderCityRail();
     renderJournalGrid();
@@ -338,6 +374,42 @@
     btn.setAttribute('aria-pressed', String(state.showRoutes));
   }
 
+  function syncGitHubStatusUI() {
+    if (!ghSync) return;
+    const dot = document.getElementById('gh-status-dot');
+    const label = document.getElementById('gh-status-label');
+    const ownerInput = document.getElementById('gh-owner');
+    const repoInput = document.getElementById('gh-repo');
+    const branchInput = document.getElementById('gh-branch');
+    const tokenInput = document.getElementById('gh-token');
+    const compressInput = document.getElementById('gh-compress');
+
+    if (ownerInput && !ownerInput.value) ownerInput.value = ghSync.config.owner || '';
+    if (repoInput && !repoInput.value) repoInput.value = ghSync.config.repo || 'lancito';
+    if (branchInput && !branchInput.value) branchInput.value = ghSync.config.branch || 'main';
+    if (tokenInput && !tokenInput.value && ghSync.config.token) tokenInput.value = ghSync.config.token;
+    if (compressInput) compressInput.checked = ghSync.config.autoCompress;
+
+    const connected = ghSync.isConfigured();
+    if (dot) dot.classList.toggle('is-connected', connected);
+    if (label) {
+      label.textContent = connected
+        ? t('ghConnected', `${ghSync.config.owner}/${ghSync.config.repo} (${ghSync.config.branch})`)
+        : t('ghDisconnected');
+    }
+  }
+
+  function readGitHubFormIntoConfig() {
+    if (!ghSync) return;
+    const owner = (document.getElementById('gh-owner').value || '').trim();
+    const repo = (document.getElementById('gh-repo').value || '').trim();
+    const branch = (document.getElementById('gh-branch').value || 'main').trim() || 'main';
+    const token = (document.getElementById('gh-token').value || '').trim();
+    const autoCompress = Boolean(document.getElementById('gh-compress').checked);
+    ghSync.saveConfig({ owner, repo, branch, token, autoCompress });
+    syncGitHubStatusUI();
+  }
+
   async function loadTravelsData() {
     const savedDraft = localStorage.getItem(STORAGE_KEYS.drafts);
     if (savedDraft) {
@@ -353,7 +425,7 @@
     }
 
     try {
-      const res = await fetch('./data/travels.json');
+      const res = await fetch(`./data/travels.json?v=${Date.now()}`, { cache: 'no-store' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       state.cities = Array.isArray(data.cities) ? data.cities : [];
@@ -361,6 +433,19 @@
       console.error('Failed to load ./data/travels.json:', err);
       state.cities = [];
     }
+  }
+
+  function renderAllViews(selectedCity = null) {
+    renderStats();
+    renderCityRail();
+    renderJournalGrid();
+    renderGazetteer();
+    populateStudioCitySelect(selectedCity ? selectedCity.id : null);
+    if (globeEngine) {
+      globeEngine.renderCities(state.cities);
+      if (selectedCity) globeEngine.selectCity(selectedCity);
+    }
+    if (contactSheet) contactSheet.refresh();
   }
 
   function renderStats() {
@@ -524,7 +609,7 @@
 
     grid.innerHTML = filtered
       .map(({ city, entry }) => {
-        const cover = entry.cover || city.cover || '';
+        const cover = entry.coverPreviewUrl || entry.cover || city.cover || '';
         const cityLabel = localize(city.name);
         return `
           <article class="journal-card">
@@ -718,7 +803,7 @@
     }
 
     const renderedBody = window.marked ? window.marked.parse(rawMd) : `<p>${escapeHtml(rawMd)}</p>`;
-    const cover = entry.cover || city.cover || '';
+    const cover = entry.coverPreviewUrl || entry.cover || city.cover || '';
 
     const siblingEntries = city.entries.filter((e) => e.id !== entry.id && (e.markdown || e.inlineMarkdown));
     const seriesHtml = siblingEntries.length
@@ -781,7 +866,7 @@
     }
   }
 
-  // ---------- Enhanced Lightbox (Single Image or Multi-Frame Film Roll) ----------
+  // ---------- Enhanced Lightbox ----------
   function openLightboxSingle(src, caption = '') {
     openLightboxRoll([{ src, caption, exif: null, film: '' }], 0);
   }
@@ -847,7 +932,7 @@
     lb.setAttribute('aria-hidden', 'true');
   }
 
-  // ---------- Publishing Studio (Update City, New City, Add Film Photo) ----------
+  // ---------- Publishing Studio & GitHub Direct Sync ----------
   function populateStudioCitySelect(preselectId = null) {
     const optionsHtml = state.cities
       .map(
@@ -859,14 +944,31 @@
     ['studio-city-select', 'photo-city-select'].forEach((id) => {
       const select = document.getElementById(id);
       if (!select) return;
+      const prev = select.value;
       select.innerHTML = optionsHtml;
-      if (preselectId) select.value = preselectId;
+      if (preselectId) {
+        select.value = preselectId;
+      } else if (prev) {
+        select.value = prev;
+      }
     });
+  }
+
+  function setStudioStatus(htmlOrText, { isSuccess = false, isHtml = false } = {}) {
+    const statusEl = document.getElementById('studio-status');
+    if (!statusEl) return;
+    statusEl.classList.toggle('is-success', isSuccess);
+    if (isHtml) {
+      statusEl.innerHTML = htmlOrText;
+    } else {
+      statusEl.textContent = htmlOrText;
+    }
   }
 
   function openStudio(mode = 'update', preselectCityId = null) {
     setStudioMode(mode);
     populateStudioCitySelect(preselectCityId);
+    syncGitHubStatusUI();
     const today = new Date().toISOString().slice(0, 10);
     const dateInput = document.getElementById('entry-date');
     if (dateInput && !dateInput.value) dateInput.value = today;
@@ -899,25 +1001,27 @@
 
   async function handleLocalPhotoSelected(file) {
     if (!file) return;
+    state.pendingPhotoFile = file;
+
     const promptEl = document.getElementById('photo-dropzone-prompt');
     const previewRow = document.getElementById('photo-preview-row');
     const thumbEl = document.getElementById('photo-preview-thumb');
     const nameEl = document.getElementById('photo-preview-name');
     const statusEl = document.getElementById('photo-exif-status');
 
-    // Create live preview URL
     if (state.pendingPhotoPreviewUrl && state.pendingPhotoPreviewUrl.startsWith('blob:')) {
       URL.revokeObjectURL(state.pendingPhotoPreviewUrl);
     }
     state.pendingPhotoPreviewUrl = URL.createObjectURL(file);
 
     thumbEl.src = state.pendingPhotoPreviewUrl;
-    nameEl.textContent = file.name;
+    nameEl.textContent = `${file.name} (${Math.round(file.size / 1024)} KB)`;
     promptEl.hidden = true;
     previewRow.hidden = false;
 
-    // Suggest relative GitHub Pages asset path
-    const safeFilename = file.name.replace(/\s+/g, '-');
+    const safeFilename = window.LancitoGitHubSync
+      ? window.LancitoGitHubSync.sanitizeImageFilename(file.name, 'film')
+      : file.name.replace(/\s+/g, '-');
     document.getElementById('photo-src').value = `./assets/images/${safeFilename}`;
 
     statusEl.textContent = state.lang === 'zh' ? '正在解析 EXIF 参数...' : 'Scanning EXIF metadata...';
@@ -939,8 +1043,31 @@
     } else {
       statusEl.textContent =
         state.lang === 'zh'
-          ? '未检测到 EXIF 参数（微信/压缩图常会抹除），可手动补填下方焦段与光圈'
+          ? '未检测到 EXIF 参数（压缩图常会抹除），可手动补填下方焦段与光圈'
           : 'No embedded EXIF found (compressed images strip metadata). You can enter specs below.';
+    }
+  }
+
+  function handleLocalCoverSelected(file) {
+    if (!file) return;
+    state.pendingCoverFile = file;
+    if (state.pendingCoverPreviewUrl && state.pendingCoverPreviewUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(state.pendingCoverPreviewUrl);
+    }
+    state.pendingCoverPreviewUrl = URL.createObjectURL(file);
+
+    const safeName = window.LancitoGitHubSync
+      ? window.LancitoGitHubSync.sanitizeImageFilename(file.name, 'cover')
+      : file.name.replace(/\s+/g, '-');
+    document.getElementById('entry-cover').value = `./assets/images/${safeName}`;
+
+    const hint = document.getElementById('entry-cover-hint');
+    if (hint) {
+      hint.hidden = false;
+      hint.textContent =
+        state.lang === 'zh'
+          ? `已选择本地封面图：${file.name}（点击发布时自动直传到 GitHub）`
+          : `Selected local cover: ${file.name} (auto-uploads on publish)`;
     }
   }
 
@@ -957,9 +1084,9 @@
   }
 
   function persistLocalDrafts() {
-    // Strip transient blob URLs before saving to localStorage so JSON stays serializable
     const serializable = state.cities.map((city) => ({
       ...city,
+      entries: (city.entries || []).map(({ coverPreviewUrl, ...e }) => e),
       photos: (city.photos || []).map(({ previewDataUrl, ...p }) => p)
     }));
     try {
@@ -967,26 +1094,20 @@
     } catch (_) {}
   }
 
-  function handleStudioSubmit(e) {
-    e.preventDefault();
-    const statusEl = document.getElementById('studio-status');
-    const downloadMdBtn = document.getElementById('btn-download-md');
-
-    // Mode 3: Add Film Photo to a City's Visual Contact Sheet
+  // Collect structured form payload cleanly for both Local Preview and GitHub Direct Publish
+  function collectStudioPayload() {
     if (state.studioMode === 'photo') {
       const cityId = document.getElementById('photo-city-select').value;
       const targetCity = state.cities.find((c) => c.id === cityId);
       const src = document.getElementById('photo-src').value.trim();
 
-      if (!targetCity || (!src && !state.pendingPhotoPreviewUrl)) {
-        statusEl.textContent =
+      if (!targetCity || (!src && !state.pendingPhotoFile)) {
+        throw new Error(
           state.lang === 'zh'
-            ? '请拖入一张本地照片，或填写图片路径/链接。'
-            : 'Please select a local photo or provide an image path/URL.';
-        return;
+            ? '请先拖入一张本地照片，或填写图片路径/链接。'
+            : 'Please select a local photo or provide an image URL.'
+        );
       }
-
-      if (!Array.isArray(targetCity.photos)) targetCity.photos = [];
 
       const captionZh = document.getElementById('photo-caption-zh').value.trim();
       const captionEn = document.getElementById('photo-caption-en').value.trim();
@@ -1005,7 +1126,7 @@
       if (shutter) exif.shutter = shutter;
       if (iso) exif.iso = iso;
 
-      const newPhoto = {
+      const photoRecord = {
         id: `${targetCity.id}-f-${Date.now().toString().slice(-5)}`,
         src: src || './assets/images/photo.jpg',
         caption: {
@@ -1017,32 +1138,16 @@
         exif
       };
 
-      if (state.pendingPhotoPreviewUrl) {
-        newPhoto.previewDataUrl = state.pendingPhotoPreviewUrl;
-      }
-
-      targetCity.photos.unshift(newPhoto);
-      persistLocalDrafts();
-
-      renderGazetteer();
-      if (state.selectedCityId === targetCity.id) {
-        renderCityDrawer(targetCity);
-      }
-
-      statusEl.textContent =
-        state.lang === 'zh'
-          ? `已冲印到「${targetCity.name.zh}」胶片墙！请点击“下载最新 travels.json”覆盖到 data/，并把原图放入 assets/images/ 目录。`
-          : `Added to ${targetCity.name.en}'s Contact Sheet! Download travels.json to data/ and copy your photo into assets/images/.`;
-
-      // Open the city's Contact Sheet live after a short beat so user sees their new frame
-      setTimeout(() => {
-        closeStudio();
-        if (contactSheet) contactSheet.open(targetCity.id);
-      }, 650);
-      return;
+      return {
+        mode: 'photo',
+        cityId: targetCity.id,
+        cityMeta: targetCity,
+        photoRecord,
+        photoFile: state.pendingPhotoFile
+      };
     }
 
-    // Mode 1 & 2: Update City or Add New City
+    // Mode: update or new-city
     const date = document.getElementById('entry-date').value || new Date().toISOString().slice(0, 10);
     const cover = document.getElementById('entry-cover').value.trim();
     const titleZh = document.getElementById('entry-title-zh').value.trim();
@@ -1050,8 +1155,11 @@
     const excerptZh = document.getElementById('entry-excerpt-zh').value.trim();
     const excerptEn = document.getElementById('entry-excerpt-en').value.trim();
     const mdText = document.getElementById('entry-markdown').value.trim();
+    const mdLang = document.getElementById('entry-md-lang').value || 'zh';
 
-    let targetCity = null;
+    let newCityObj = null;
+    let cityId = null;
+    let cityMeta = null;
 
     if (state.studioMode === 'new-city') {
       const cityZh = document.getElementById('new-city-zh').value.trim();
@@ -1064,13 +1172,16 @@
       const taglineZh = document.getElementById('new-tagline-zh').value.trim();
 
       if (!cityZh || !cityEn || !countryZh || !countryEn || Number.isNaN(lat) || Number.isNaN(lng)) {
-        statusEl.textContent = state.lang === 'zh' ? '请完整填写新城市的名称、国家与经纬度。' : 'Please fill in city name, country, and valid coordinates.';
-        return;
+        throw new Error(
+          state.lang === 'zh'
+            ? '请完整填写新城市的中文名、英文名、国家与经纬度。'
+            : 'Please fill in city name (ZH/EN), country, and valid coordinates.'
+        );
       }
 
-      const id = cityEn.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-      targetCity = {
-        id,
+      cityId = cityEn.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      newCityObj = {
+        id: cityId,
         name: { zh: cityZh, en: cityEn },
         country: { zh: countryZh, en: countryEn },
         region,
@@ -1084,67 +1195,322 @@
         entries: [],
         photos: []
       };
-      state.cities.push(targetCity);
+      cityMeta = newCityObj;
     } else {
-      const selectedId = document.getElementById('studio-city-select').value;
-      targetCity = state.cities.find((c) => c.id === selectedId);
-      if (!targetCity) return;
-      if (!Array.isArray(targetCity.entries)) targetCity.entries = [];
+      cityId = document.getElementById('studio-city-select').value;
+      cityMeta = state.cities.find((c) => c.id === cityId);
+      if (!cityMeta) {
+        throw new Error(state.lang === 'zh' ? '请先选择要更新的城市。' : 'Please select a city.');
+      }
+      if (!titleZh && !titleEn && !mdText) {
+        throw new Error(
+          state.lang === 'zh'
+            ? '请至少填写游记标题或正文内容。'
+            : 'Please enter a story title or body text.'
+        );
+      }
     }
 
+    let entryRecord = null;
+    let mdUpload = null;
+
     if (titleZh || titleEn || mdText) {
-      const slug = `${targetCity.id}-${date}`;
-      const newEntry = {
-        id: `${slug}-${Date.now().toString().slice(-4)}`,
+      const stamp = Date.now().toString().slice(-4);
+      const slug = `${cityId}-${date}-${stamp}`;
+      const existingLen = Array.isArray(cityMeta.entries) ? cityMeta.entries.length : 0;
+
+      entryRecord = {
+        id: slug,
         date,
         season: {
-          zh: `更新 · Vol.${targetCity.entries.length + 1}`,
-          en: `Update · Vol.${targetCity.entries.length + 1}`
+          zh: `更新 · Vol.${existingLen + 1}`,
+          en: `Update · Vol.${existingLen + 1}`
         },
         title: {
-          zh: titleZh || titleEn || `${targetCity.name.zh}游记更新`,
-          en: titleEn || titleZh || `${targetCity.name.en} Journal Update`
+          zh: titleZh || titleEn || `${cityMeta.name.zh}游记更新`,
+          en: titleEn || titleZh || `${cityMeta.name.en} Journal Update`
         },
         excerpt: {
           zh: excerptZh || excerptEn || '新增旅途记录。',
           en: excerptEn || excerptZh || 'New travelogue chapter.'
         },
-        cover: cover || targetCity.cover || ''
+        cover: cover || cityMeta.cover || ''
       };
 
       if (mdText) {
-        const mdFilename = `${slug}-zh.md`;
-        newEntry.markdown = { zh: `./posts/${mdFilename}` };
-        newEntry.inlineMarkdown = mdText;
-        state.lastGeneratedMd = { filename: mdFilename, content: mdText };
+        const mdFilename = `${slug}-${mdLang}.md`;
+        entryRecord.markdown = { [mdLang]: `./posts/${mdFilename}` };
+        mdUpload = {
+          filename: mdFilename,
+          repoPath: `posts/${mdFilename}`,
+          content: mdText
+        };
+      }
+    }
+
+    return {
+      mode: state.studioMode,
+      cityId,
+      cityMeta,
+      newCityObj,
+      entryRecord,
+      mdUpload,
+      coverFile: state.pendingCoverFile
+    };
+  }
+
+  function applyPayloadToCitiesArray(citiesArr, payload, { attachTransientPreviews = false } = {}) {
+    let targetCity = citiesArr.find((c) => c.id === payload.cityId);
+
+    if (payload.mode === 'new-city' && !targetCity) {
+      targetCity = JSON.parse(JSON.stringify(payload.newCityObj));
+      citiesArr.push(targetCity);
+    }
+
+    if (!targetCity) return null;
+
+    if (payload.mode === 'photo') {
+      if (!Array.isArray(targetCity.photos)) targetCity.photos = [];
+      const photoCopy = JSON.parse(JSON.stringify(payload.photoRecord));
+      if (attachTransientPreviews && state.pendingPhotoPreviewUrl) {
+        photoCopy.previewDataUrl = state.pendingPhotoPreviewUrl;
+      }
+      targetCity.photos.unshift(photoCopy);
+      return targetCity;
+    }
+
+    if (payload.entryRecord) {
+      if (!Array.isArray(targetCity.entries)) targetCity.entries = [];
+      const entryCopy = JSON.parse(JSON.stringify(payload.entryRecord));
+      if (attachTransientPreviews) {
+        if (payload.mdUpload) entryCopy.inlineMarkdown = payload.mdUpload.content;
+        if (state.pendingCoverPreviewUrl) entryCopy.coverPreviewUrl = state.pendingCoverPreviewUrl;
+      }
+      targetCity.entries.unshift(entryCopy);
+    }
+    return targetCity;
+  }
+
+  // Local Preview Only Submit
+  function handleLocalPreviewSubmit(e) {
+    e.preventDefault();
+    const downloadMdBtn = document.getElementById('btn-download-md');
+
+    try {
+      const payload = collectStudioPayload();
+      const targetCity = applyPayloadToCitiesArray(state.cities, payload, { attachTransientPreviews: true });
+      if (!targetCity) return;
+
+      if (payload.mdUpload) {
+        state.lastGeneratedMd = { filename: payload.mdUpload.filename, content: payload.mdUpload.content };
         downloadMdBtn.hidden = false;
       }
 
-      targetCity.entries.unshift(newEntry);
+      persistLocalDrafts();
+      renderAllViews(payload.mode === 'photo' ? null : targetCity);
+
+      if (payload.mode === 'photo') {
+        if (state.selectedCityId === targetCity.id) renderCityDrawer(targetCity);
+        setStudioStatus(
+          state.lang === 'zh'
+            ? `已本地预览至「${targetCity.name.zh}」胶片墙！若要全网生效，请点击左侧「一键直接发布到 GitHub」。`
+            : `Previewed locally in ${targetCity.name.en}'s Contact Sheet! Click "Publish Directly to GitHub" to push live.`,
+          { isSuccess: true }
+        );
+        setTimeout(() => {
+          closeStudio();
+          if (contactSheet) contactSheet.open(targetCity.id);
+        }, 650);
+      } else {
+        setStudioStatus(
+          state.lang === 'zh'
+            ? `已本地预览到地球仪（${targetCity.name.zh}）！若要永久上线，请点击左侧「一键直接发布到 GitHub」。`
+            : `Previewed locally on the globe (${targetCity.name.en})! Click "Publish Directly to GitHub" to publish live.`,
+          { isSuccess: true }
+        );
+      }
+    } catch (err) {
+      setStudioStatus(err.message || String(err), { isSuccess: false });
+    }
+  }
+
+  // Direct Cloud Publish to GitHub via REST API
+  async function handleDirectGitHubPublish() {
+    if (state.isPublishing || !ghSync) return;
+
+    readGitHubFormIntoConfig();
+
+    if (!ghSync.isConfigured()) {
+      const panel = document.getElementById('gh-sync-panel');
+      if (panel) panel.open = true;
+      setStudioStatus(
+        state.lang === 'zh'
+          ? '请先在上方展开的「GitHub 云端直传」面板中填入用户名、仓库名和访问令牌（Token）。'
+          : 'Please enter your GitHub username, repository, and token in the Cloud Sync panel above first.'
+      );
+      return;
     }
 
-    persistLocalDrafts();
-
-    renderStats();
-    renderCityRail();
-    renderJournalGrid();
-    renderGazetteer();
-    populateStudioCitySelect(targetCity.id);
-    if (globeEngine) {
-      globeEngine.renderCities(state.cities);
-      globeEngine.selectCity(targetCity);
+    let payload;
+    try {
+      payload = collectStudioPayload();
+    } catch (err) {
+      setStudioStatus(err.message || String(err));
+      return;
     }
 
-    statusEl.textContent =
-      state.lang === 'zh'
-        ? `已实时更新到地球仪（${targetCity.name.zh}）！点击下方按钮下载最新的 travels.json 与 .md 文件提交到 GitHub 即可永久生效。`
-        : `Updated live on the globe (${targetCity.name.en})! Download the updated travels.json and .md file below to publish permanently on GitHub.`;
+    const publishBtn = document.getElementById('btn-gh-publish');
+    state.isPublishing = true;
+    publishBtn.disabled = true;
+
+    try {
+      const lang = state.lang;
+      const cityEn = payload.cityMeta.name.en || payload.cityId;
+      const cityZh = payload.cityMeta.name.zh || cityEn;
+
+      // Step 1: Upload Photo or Cover Image if local file was selected
+      if (payload.mode === 'photo' && payload.photoFile) {
+        setStudioStatus(
+          lang === 'zh' ? '⏳ [1/2] 正在优化并上传实拍照片至 GitHub...' : '⏳ [1/2] Optimizing & uploading photo to GitHub...'
+        );
+        const prepared = await ghSync.prepareImageForUpload(payload.photoFile, { prefix: payload.cityId });
+        await ghSync.upsertFile(
+          prepared.repoPath,
+          prepared.base64,
+          `feat(photos): upload ${cityEn} film frame (${prepared.filename})`,
+          lang
+        );
+        payload.photoRecord.src = prepared.relativeSrc;
+        document.getElementById('photo-src').value = prepared.relativeSrc;
+      } else if (payload.coverFile) {
+        setStudioStatus(
+          lang === 'zh' ? '⏳ [1/3] 正在上传封面图片至 GitHub...' : '⏳ [1/3] Uploading cover image to GitHub...'
+        );
+        const prepared = await ghSync.prepareImageForUpload(payload.coverFile, { prefix: `${payload.cityId}-cover` });
+        await ghSync.upsertFile(
+          prepared.repoPath,
+          prepared.base64,
+          `feat(assets): upload cover photo for ${cityEn}`,
+          lang
+        );
+        if (payload.entryRecord) payload.entryRecord.cover = prepared.relativeSrc;
+        if (payload.newCityObj) payload.newCityObj.cover = prepared.relativeSrc;
+        document.getElementById('entry-cover').value = prepared.relativeSrc;
+      }
+
+      // Step 2: Upload Markdown Post if present
+      if (payload.mdUpload) {
+        setStudioStatus(
+          lang === 'zh' ? '⏳ [2/3] 正在发布 Markdown 游记正文...' : '⏳ [2/3] Publishing Markdown dispatch...'
+        );
+        const mdBase64 = window.LancitoGitHubSync.textToBase64(payload.mdUpload.content);
+        await ghSync.upsertFile(
+          payload.mdUpload.repoPath,
+          mdBase64,
+          `feat(posts): publish ${cityEn} travelogue (${payload.mdUpload.filename})`,
+          lang
+        );
+      }
+
+      // Step 3: Pull latest remote data/travels.json to prevent cross-device overwrites, merge & commit
+      setStudioStatus(
+        lang === 'zh' ? '⏳ 正在同步并更新云端 data/travels.json...' : '⏳ Merging & committing data/travels.json...'
+      );
+      const remoteCities = await ghSync.fetchLatestTravels(lang);
+      const mergedCities = Array.isArray(remoteCities) && remoteCities.length > 0
+        ? remoteCities
+        : JSON.parse(JSON.stringify(state.cities));
+
+      applyPayloadToCitiesArray(mergedCities, payload, { attachTransientPreviews: false });
+
+      const commitMsg =
+        payload.mode === 'photo'
+          ? `feat(gallery): add film frame to ${cityEn}`
+          : payload.mode === 'new-city'
+            ? `feat(atlas): pin new city ${cityEn}`
+            : `feat(journal): update ${cityEn} travelogue`;
+
+      const commitResult = await ghSync.publishTravelsJson(mergedCities, commitMsg, lang);
+
+      // Update live in-memory state cleanly (keeping instant local preview until GitHub Pages CDN catches up in ~45s)
+      state.cities = mergedCities;
+      const liveTargetCity = state.cities.find((c) => c.id === payload.cityId);
+      if (liveTargetCity) {
+        if (payload.mode === 'photo' && state.pendingPhotoPreviewUrl && liveTargetCity.photos && liveTargetCity.photos[0]) {
+          liveTargetCity.photos[0].previewDataUrl = state.pendingPhotoPreviewUrl;
+        }
+        if (payload.entryRecord && liveTargetCity.entries && liveTargetCity.entries[0]) {
+          if (payload.mdUpload) liveTargetCity.entries[0].inlineMarkdown = payload.mdUpload.content;
+          if (state.pendingCoverPreviewUrl) liveTargetCity.entries[0].coverPreviewUrl = state.pendingCoverPreviewUrl;
+        }
+      }
+
+      // Remove stale local draft since GitHub is now the source of truth
+      localStorage.removeItem(STORAGE_KEYS.drafts);
+
+      // Reset transient file handles & clear entry text inputs for next publish
+      state.pendingPhotoFile = null;
+      state.pendingCoverFile = null;
+      resetStudioTextInputs(payload.mode);
+
+      renderAllViews(payload.mode === 'photo' ? null : liveTargetCity);
+      if (liveTargetCity && state.selectedCityId === liveTargetCity.id) {
+        renderCityDrawer(liveTargetCity);
+      }
+
+      const linkHtml = commitResult.commitUrl
+        ? ` <a href="${escapeHtml(commitResult.commitUrl)}" target="_blank" rel="noopener">${lang === 'zh' ? '查看本次提交 ↗' : 'View Commit ↗'}</a>`
+        : '';
+
+      setStudioStatus(
+        lang === 'zh'
+          ? `✅ 已直接发布「${escapeHtml(cityZh)}」到 GitHub！GitHub Pages 将在 30–60 秒后自动刷新上线。${linkHtml}`
+          : `✅ Published "${escapeHtml(cityEn)}" directly to GitHub! GitHub Pages will refresh in 30–60s.${linkHtml}`,
+        { isSuccess: true, isHtml: true }
+      );
+
+      if (payload.mode === 'photo' && liveTargetCity) {
+        setTimeout(() => {
+          closeStudio();
+          if (contactSheet) contactSheet.open(liveTargetCity.id);
+        }, 1200);
+      }
+    } catch (err) {
+      setStudioStatus(`❌ ${err.message || String(err)}`, { isSuccess: false });
+    } finally {
+      state.isPublishing = false;
+      publishBtn.disabled = false;
+    }
+  }
+
+  function resetStudioTextInputs(mode) {
+    if (mode === 'photo') {
+      ['photo-caption-zh', 'photo-caption-en', 'photo-src'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      const promptEl = document.getElementById('photo-dropzone-prompt');
+      const previewRow = document.getElementById('photo-preview-row');
+      if (promptEl) promptEl.hidden = false;
+      if (previewRow) previewRow.hidden = true;
+      const input = document.getElementById('photo-file-input');
+      if (input) input.value = '';
+    } else {
+      ['entry-title-zh', 'entry-title-en', 'entry-excerpt-zh', 'entry-excerpt-en', 'entry-markdown', 'entry-cover'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      const hint = document.getElementById('entry-cover-hint');
+      if (hint) hint.hidden = true;
+      const coverInput = document.getElementById('entry-cover-file');
+      if (coverInput) coverInput.value = '';
+    }
   }
 
   function exportCleanTravelsJson() {
     const cleanCities = state.cities.map((city) => ({
       ...city,
-      entries: (city.entries || []).map(({ inlineMarkdown, ...rest }) => rest),
+      entries: (city.entries || []).map(({ inlineMarkdown, coverPreviewUrl, ...rest }) => rest),
       photos: (city.photos || []).map(({ previewDataUrl, ...rest }) => rest)
     }));
     const payload = JSON.stringify({ cities: cleanCities }, null, 2);
@@ -1185,7 +1551,6 @@
       });
     });
 
-    // Contact Sheet Nav triggers
     ['nav-contact-sheet', 'mobile-contact-sheet'].forEach((id) => {
       const el = document.getElementById(id);
       if (el) {
@@ -1250,7 +1615,6 @@
       if (e.target.id === 'reader-modal') closeReader();
     });
 
-    // Enhanced Lightbox Events
     document.getElementById('lightbox-close').addEventListener('click', closeLightbox);
     document.getElementById('lightbox-prev').addEventListener('click', (e) => {
       e.stopPropagation();
@@ -1264,7 +1628,7 @@
       if (e.target.id === 'lightbox') closeLightbox();
     });
 
-    // Studio & EXIF Dropzone Events
+    // Studio & GitHub Cloud Sync Controls
     ['btn-open-studio', 'btn-open-studio-mobile', 'btn-footer-studio'].forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.addEventListener('click', () => openStudio('update'));
@@ -1279,6 +1643,65 @@
       btn.addEventListener('click', () => setStudioMode(btn.dataset.studioMode));
     });
 
+    const eyeBtn = document.getElementById('btn-gh-eye');
+    const tokenInput = document.getElementById('gh-token');
+    if (eyeBtn && tokenInput) {
+      eyeBtn.addEventListener('click', () => {
+        tokenInput.type = tokenInput.type === 'password' ? 'text' : 'password';
+      });
+    }
+
+    document.getElementById('btn-gh-test').addEventListener('click', async () => {
+      const status = document.getElementById('gh-test-status');
+      readGitHubFormIntoConfig();
+      status.classList.remove('is-ok');
+      status.textContent = state.lang === 'zh' ? '正在验证 GitHub 仓库与令牌权限...' : 'Verifying repository & token...';
+      try {
+        const info = await ghSync.testConnection(state.lang);
+        status.classList.add('is-ok');
+        status.textContent =
+          state.lang === 'zh'
+            ? `✓ 连接成功！已锁定仓库 ${info.fullName}（分支 ${ghSync.config.branch}），现在可以直接点击下方按钮一键发布了。`
+            : `✓ Connected to ${info.fullName} (${ghSync.config.branch}). Ready for direct publishing!`;
+        syncGitHubStatusUI();
+      } catch (err) {
+        status.textContent = `✕ ${err.message}`;
+      }
+    });
+
+    document.getElementById('btn-gh-pull').addEventListener('click', async () => {
+      const status = document.getElementById('gh-test-status');
+      readGitHubFormIntoConfig();
+      status.classList.remove('is-ok');
+      status.textContent = state.lang === 'zh' ? '正在从 GitHub 拉取最新 travels.json...' : 'Pulling latest travels.json from GitHub...';
+      try {
+        const remoteCities = await ghSync.fetchLatestTravels(state.lang);
+        if (!remoteCities) throw new Error(state.lang === 'zh' ? '云端未找到 data/travels.json' : 'data/travels.json not found');
+        localStorage.removeItem(STORAGE_KEYS.drafts);
+        state.cities = remoteCities;
+        renderAllViews();
+        status.classList.add('is-ok');
+        status.textContent =
+          state.lang === 'zh'
+            ? `✓ 已同步云端最新数据（共 ${remoteCities.length} 座城市）。`
+            : `✓ Synced latest cloud data (${remoteCities.length} cities).`;
+      } catch (err) {
+        status.textContent = `✕ ${err.message}`;
+      }
+    });
+
+    document.getElementById('btn-gh-clear').addEventListener('click', () => {
+      if (ghSync) ghSync.clearToken();
+      document.getElementById('gh-token').value = '';
+      syncGitHubStatusUI();
+      const status = document.getElementById('gh-test-status');
+      status.classList.remove('is-ok');
+      status.textContent = state.lang === 'zh' ? '已从当前浏览器清除访问令牌。' : 'Token cleared from this browser.';
+    });
+
+    document.getElementById('btn-gh-publish').addEventListener('click', handleDirectGitHubPublish);
+
+    // Local Photo Dropzone & Entry Cover Picker
     const photoInput = document.getElementById('photo-file-input');
     const dropzone = document.getElementById('photo-dropzone');
     if (photoInput) {
@@ -1307,7 +1730,16 @@
       });
     }
 
-    document.getElementById('studio-form').addEventListener('submit', handleStudioSubmit);
+    const coverInput = document.getElementById('entry-cover-file');
+    if (coverInput) {
+      coverInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          handleLocalCoverSelected(e.target.files[0]);
+        }
+      });
+    }
+
+    document.getElementById('studio-form').addEventListener('submit', handleLocalPreviewSubmit);
     document.getElementById('btn-download-json').addEventListener('click', exportCleanTravelsJson);
     document.getElementById('btn-download-md').addEventListener('click', () => {
       if (state.lastGeneratedMd) {
@@ -1318,18 +1750,12 @@
     document.getElementById('btn-reset-drafts').addEventListener('click', async () => {
       localStorage.removeItem(STORAGE_KEYS.drafts);
       await loadTravelsData();
-      renderStats();
-      renderCityRail();
-      renderJournalGrid();
-      renderGazetteer();
-      populateStudioCitySelect();
-      if (globeEngine) globeEngine.renderCities(state.cities);
-      if (contactSheet) contactSheet.refresh();
-      document.getElementById('studio-status').textContent =
-        state.lang === 'zh' ? '已恢复为仓库中的原始 travels.json 数据。' : 'Restored original repository travels.json data.';
+      renderAllViews();
+      setStudioStatus(
+        state.lang === 'zh' ? '已恢复为仓库中的原始 travels.json 数据。' : 'Restored original repository travels.json data.'
+      );
     });
 
-    // Keyboard shortcuts (ESC closes topmost modal; Left/Right arrows navigate Lightbox roll)
     document.addEventListener('keydown', (e) => {
       const lbOpen = document.getElementById('lightbox').classList.contains('is-open');
       if (lbOpen && e.key === 'ArrowLeft') {
@@ -1358,6 +1784,7 @@
   }
 
   async function init() {
+    ghSync = new window.LancitoGitHubSync();
     applyTheme(state.theme);
     bindEvents();
     await loadTravelsData();
