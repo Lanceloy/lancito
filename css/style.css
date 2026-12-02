@@ -55,6 +55,11 @@
   box-sizing: border-box;
 }
 
+/* Ensure HTML hidden attribute always overrides display: grid / flex rules */
+[hidden] {
+  display: none !important;
+}
+
 html {
   scroll-behavior: smooth;
   font-size: 16px;
