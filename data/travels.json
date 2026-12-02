@@ -793,7 +793,19 @@
         "en": "Hamburg, a new coordinate pinned to the atlas."
       },
       "entries": [],
-      "photos": []
+      "photos": [
+        {
+          "id": "hamburg-f-16760",
+          "src": "./assets/images/hamburg-whatsapp-image-2026-12-02-at-3-5-16760.jpg",
+          "caption": {
+            "zh": "汉堡胶片切片",
+            "en": "Hamburg Film Frame"
+          },
+          "date": "2026-12-02",
+          "film": "Kodak Portra 400",
+          "exif": {}
+        }
+      ]
     }
   ]
 }
