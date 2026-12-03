@@ -901,6 +901,27 @@
       },
       "entries": [],
       "photos": []
+    },
+    {
+      "id": "kuala-lumpur",
+      "name": {
+        "zh": "吉隆坡",
+        "en": "Kuala Lumpur"
+      },
+      "country": {
+        "zh": "马来西亚",
+        "en": "Malaysia"
+      },
+      "region": "asia",
+      "lat": 3.1412,
+      "lng": 101.6865,
+      "cover": "",
+      "tagline": {
+        "zh": "南洋的明珠，耀眼的双子塔，高楼大厦与无边泳池",
+        "en": "Kuala Lumpur, a new coordinate pinned to the atlas."
+      },
+      "entries": [],
+      "photos": []
     }
   ]
 }
