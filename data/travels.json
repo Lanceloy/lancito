@@ -817,6 +817,69 @@
           "exif": {}
         }
       ]
+    },
+    {
+      "id": "-",
+      "name": {
+        "zh": "云南",
+        "en": "云南"
+      },
+      "country": {
+        "zh": "中国",
+        "en": "China"
+      },
+      "region": "asia",
+      "lat": 29.1231,
+      "lng": 110.1469,
+      "cover": "",
+      "tagline": {
+        "zh": "云之南",
+        "en": "云南, a new coordinate pinned to the atlas."
+      },
+      "entries": [],
+      "photos": []
+    },
+    {
+      "id": "yun-nan",
+      "name": {
+        "zh": "云南",
+        "en": "Yun Nan"
+      },
+      "country": {
+        "zh": "中国",
+        "en": "China"
+      },
+      "region": "asia",
+      "lat": 29.1231,
+      "lng": 110.1469,
+      "cover": "",
+      "tagline": {
+        "zh": "云南，待续写的旅途坐标。",
+        "en": "Yun Nan, a new coordinate pinned to the atlas."
+      },
+      "entries": [],
+      "photos": []
+    },
+    {
+      "id": "hong-kong",
+      "name": {
+        "zh": "香港",
+        "en": "Hong Kong"
+      },
+      "country": {
+        "zh": "中国香港特别行政区",
+        "en": "Hong Kong SAR"
+      },
+      "region": "asia",
+      "lat": 22.2783,
+      "lng": 114.1747,
+      "cover": "",
+      "tagline": {
+        "zh": "香港，待续写的旅途坐标。",
+        "en": "Hong Kong, a new coordinate pinned to the atlas."
+      },
+      "entries": [],
+      "photos": []
     }
   ]
 }
