@@ -34,6 +34,8 @@
       btnRoutesShow: '显示航线',
       btnRotatePause: '暂停自转',
       btnRotatePlay: '开启自转',
+      btnMode2D: '切换 2D 地图',
+      btnMode3D: '切换 3D 地球',
       globeLoading: '正在绘制复古地球仪...',
       railLabel: '快速定位坐标 · QUICK PIN LOCATOR',
       railHint: '点击任意城市，地球将自动飞跃聚焦',
@@ -148,6 +150,8 @@
       btnRoutesShow: 'Show Routes',
       btnRotatePause: 'Pause Spin',
       btnRotatePlay: 'Resume Spin',
+      btnMode2D: '2D Atlas',
+      btnMode3D: '3D Globe',
       globeLoading: 'Drafting vintage globe...',
       railLabel: 'QUICK PIN LOCATOR',
       railHint: 'Click any city to glide the globe directly to its coordinates',
@@ -347,6 +351,7 @@
 
     updateRotateButtonLabel();
     updateRoutesButtonState();
+    updateMapModeButtonLabel();
     syncGitHubStatusUI();
     renderStats();
     renderCityRail();
@@ -370,6 +375,16 @@
     const btn = document.getElementById('btn-toggle-rotate');
     if (!btn || !globeEngine) return;
     btn.textContent = globeEngine.isAutoRotating ? t('btnRotatePause') : t('btnRotatePlay');
+  }
+
+  function updateMapModeButtonLabel() {
+    const btn = document.getElementById('btn-toggle-map-mode');
+    const rotBtn = document.getElementById('btn-toggle-rotate');
+    if (!btn || !globeEngine) return;
+    const is2D = Boolean(globeEngine.isFallback2D);
+    btn.textContent = is2D ? t('btnMode3D') : t('btnMode2D');
+    btn.classList.toggle('is-active', is2D);
+    if (rotBtn) rotBtn.hidden = is2D;
   }
 
   function updateRoutesButtonState() {
@@ -2016,6 +2031,16 @@
       }
     });
 
+    const mapModeBtn = document.getElementById('btn-toggle-map-mode');
+    if (mapModeBtn) {
+      mapModeBtn.addEventListener('click', async () => {
+        if (globeEngine) {
+          await globeEngine.toggleMapMode();
+          updateMapModeButtonLabel();
+        }
+      });
+    }
+
     document.getElementById('drawer-close').addEventListener('click', closeCityDrawer);
 
     document.querySelectorAll('#journal-filters .filter-tab').forEach((btn) => {
@@ -2245,7 +2270,8 @@
       getLang: () => state.lang,
       isPublished: isCityPublished,
       initialShowRoutes: state.showRoutes,
-      onCitySelect: (city) => renderCityDrawer(city)
+      onCitySelect: (city) => renderCityDrawer(city),
+      onModeChange: () => updateMapModeButtonLabel()
     });
 
     applyLanguage(state.lang);
