@@ -819,7 +819,7 @@
       ]
     },
     {
-      "id": "-",
+      "id": "city-2912n-11015e",
       "name": {
         "zh": "云南",
         "en": "云南"
@@ -877,6 +877,27 @@
       "tagline": {
         "zh": "香港，待续写的旅途坐标。",
         "en": "Hong Kong, a new coordinate pinned to the atlas."
+      },
+      "entries": [],
+      "photos": []
+    },
+    {
+      "id": "bangkok",
+      "name": {
+        "zh": "曼谷",
+        "en": "Bangkok"
+      },
+      "country": {
+        "zh": "泰国",
+        "en": "Thailand"
+      },
+      "region": "asia",
+      "lat": 13.754,
+      "lng": 100.5014,
+      "cover": "",
+      "tagline": {
+        "zh": "曼谷，待续写的旅途坐标。",
+        "en": "Bangkok, a new coordinate pinned to the atlas."
       },
       "entries": [],
       "photos": []
