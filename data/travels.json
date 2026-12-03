@@ -859,6 +859,27 @@
       },
       "entries": [],
       "photos": []
+    },
+    {
+      "id": "hong-kong",
+      "name": {
+        "zh": "香港",
+        "en": "Hong Kong"
+      },
+      "country": {
+        "zh": "中国香港特别行政区",
+        "en": "Hong Kong SAR"
+      },
+      "region": "asia",
+      "lat": 22.2783,
+      "lng": 114.1747,
+      "cover": "",
+      "tagline": {
+        "zh": "香港，待续写的旅途坐标。",
+        "en": "Hong Kong, a new coordinate pinned to the atlas."
+      },
+      "entries": [],
+      "photos": []
     }
   ]
 }
