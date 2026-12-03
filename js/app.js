@@ -423,6 +423,7 @@
         const parsed = JSON.parse(savedDraft);
         if (Array.isArray(parsed) && parsed.length > 0) {
           state.cities = parsed;
+          repairBrokenCityIds(state.cities);
           return;
         }
       } catch (_) {
@@ -435,6 +436,7 @@
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       state.cities = Array.isArray(data.cities) ? data.cities : [];
+      repairBrokenCityIds(state.cities);
     } catch (err) {
       console.error('Failed to load ./data/travels.json:', err);
       state.cities = [];
@@ -1005,7 +1007,63 @@
     document.getElementById('studio-entry-wrapper').hidden = mode === 'photo';
   }
 
-  // ---------- Automatic Bilingual City Geocoding (Open-Meteo + Nominatim Fallback) ----------
+  // ---------- Safe City ID / Slug Builder & Automatic Bilingual Geocoding (v1.5.1) ----------
+  function hasLatinLetters(str = '') {
+    return /[a-zA-Z]/.test(String(str));
+  }
+
+  function hasNonAscii(str = '') {
+    return /[^\u0000-\u007F]/.test(String(str));
+  }
+
+  function toAsciiSlug(str = '') {
+    return String(str || '')
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+  }
+
+  function buildCitySlug(nameEn, lat, lng, existingCities = []) {
+    let base = toAsciiSlug(nameEn);
+    if (!base || base.length < 2 || !/[a-z]/.test(base)) {
+      const latNum = Number.isFinite(Number(lat)) ? Number(lat) : 0;
+      const lngNum = Number.isFinite(Number(lng)) ? Number(lng) : 0;
+      const latTag = `${Math.abs(latNum).toFixed(2).replace('.', '')}${latNum >= 0 ? 'n' : 's'}`;
+      const lngTag = `${Math.abs(lngNum).toFixed(2).replace('.', '')}${lngNum >= 0 ? 'e' : 'w'}`;
+      base = `city-${latTag}-${lngTag}`;
+    }
+
+    const usedIds = new Set(
+      (existingCities || [])
+        .map((c) => c && c.id)
+        .filter((id) => typeof id === 'string' && /[a-z0-9]/.test(id))
+    );
+
+    if (!usedIds.has(base)) return base;
+    let suffix = 2;
+    while (usedIds.has(`${base}-${suffix}`)) {
+      suffix += 1;
+    }
+    return `${base}-${suffix}`;
+  }
+
+  function repairBrokenCityIds(citiesArr) {
+    if (!Array.isArray(citiesArr)) return;
+    const seen = new Set();
+    citiesArr.forEach((city) => {
+      if (!city) return;
+      const valid = typeof city.id === 'string' && /[a-z0-9]/.test(city.id) && !seen.has(city.id);
+      if (!valid) {
+        const nameEn = (city.name && city.name.en) || '';
+        const candidate = buildCitySlug(nameEn, city.lat, city.lng, citiesArr.filter((c) => c !== city));
+        city.id = candidate;
+      }
+      seen.add(city.id);
+    });
+  }
+
   function getLocalizedCountryName(countryCode, fallback, lang) {
     if (countryCode && typeof Intl !== 'undefined' && typeof Intl.DisplayNames === 'function') {
       try {
@@ -1057,18 +1115,55 @@
     }
   }
 
+  function extractNominatimCityName(item) {
+    if (!item) return '';
+    const addr = item.address || {};
+    return (
+      addr.city ||
+      addr.town ||
+      addr.village ||
+      addr.municipality ||
+      addr.state_district ||
+      addr.county ||
+      addr.state ||
+      item.name ||
+      (item.display_name || '').split(',')[0].trim()
+    );
+  }
+
+  async function reverseLookupEnglishName(lat, lng) {
+    try {
+      const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&zoom=10&accept-language=en`;
+      const res = await fetch(url);
+      if (!res.ok) return '';
+      const data = await res.json();
+      const candidate = extractNominatimCityName(data);
+      return hasLatinLetters(candidate) ? candidate : '';
+    } catch (_) {
+      return '';
+    }
+  }
+
   async function queryOpenMeteoBilingual(query) {
     const enc = encodeURIComponent(query);
     const zhUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${enc}&count=6&language=zh&format=json`;
     const enUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${enc}&count=6&language=en&format=json`;
-
-    const [zhRes, enRes] = await Promise.allSettled([
+    const requests = [
       fetch(zhUrl).then((r) => (r.ok ? r.json() : null)),
       fetch(enUrl).then((r) => (r.ok ? r.json() : null))
-    ]);
+    ];
 
-    const zhList = zhRes.status === 'fulfilled' && zhRes.value && Array.isArray(zhRes.value.results) ? zhRes.value.results : [];
-    const enList = enRes.status === 'fulfilled' && enRes.value && Array.isArray(enRes.value.results) ? enRes.value.results : [];
+    // When searching with Chinese/non-ASCII query, also fetch Nominatim English names in parallel
+    const needsEnAssist = hasNonAscii(query);
+    if (needsEnAssist) {
+      const nomEnUrl = `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&accept-language=en&q=${enc}`;
+      requests.push(fetch(nomEnUrl).then((r) => (r.ok ? r.json() : [])));
+    }
+
+    const settled = await Promise.allSettled(requests);
+    const zhList = settled[0].status === 'fulfilled' && settled[0].value && Array.isArray(settled[0].value.results) ? settled[0].value.results : [];
+    const enList = settled[1].status === 'fulfilled' && settled[1].value && Array.isArray(settled[1].value.results) ? settled[1].value.results : [];
+    const nomEnList = needsEnAssist && settled[2] && settled[2].status === 'fulfilled' && Array.isArray(settled[2].value) ? settled[2].value : [];
 
     const enById = new Map(enList.map((item) => [item.id, item]));
     const zhById = new Map(zhList.map((item) => [item.id, item]));
@@ -1076,16 +1171,28 @@
 
     return primary.map((item) => {
       const zhItem = zhById.get(item.id) || item;
-      const enItem = enById.get(item.id) || item;
+      const enItem = enById.get(item.id) || null;
       const cc = item.country_code || '';
       const lat = Number(item.latitude);
       const lng = Number(item.longitude);
+
+      let resolvedEn = enItem && hasLatinLetters(enItem.name) ? enItem.name : '';
+      if (!resolvedEn && nomEnList.length) {
+        const nearMatch = nomEnList.find(
+          (n) => Math.abs(Number(n.lat) - lat) < 0.35 && Math.abs(Number(n.lon) - lng) < 0.35
+        );
+        if (nearMatch) {
+          const nomName = extractNominatimCityName(nearMatch);
+          if (hasLatinLetters(nomName)) resolvedEn = nomName;
+        }
+      }
+
       return {
-        nameZh: zhItem.name || enItem.name || query,
-        nameEn: enItem.name || zhItem.name || query,
-        countryZh: getLocalizedCountryName(cc, zhItem.country || enItem.country, 'zh'),
-        countryEn: getLocalizedCountryName(cc, enItem.country || zhItem.country, 'en'),
-        admin: (state.lang === 'zh' ? zhItem.admin1 : enItem.admin1) || item.admin1 || '',
+        nameZh: zhItem.name || resolvedEn || query,
+        nameEn: resolvedEn || (hasLatinLetters(item.name) ? item.name : ''),
+        countryZh: getLocalizedCountryName(cc, zhItem.country || (enItem && enItem.country), 'zh'),
+        countryEn: getLocalizedCountryName(cc, (enItem && enItem.country) || zhItem.country, 'en'),
+        admin: (state.lang === 'zh' ? zhItem.admin1 : (enItem && enItem.admin1)) || item.admin1 || '',
         lat,
         lng,
         region: inferRegionFromGeo(item.timezone, cc, lat, lng)
@@ -1108,19 +1215,15 @@
     const enByPlace = new Map(enList.map((item) => [item.place_id, item]));
     const primary = zhList.length ? zhList : enList;
 
-    const extractCity = (item) => {
-      const addr = item.address || {};
-      return addr.city || addr.town || addr.village || addr.municipality || addr.county || item.name || (item.display_name || '').split(',')[0].trim();
-    };
-
     return primary.map((item) => {
       const enItem = enByPlace.get(item.place_id) || item;
       const cc = ((item.address && item.address.country_code) || '').toUpperCase();
       const lat = Number(item.lat);
       const lng = Number(item.lon);
+      const enName = extractNominatimCityName(enItem);
       return {
-        nameZh: extractCity(item),
-        nameEn: extractCity(enItem),
+        nameZh: extractNominatimCityName(item),
+        nameEn: hasLatinLetters(enName) ? enName : '',
         countryZh: getLocalizedCountryName(cc, item.address && item.address.country, 'zh'),
         countryEn: getLocalizedCountryName(cc, enItem.address && enItem.address.country, 'en'),
         admin: (item.address && (item.address.state || item.address.region)) || '',
@@ -1131,13 +1234,17 @@
     });
   }
 
-  function applyGeocodeCandidate(cand) {
+  async function applyGeocodeCandidate(cand) {
     if (!cand) return;
     const latStr = Number(cand.lat).toFixed(4);
     const lngStr = Number(cand.lng).toFixed(4);
 
-    document.getElementById('new-city-zh').value = cand.nameZh || '';
-    document.getElementById('new-city-en').value = cand.nameEn || '';
+    let resolvedEn = cand.nameEn || '';
+    const zhInput = document.getElementById('new-city-zh');
+    const enInput = document.getElementById('new-city-en');
+
+    zhInput.value = cand.nameZh || resolvedEn || '';
+    enInput.value = resolvedEn || cand.nameZh || '';
     document.getElementById('new-country-zh').value = cand.countryZh || '';
     document.getElementById('new-country-en').value = cand.countryEn || '';
     document.getElementById('new-city-lat').value = latStr;
@@ -1153,13 +1260,29 @@
       globeEngine.globe.pointOfView({ lat: cand.lat, lng: cand.lng, altitude: 0.72 }, 900);
     }
 
-    // Check if this city is already lit on the atlas
-    const slug = (cand.nameEn || '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    const duplicate = state.cities.find(
-      (c) =>
-        c.id === slug ||
-        (Math.abs(c.lat - cand.lat) < 0.12 && Math.abs(c.lng - cand.lng) < 0.12)
-    );
+    // If English city name is still missing Latin letters, fetch via reverse geocoding
+    if (!hasLatinLetters(resolvedEn)) {
+      const revEn = await reverseLookupEnglishName(cand.lat, cand.lng);
+      if (revEn) {
+        resolvedEn = revEn;
+        cand.nameEn = revEn;
+        enInput.value = revEn;
+      }
+    }
+
+    // Safe duplicate check: never match invalid/empty slugs like "-"
+    const validAsciiSlug = toAsciiSlug(resolvedEn);
+    const normZh = (cand.nameZh || '').trim();
+    const duplicate = state.cities.find((c) => {
+      const nearCoords = Math.abs(c.lat - cand.lat) < 0.12 && Math.abs(c.lng - cand.lng) < 0.12;
+      const sameValidSlug =
+        validAsciiSlug.length >= 2 &&
+        typeof c.id === 'string' &&
+        /[a-z0-9]/.test(c.id) &&
+        c.id === validAsciiSlug;
+      const sameZhName = normZh && c.name && c.name.zh && c.name.zh.trim() === normZh;
+      return nearCoords || sameValidSlug || sameZhName;
+    });
 
     if (duplicate) {
       const dupName = escapeHtml(localize(duplicate.name));
@@ -1179,7 +1302,10 @@
       return;
     }
 
-    const displayName = state.lang === 'zh' ? `${cand.nameZh} (${cand.countryZh})` : `${cand.nameEn} (${cand.countryEn})`;
+    const displayName =
+      state.lang === 'zh'
+        ? `${cand.nameZh}${resolvedEn && resolvedEn !== cand.nameZh ? ' · ' + resolvedEn : ''} (${cand.countryZh})`
+        : `${resolvedEn || cand.nameZh} (${cand.countryEn})`;
     setGeocodeStatus(
       state.lang === 'zh'
         ? `✓ 已自动填入「${displayName}」坐标：${formatCoords(cand.lat, cand.lng)}`
@@ -1203,7 +1329,6 @@
       return;
     }
 
-    // If only 1 exact result, apply immediately for a zero-friction flow
     if (candidates.length === 1) {
       applyGeocodeCandidate(candidates[0]);
       return;
@@ -1218,7 +1343,10 @@
 
     resultsEl.innerHTML = candidates
       .map((c, idx) => {
-        const title = state.lang === 'zh' ? `${c.nameZh}${c.nameEn && c.nameEn !== c.nameZh ? ' · ' + c.nameEn : ''}` : `${c.nameEn}${c.nameZh && c.nameZh !== c.nameEn ? ' · ' + c.nameZh : ''}`;
+        const title =
+          state.lang === 'zh'
+            ? `${c.nameZh}${c.nameEn && c.nameEn !== c.nameZh ? ' · ' + c.nameEn : ''}`
+            : `${c.nameEn || c.nameZh}${c.nameZh && c.nameZh !== c.nameEn ? ' · ' + c.nameZh : ''}`;
         const country = state.lang === 'zh' ? c.countryZh : c.countryEn;
         const sub = [c.admin, country].filter(Boolean).join(' · ');
         return `
@@ -1288,7 +1416,7 @@
     }
   }
 
-  async function handleLocalPhotoSelected(file) {
+    async function handleLocalPhotoSelected(file) {
     if (!file) return;
     state.pendingPhotoFile = file;
 
@@ -1468,7 +1596,7 @@
         );
       }
 
-      cityId = cityEn.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      cityId = buildCitySlug(cityEn, lat, lng, state.cities);
       newCityObj = {
         id: cityId,
         name: { zh: cityZh, en: cityEn },
@@ -1549,11 +1677,19 @@
   }
 
   function applyPayloadToCitiesArray(citiesArr, payload, { attachTransientPreviews = false } = {}) {
-    let targetCity = citiesArr.find((c) => c.id === payload.cityId);
+    // Auto-heal any legacy broken city IDs (e.g., "-" from non-ASCII slugs) before matching
+    repairBrokenCityIds(citiesArr);
 
-    if (payload.mode === 'new-city' && !targetCity) {
-      targetCity = JSON.parse(JSON.stringify(payload.newCityObj));
-      citiesArr.push(targetCity);
+    let targetCity = null;
+    if (payload.mode === 'new-city') {
+      const freshCity = JSON.parse(JSON.stringify(payload.newCityObj));
+      // Guarantee a unique, valid ASCII ID against the latest remote array
+      freshCity.id = buildCitySlug(freshCity.name.en, freshCity.lat, freshCity.lng, citiesArr);
+      payload.cityId = freshCity.id;
+      citiesArr.push(freshCity);
+      targetCity = freshCity;
+    } else {
+      targetCity = citiesArr.find((c) => c.id === payload.cityId);
     }
 
     if (!targetCity) return null;
