@@ -838,6 +838,27 @@
       },
       "entries": [],
       "photos": []
+    },
+    {
+      "id": "yun-nan",
+      "name": {
+        "zh": "云南",
+        "en": "Yun Nan"
+      },
+      "country": {
+        "zh": "中国",
+        "en": "China"
+      },
+      "region": "asia",
+      "lat": 29.1231,
+      "lng": 110.1469,
+      "cover": "",
+      "tagline": {
+        "zh": "云南，待续写的旅途坐标。",
+        "en": "Yun Nan, a new coordinate pinned to the atlas."
+      },
+      "entries": [],
+      "photos": []
     }
   ]
 }
