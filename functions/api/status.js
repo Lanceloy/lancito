@@ -17,8 +17,7 @@ function jsonResp(data, status = 200) {
 function parseGuestCodes(raw = '') {
   const entries = [];
   String(raw || '')
-    .split(/[,;
-]+/)
+    .split(/[,;\n]+/)
     .map((s) => s.trim())
     .filter(Boolean)
     .forEach((item) => {

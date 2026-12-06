@@ -19,8 +19,7 @@ function isAuthorized(env, passcode) {
   if (!input) return false;
   if (env.ADMIN_PASSCODE && input === String(env.ADMIN_PASSCODE).trim()) return true;
   const guests = String(env.GUEST_PASSCODES || '')
-    .split(/[,;
-]+/)
+    .split(/[,;\n]+/)
     .map((s) => s.trim())
     .filter(Boolean)
     .map((item) => {
@@ -98,10 +97,7 @@ export async function onRequestPost({ request, env }) {
         'You are the chief bilingual copy-editor for "Lancito", an independent print-inspired travel magazine.',
         styleMeta.instruction,
         '',
-        ctxLines.length ? `Geographic & Cultural Context:
-${ctxLines.join('
-')}
-` : '',
+        ctxLines.length ? `Geographic & Cultural Context:\n${ctxLines.join('\n')}\n` : '',
         `Task: Produce a deeply polished, publication-ready ${targetName} edition for the keys present in Source (${sourceName}).`,
         'If an existing target draft is provided, fix grammar, awkward phrasing, spelling errors, or literalisms while honoring the author meaning in Source and elevating prose to the requested editorial voice.',
         'Strict Rules:',
@@ -115,17 +111,13 @@ ${ctxLines.join('
         '',
         `Existing Draft (${targetName}, may be partial or empty):`,
         JSON.stringify(existingTarget, null, 2)
-      ].filter(Boolean).join('
-');
+      ].filter(Boolean).join('\n');
     } else {
       prompt = [
         'You are the senior bilingual editor for "Lancito", a warm editorial personal travelogue and memory atlas.',
         styleMeta.instruction,
         '',
-        ctxLines.length ? `Geographic & Cultural Context:
-${ctxLines.join('
-')}
-` : '',
+        ctxLines.length ? `Geographic & Cultural Context:\n${ctxLines.join('\n')}\n` : '',
         `Task: Translate every value in the Input JSON from ${sourceName} into ${targetName}.`,
         'Strict Editorial Rules:',
         '1. Return ONLY a valid JSON object with the exact same keys as the Input JSON.',
@@ -136,8 +128,7 @@ ${ctxLines.join('
         '',
         'Input JSON:',
         JSON.stringify(fieldsObj, null, 2)
-      ].filter(Boolean).join('
-');
+      ].filter(Boolean).join('\n');
     }
 
     const models =

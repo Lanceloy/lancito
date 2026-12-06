@@ -48,7 +48,7 @@ function encodeRepoPath(path) {
 function toAsciiSlug(str = '') {
   return String(str || '')
     .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
@@ -95,8 +95,7 @@ function repairBrokenCityIds(citiesArr) {
 function parseGuestCodes(raw = '') {
   const entries = [];
   String(raw || '')
-    .split(/[,;
-]+/)
+    .split(/[,;\n]+/)
     .map((s) => s.trim())
     .filter(Boolean)
     .forEach((item) => {
@@ -340,8 +339,7 @@ export async function onRequestPost({ request, env }) {
       photos: (c.photos || []).map(({ previewDataUrl, ...rest }) => rest)
     }));
 
-    const jsonStr = JSON.stringify({ cities: cleanCities }, null, 2) + '
-';
+    const jsonStr = JSON.stringify({ cities: cleanCities }, null, 2) + '\n';
     const jsonCommitMsg =
       auth.role === 'guest'
         ? `contrib(atlas): ${payload.mode} for ${cityEn} by ${contributorName || 'friend'}`
@@ -409,8 +407,7 @@ export async function onRequestPost({ request, env }) {
         title: prTitle,
         head: targetBranch,
         base: baseBranch,
-        body: prBodyLines.join('
-')
+        body: prBodyLines.join('\n')
       },
       token
     );
