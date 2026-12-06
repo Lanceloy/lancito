@@ -507,7 +507,26 @@
         "zh": "大广场的巴洛克金边、热腾腾的华夫饼香与街头漫画壁画。",
         "en": "Gilded Baroque facades on the Grand-Place, warm waffles, and comic-strip murals."
       },
-      "entries": [],
+      "entries": [
+        {
+          "id": "brussels-2026-09-16-5885",
+          "date": "2026-09-16",
+          "season": {
+            "zh": "更新 · Vol.1",
+            "en": "Update · Vol.1"
+          },
+          "title": {
+            "zh": "丁丁带你去历险",
+            "en": "Adventures with Tintin"
+          },
+          "excerpt": {
+            "zh": "新增旅途记录。",
+            "en": "New travelogue chapter."
+          },
+          "cover": "./assets/images/brussels-cover-img_6801-15886.jpg",
+          "author": "米娜桑"
+        }
+      ],
       "photos": []
     },
     {
