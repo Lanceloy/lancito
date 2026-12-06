@@ -553,6 +553,17 @@
       ],
       "photos": [
         {
+          "id": "berlin-f-24036",
+          "src": "./assets/images/berlin-whatsapp-image-2026-12-06-at-12--24036.jpg",
+          "caption": {
+            "zh": "樱花本花",
+            "en": "The soul of the cherry blossom"
+          },
+          "date": "2026-12-06",
+          "film": "Kodak Portra 400",
+          "exif": {}
+        },
+        {
           "id": "berlin-f-85749",
           "src": "./assets/images/berlin-whatsapp-image-212-45-41-pm-85750.jpg",
           "caption": {
