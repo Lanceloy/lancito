@@ -6,7 +6,8 @@
     lang: 'lancito_lang',
     theme: 'lancito_theme',
     routes: 'lancito_show_routes',
-    drafts: 'lancito_local_travels_draft_v1'
+    drafts: 'lancito_local_travels_draft_v1',
+    composerAutosave: 'lancito_composer_autosave_v1'
   };
 
   const I18N = {
@@ -90,6 +91,20 @@
       fieldSmartDest: '📍 选择或点亮一座城市（搜地名即可：已有城市自动追加，未收录自动点亮）',
       smartDestPlaceholder: '搜城市名，如：巴黎、张家界、京都、Hallstatt...',
       btnChangeDest: '换城市',
+      studioTabManage: '🗂 管理已有内容',
+      btnRestoreDraft: '一键恢复草稿',
+      btnDiscardDraft: '丢弃',
+      btnCancelEditEntry: '退出编辑',
+      manageSelectCity: '选择要管理的城市',
+      manageRefreshBtn: '↻ 刷新列表',
+      manageCityInfoTitle: '📍 城市信息与坐标校准',
+      manageRegeocodeBtn: '⌖ 按当前中文名重查坐标',
+      manageCityCoverLabel: '城市封面路径 / URL',
+      manageSaveCityBtn: '💾 保存城市修改并同步上线',
+      manageDeleteCityBtn: '🗑 删除整座城市',
+      manageEntriesTitle: '📖 已发布游记与记录',
+      managePhotosTitle: '🎞 城市胶片照片墙管理',
+      studioSaveEditBtn: '💾 保存游记修改并更新上线',
       guestFieldMarkdown: '当时的故事或碎碎念（可选，留空也可直接寄出；系统会自动帮你翻译双语）',
       relaySwitchAccount: '修改署名 / 切换口令',
       adminInviteSummary: '✉️ 生成好友魔法邀请链接（微信直发，免输口令）',
@@ -264,6 +279,20 @@
       fieldSmartDest: '📍 Pick or Pin a City (Search any place: existing cities append, new ones pin)',
       smartDestPlaceholder: 'Search any city, e.g. Paris, Kyoto, Hallstatt...',
       btnChangeDest: 'Change',
+      studioTabManage: '🗂 Manage Content',
+      btnRestoreDraft: 'Restore Draft',
+      btnDiscardDraft: 'Discard',
+      btnCancelEditEntry: 'Exit Edit Mode',
+      manageSelectCity: 'Select City to Manage',
+      manageRefreshBtn: '↻ Refresh',
+      manageCityInfoTitle: '📍 City Info & Coordinate Calibration',
+      manageRegeocodeBtn: '⌖ Re-lookup Coords',
+      manageCityCoverLabel: 'City Cover Path / URL',
+      manageSaveCityBtn: '💾 Save City Changes',
+      manageDeleteCityBtn: '🗑 Delete Entire City',
+      manageEntriesTitle: '📖 Published Travelogues & Updates',
+      managePhotosTitle: '🎞 City Film Gallery',
+      studioSaveEditBtn: '💾 Save Edited Travelogue',
       guestFieldMarkdown: 'Your Story or Note (optional — counterpart language auto-translates on send)',
       relaySwitchAccount: 'Edit Name / Passcode',
       adminInviteSummary: '✉️ Generate Friend Magic Invite Link (Zero-friction direct access)',
@@ -391,7 +420,10 @@
     studioTab: 'journal',
     destTarget: { type: null, cityId: null },
     pendingEntryPhotos: [],
-    pendingFilmPhotos: []
+    pendingFilmPhotos: [],
+    pendingInlineImages: [],
+    editingEntry: null,
+    autosaveTimer: null
   };
 
   let globeEngine = null;
@@ -574,12 +606,16 @@
       photoExifDetails.open = !isGuest;
     }
 
-    // Friendly 2-tab labels for guests vs admin
+    // Friendly tab labels for guests vs admin
     document.querySelectorAll('[data-studio-tab]').forEach((btn) => {
       const tab = btn.dataset.studioTab;
       if (tab === 'journal') btn.textContent = isGuest ? t('guestTabJournal') : t('studioTabJournal');
       if (tab === 'photo') btn.textContent = isGuest ? t('guestTabPhoto') : t('studioTabPhoto');
+      if (tab === 'manage') btn.textContent = t('studioTabManage');
     });
+    if (isGuest && state.studioTab === 'manage') {
+      setStudioTab('journal');
+    }
 
     if (isGuest && state.mdViewMode === 'split') {
       setMarkdownViewMode('write');
@@ -663,10 +699,14 @@
       }
 
       if (publishBtnSpan) {
-        publishBtnSpan.textContent = role === 'guest' ? t('studioSubmitGuestBtn') : t('studioPublishBtn');
+        publishBtnSpan.textContent = state.editingEntry
+          ? t('studioSaveEditBtn')
+          : role === 'guest'
+            ? t('studioSubmitGuestBtn')
+            : t('studioPublishBtn');
       }
     } else if (publishBtnSpan) {
-      publishBtnSpan.textContent = t('studioPublishBtn');
+      publishBtnSpan.textContent = state.editingEntry ? t('studioSaveEditBtn') : t('studioPublishBtn');
     }
 
     applyGuestPostcardModeUI();
@@ -1004,6 +1044,7 @@
       ${timelineHtml}
       <div class="drawer-footer-actions">
         <button type="button" class="text-btn" id="drawer-append-btn">${t('appendUpdateBtn')}</button>
+        ${!isGuestPostcardMode() ? `<button type="button" class="text-btn" id="drawer-manage-btn">${state.lang === 'zh' ? '⚙️ 编辑 / 管理此城' : '⚙️ Manage City'}</button>` : ''}
       </div>
     `;
 
@@ -1023,6 +1064,10 @@
     const appendBtn = document.getElementById('drawer-append-btn');
     if (appendBtn) {
       appendBtn.addEventListener('click', () => openStudio('update', city.id));
+    }
+    const manageBtn = document.getElementById('drawer-manage-btn');
+    if (manageBtn) {
+      manageBtn.addEventListener('click', () => openStudio('manage', city.id));
     }
 
     drawer.classList.add('is-open');
@@ -1508,7 +1553,7 @@
     const tabsEl = document.querySelector('.studio-mode-switch');
     const introEl = document.getElementById('studio-intro');
     if (receiptEl) receiptEl.hidden = true;
-    if (formEl) formEl.hidden = false;
+    if (formEl) formEl.hidden = state.studioTab === 'manage';
     if (tabsEl) tabsEl.hidden = false;
     if (introEl) introEl.hidden = false;
     syncRelayUI();
@@ -1647,15 +1692,20 @@
   function openStudio(mode = 'update', preselectCityId = null) {
     hidePostcardReceipt();
     populateStudioCitySelect(preselectCityId);
-    setStudioTab(mode === 'photo' ? 'photo' : 'journal');
+    const targetTab = mode === 'photo' ? 'photo' : mode === 'manage' ? 'manage' : 'journal';
+    setStudioTab(targetTab);
 
-    if (preselectCityId && state.cities.some((c) => c.id === preselectCityId)) {
+    if (targetTab === 'manage') {
+      renderManageCitySelector(preselectCityId);
+      renderManageSelectedCity();
+    } else if (preselectCityId && state.cities.some((c) => c.id === preselectCityId)) {
       selectExistingDestination(preselectCityId);
     } else if (!state.destTarget || !state.destTarget.type) {
       clearSmartDestination({ focusInput: false });
     }
 
     syncGitHubStatusUI();
+    checkComposerAutosaveBanner();
     const today = new Date().toISOString().slice(0, 10);
     const dateInput = document.getElementById('entry-date');
     if (dateInput && !dateInput.value) dateInput.value = today;
@@ -1688,19 +1738,31 @@
   }
 
   function setStudioTab(tab = 'journal') {
-    const safeTab = tab === 'photo' ? 'photo' : 'journal';
+    let safeTab = ['journal', 'photo', 'manage'].includes(tab) ? tab : 'journal';
+    if (safeTab === 'manage' && isGuestPostcardMode()) safeTab = 'journal';
     state.studioTab = safeTab;
     document.querySelectorAll('[data-studio-tab]').forEach((btn) => {
       btn.classList.toggle('is-active', btn.dataset.studioTab === safeTab);
     });
 
+    const formEl = document.getElementById('studio-form');
+    const managePanel = document.getElementById('studio-manage-panel');
     const entryPhotosSec = document.getElementById('entry-photos-section');
     const photoFields = document.getElementById('studio-photo-fields');
     const entryWrapper = document.getElementById('studio-entry-wrapper');
 
-    if (entryPhotosSec) entryPhotosSec.hidden = safeTab === 'photo';
-    if (photoFields) photoFields.hidden = safeTab !== 'photo';
-    if (entryWrapper) entryWrapper.hidden = safeTab === 'photo';
+    const isManage = safeTab === 'manage';
+    if (formEl) formEl.hidden = isManage;
+    if (managePanel) managePanel.hidden = !isManage;
+
+    if (!isManage) {
+      if (entryPhotosSec) entryPhotosSec.hidden = safeTab === 'photo';
+      if (photoFields) photoFields.hidden = safeTab !== 'photo';
+      if (entryWrapper) entryWrapper.hidden = safeTab === 'photo';
+    } else {
+      renderManageCitySelector();
+      renderManageSelectedCity();
+    }
 
     syncLegacyStudioMode();
     updateNewCityTechVisibility();
@@ -2998,9 +3060,12 @@
     const mdUploads = [];
     let inlineMdObj = null;
 
-    if (titleZh || titleEn || excerptZh || excerptEn || hasMd || (hasPhotos && !isNew)) {
+    const editInfo =
+      state.editingEntry && !isNew && state.editingEntry.cityId === cityId ? state.editingEntry : null;
+
+    if (titleZh || titleEn || excerptZh || excerptEn || hasMd || (hasPhotos && !isNew) || editInfo) {
       const stamp = Date.now().toString().slice(-4);
-      const slug = `${cityId}-${date}-${stamp}`;
+      const slug = editInfo ? editInfo.entryId : `${cityId}-${date}-${stamp}`;
       const existingLen = Array.isArray(cityMeta.entries) ? cityMeta.entries.length : 0;
 
       const defaultTitleZh = hasPhotos
@@ -3032,22 +3097,46 @@
         entryRecord.markdown = {};
         inlineMdObj = {};
         if (mdZh) {
-          const zhFilename = `${slug}-zh.md`;
-          entryRecord.markdown.zh = `./posts/${zhFilename}`;
-          mdUploads.push({ lang: 'zh', filename: zhFilename, repoPath: `posts/${zhFilename}`, content: mdZh });
+          const existingZhPath =
+            editInfo && editInfo.markdownPaths && editInfo.markdownPaths.zh
+              ? String(editInfo.markdownPaths.zh).replace(/^\.\//, '')
+              : '';
+          const zhRepoPath = existingZhPath.startsWith('posts/') ? existingZhPath : `posts/${slug}-zh.md`;
+          const zhFilename = zhRepoPath.split('/').pop();
+          entryRecord.markdown.zh = `./${zhRepoPath}`;
+          mdUploads.push({ lang: 'zh', filename: zhFilename, repoPath: zhRepoPath, content: mdZh });
           inlineMdObj.zh = mdZh;
         }
         if (mdEn) {
-          const enFilename = `${slug}-en.md`;
-          entryRecord.markdown.en = `./posts/${enFilename}`;
-          mdUploads.push({ lang: 'en', filename: enFilename, repoPath: `posts/${enFilename}`, content: mdEn });
+          const existingEnPath =
+            editInfo && editInfo.markdownPaths && editInfo.markdownPaths.en
+              ? String(editInfo.markdownPaths.en).replace(/^\.\//, '')
+              : '';
+          const enRepoPath = existingEnPath.startsWith('posts/') ? existingEnPath : `posts/${slug}-en.md`;
+          const enFilename = enRepoPath.split('/').pop();
+          entryRecord.markdown.en = `./${enRepoPath}`;
+          mdUploads.push({ lang: 'en', filename: enFilename, repoPath: enRepoPath, content: mdEn });
           inlineMdObj.en = mdEn;
         }
       }
     }
 
+    // Attach only inline images still referenced in ZH or EN markdown body
+    const combinedMd = `${mdZh}\n${mdEn}`;
+    const referencedInlineFiles = (state.pendingInlineImages || [])
+      .filter((img) => img && img.file && combinedMd.includes(img.relativeSrc))
+      .map((img) => ({
+        file: img.file,
+        previewUrl: img.previewUrl,
+        role: 'inline',
+        repoPath: img.repoPath,
+        relativeSrc: img.relativeSrc,
+        filename: img.filename
+      }));
+
     return {
       mode: isNew ? 'new-city' : 'update',
+      editEntryId: editInfo ? editInfo.entryId : null,
       cityId,
       cityMeta,
       newCityObj,
@@ -3055,7 +3144,7 @@
       mdUploads,
       inlineMdObj,
       photoRecords,
-      photoFiles,
+      photoFiles: [...photoFiles, ...referencedInlineFiles],
       coverFile: photoFiles[0] ? photoFiles[0].file : null
     };
   }
@@ -3101,11 +3190,21 @@
       const entryCopy = JSON.parse(JSON.stringify(payload.entryRecord));
       if (attachTransientPreviews) {
         if (payload.inlineMdObj) entryCopy.inlineMarkdown = payload.inlineMdObj;
-        if (payload.photoFiles && payload.photoFiles[0] && payload.photoFiles[0].previewUrl) {
-          entryCopy.coverPreviewUrl = payload.photoFiles[0].previewUrl;
+        const coverFile = (payload.photoFiles || []).find((f) => f.role === 'cover');
+        if (coverFile && coverFile.previewUrl) {
+          entryCopy.coverPreviewUrl = coverFile.previewUrl;
         }
       }
-      targetCity.entries.unshift(entryCopy);
+      if (payload.editEntryId) {
+        const idx = targetCity.entries.findIndex((e) => e.id === payload.editEntryId);
+        if (idx >= 0) {
+          targetCity.entries[idx] = { ...targetCity.entries[idx], ...entryCopy, id: targetCity.entries[idx].id };
+        } else {
+          targetCity.entries.unshift(entryCopy);
+        }
+      } else {
+        targetCity.entries.unshift(entryCopy);
+      }
       if (!targetCity.cover && entryCopy.cover) {
         targetCity.cover = entryCopy.cover;
       }
@@ -3473,14 +3572,17 @@
             ? `⏳ 正在优化压缩照片 (${i + 1}/${photoFiles.length}) 并剥离原图定位隐私...`
             : `⏳ Optimizing photo (${i + 1}/${photoFiles.length}) & stripping GPS privacy...`
         );
-        const prefix = pf.role === 'cover' ? `${payload.cityId}-cover` : `${payload.cityId}-${i + 1}`;
+        const prefix = pf.role === 'cover' ? `${payload.cityId}-cover` : pf.role === 'inline' ? `${payload.cityId}-inline` : `${payload.cityId}-${i + 1}`;
         const prepared = await ghSync.prepareImageForUpload(pf.file, { prefix });
+        const finalRepoPath = pf.role === 'inline' && pf.repoPath ? pf.repoPath : prepared.repoPath;
+        const finalRelSrc = pf.role === 'inline' && pf.relativeSrc ? pf.relativeSrc : prepared.relativeSrc;
+        const finalFilename = pf.role === 'inline' && pf.filename ? pf.filename : prepared.filename;
         imageUploads.push({
           role: pf.role || 'photo',
           photoIndex: pf.photoIndex,
-          repoPath: prepared.repoPath,
-          relativeSrc: prepared.relativeSrc,
-          filename: prepared.filename,
+          repoPath: finalRepoPath,
+          relativeSrc: finalRelSrc,
+          filename: finalFilename,
           base64: prepared.base64
         });
       }
@@ -3495,6 +3597,7 @@
       // Strip non-serializable File handles before sending JSON
       const cleanPayload = {
         mode: payload.mode,
+        editEntryId: payload.editEntryId || null,
         cityId: payload.cityId,
         cityMeta: { id: payload.cityMeta.id, name: payload.cityMeta.name },
         newCityObj: payload.newCityObj || null,
@@ -3676,22 +3779,26 @@
             ? `⏳ [${stepIdx}/${totalSteps}] 正在优化并上传照片 (${i + 1}/${photoFiles.length}) 至 GitHub...`
             : `⏳ [${stepIdx}/${totalSteps}] Optimizing & uploading photo (${i + 1}/${photoFiles.length})...`
         );
-        const prefix = pf.role === 'cover' ? `${payload.cityId}-cover` : `${payload.cityId}-${i + 1}`;
+        const prefix = pf.role === 'cover' ? `${payload.cityId}-cover` : pf.role === 'inline' ? `${payload.cityId}-inline` : `${payload.cityId}-${i + 1}`;
         const prepared = await ghSync.prepareImageForUpload(pf.file, { prefix });
+        const finalRepoPath = pf.role === 'inline' && pf.repoPath ? pf.repoPath : prepared.repoPath;
+        const finalFilename = pf.role === 'inline' && pf.filename ? pf.filename : prepared.filename;
         await ghSync.upsertFile(
-          prepared.repoPath,
+          finalRepoPath,
           prepared.base64,
-          `feat(assets): upload ${cityEn} image (${prepared.filename})`,
+          `feat(assets): upload ${cityEn} image (${finalFilename})`,
           lang
         );
-        if (pf.role === 'cover' || (i === 0 && payload.mode !== 'photo')) {
-          if (payload.entryRecord) payload.entryRecord.cover = prepared.relativeSrc;
-          if (payload.newCityObj) payload.newCityObj.cover = prepared.relativeSrc;
-          const coverEl = document.getElementById('entry-cover');
-          if (coverEl) coverEl.value = prepared.relativeSrc;
-        }
-        if (typeof pf.photoIndex === 'number' && payload.photoRecords && payload.photoRecords[pf.photoIndex]) {
-          payload.photoRecords[pf.photoIndex].src = prepared.relativeSrc;
+        if (pf.role !== 'inline') {
+          if (pf.role === 'cover' || (i === 0 && payload.mode !== 'photo' && !payload.editEntryId)) {
+            if (payload.entryRecord) payload.entryRecord.cover = prepared.relativeSrc;
+            if (payload.newCityObj) payload.newCityObj.cover = prepared.relativeSrc;
+            const coverEl = document.getElementById('entry-cover');
+            if (coverEl) coverEl.value = prepared.relativeSrc;
+          }
+          if (typeof pf.photoIndex === 'number' && payload.photoRecords && payload.photoRecords[pf.photoIndex]) {
+            payload.photoRecords[pf.photoIndex].src = prepared.relativeSrc;
+          }
         }
       }
 
@@ -3846,8 +3953,16 @@
         `
         : '';
 
-    const parsedBody = raw
-      ? sanitizePreviewHtml(window.marked ? window.marked.parse(raw) : `<p>${escapeHtml(raw)}</p>`)
+    let previewMd = raw;
+    if (previewMd && Array.isArray(state.pendingInlineImages) && state.pendingInlineImages.length) {
+      state.pendingInlineImages.forEach((img) => {
+        if (img && img.relativeSrc && img.previewUrl) {
+          previewMd = previewMd.split(img.relativeSrc).join(img.previewUrl);
+        }
+      });
+    }
+    const parsedBody = previewMd
+      ? sanitizePreviewHtml(window.marked ? window.marked.parse(previewMd) : `<p>${escapeHtml(previewMd)}</p>`)
       : `<div class="md-preview-empty">${escapeHtml(t('mdPreviewEmpty'))}</div>`;
 
     box.innerHTML = `${headerHtml}<div class="prose">${parsedBody}</div>`;
@@ -4016,6 +4131,11 @@
     }
 
     if (cmd === 'image') {
+      const inlineInput = document.getElementById('md-inline-img-input');
+      if (inlineInput) {
+        inlineInput.click();
+        return;
+      }
       const alt = selected || (isZh ? '图片说明' : 'Photo caption');
       const lead = needLeadNewline ? '\n\n' : '';
       const snippet = `${lead}![${alt}](./assets/images/photo.jpg)\n`;
@@ -4086,6 +4206,754 @@
     }
   }
 
+  // ---------- v2.4 Module 1: Inline Markdown Image Paste / Drop / Pick ----------
+  function renderMdInlineBar() {
+    const bar = document.getElementById('md-inline-bar');
+    const label = document.getElementById('md-inline-label');
+    const chips = document.getElementById('md-inline-chips');
+    if (!bar || !label || !chips) return;
+
+    const list = state.pendingInlineImages || [];
+    if (!list.length) {
+      bar.hidden = true;
+      chips.innerHTML = '';
+      return;
+    }
+
+    bar.hidden = false;
+    label.textContent =
+      state.lang === 'zh'
+        ? `🖼 正文已挂接 ${list.length} 张本地插图（发布时自动 2K 压缩并剥离定位隐私直传）`
+        : `🖼 ${list.length} inline image(s) queued (auto-compressed & uploaded on publish)`;
+
+    chips.innerHTML = list
+      .map(
+        (img, idx) => `
+          <span class="md-inline-chip">
+            <img src="${img.previewUrl}" alt="${escapeHtml(img.filename)}" />
+            <span>${escapeHtml(img.filename)}</span>
+            <button type="button" class="md-inline-chip-rm" data-rm-inline="${idx}" title="移除插图">×</button>
+          </span>
+        `
+      )
+      .join('');
+
+    chips.querySelectorAll('[data-rm-inline]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = parseInt(btn.dataset.rmInline, 10);
+        if (idx >= 0 && idx < state.pendingInlineImages.length) {
+          const [removed] = state.pendingInlineImages.splice(idx, 1);
+          if (removed && removed.previewUrl && removed.previewUrl.startsWith('blob:')) {
+            URL.revokeObjectURL(removed.previewUrl);
+          }
+          renderMdInlineBar();
+          if (state.mdViewMode !== 'write') renderLiveMarkdownPreviews();
+        }
+      });
+    });
+  }
+
+  function insertInlineImagesIntoMarkdown(fileList, targetTextarea = null) {
+    const files = Array.from(fileList || []).filter((f) => f && f.type && f.type.startsWith('image/'));
+    if (!files.length) return;
+
+    const ta = targetTextarea || getTargetMdTextarea();
+    if (!ta) return;
+
+    const remaining = Math.max(0, 7 - state.pendingInlineImages.length);
+    const toInsert = files.slice(0, remaining);
+    if (!toInsert.length) {
+      setStudioStatus(state.lang === 'zh' ? '单篇游记最多挂接 7 张正文本地插图。' : 'Up to 7 inline images per essay.');
+      return;
+    }
+
+    const isZh = ta.id === 'entry-markdown-zh';
+    const cityPrefix =
+      (state.destTarget && state.destTarget.cityId) ||
+      toAsciiSlug((document.getElementById('new-city-en') && document.getElementById('new-city-en').value) || '') ||
+      'essay';
+
+    const snippets = [];
+    toInsert.forEach((file, idx) => {
+      const rawName = file.name && file.name !== 'image.png' ? file.name : `paste-${idx + 1}.jpg`;
+      let safeFilename = window.LancitoGitHubSync
+        ? window.LancitoGitHubSync.sanitizeImageFilename(rawName, `${cityPrefix}-inline`)
+        : `inline-${Date.now()}-${idx + 1}.jpg`;
+      if (!/\.(jpg|jpeg|webp)$/i.test(safeFilename)) {
+        safeFilename = safeFilename.replace(/\.[a-z0-9]+$/i, '.jpg');
+        if (!safeFilename.endsWith('.jpg')) safeFilename += '.jpg';
+      }
+      const repoPath = `assets/images/${safeFilename}`;
+      const relativeSrc = `./${repoPath}`;
+      const previewUrl = URL.createObjectURL(file);
+
+      state.pendingInlineImages.push({
+        file,
+        previewUrl,
+        filename: safeFilename,
+        repoPath,
+        relativeSrc
+      });
+
+      const alt = isZh ? '旅途配图' : 'Travel photo';
+      snippets.push(`![${alt}](${relativeSrc})`);
+    });
+
+    const start = ta.selectionStart;
+    const beforeChar = start > 0 ? ta.value[start - 1] : '';
+    const lead = start === 0 ? '' : beforeChar === '\n' ? '\n' : '\n\n';
+    const insertBlock = `${lead}${snippets.join('\n\n')}\n\n`;
+    replaceTextareaSelection(ta, insertBlock, insertBlock.length, 0);
+
+    renderMdInlineBar();
+    if (state.mdViewMode !== 'write') {
+      renderLiveMarkdownPreviews();
+    }
+    scheduleComposerAutosave();
+  }
+
+  // ---------- v2.4 Module 2: Writing Auto-Save Draft Protection ----------
+  const COMPOSER_FIELD_IDS = [
+    'entry-date', 'entry-cover', 'entry-title-zh', 'entry-title-en',
+    'entry-excerpt-zh', 'entry-excerpt-en', 'entry-markdown-zh', 'entry-markdown-en',
+    'new-city-zh', 'new-city-en', 'new-country-zh', 'new-country-en',
+    'new-city-lat', 'new-city-lng', 'new-city-region', 'new-tagline-zh', 'new-tagline-en',
+    'photo-caption-zh', 'photo-caption-en', 'photo-date', 'photo-film',
+    'photo-camera', 'photo-focal', 'photo-aperture', 'photo-shutter', 'photo-iso'
+  ];
+
+  function hasActiveComposerText() {
+    return ['entry-title-zh', 'entry-title-en', 'entry-excerpt-zh', 'entry-excerpt-en', 'entry-markdown-zh', 'entry-markdown-en', 'photo-caption-zh', 'photo-caption-en'].some((id) => {
+      const el = document.getElementById(id);
+      return Boolean(el && el.value.trim());
+    });
+  }
+
+  function saveComposerAutosaveNow() {
+    const indicator = document.getElementById('md-autosave-indicator');
+    if (!hasActiveComposerText()) {
+      try { localStorage.removeItem(STORAGE_KEYS.composerAutosave); } catch (_) {}
+      if (indicator) indicator.textContent = '';
+      return;
+    }
+
+    const fields = {};
+    COMPOSER_FIELD_IDS.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) fields[id] = el.value;
+    });
+
+    const snapshot = {
+      savedAt: new Date().toISOString(),
+      studioTab: state.studioTab === 'photo' ? 'photo' : 'journal',
+      destTarget: state.destTarget,
+      editingEntry: state.editingEntry,
+      fields
+    };
+
+    try {
+      localStorage.setItem(STORAGE_KEYS.composerAutosave, JSON.stringify(snapshot));
+      if (indicator) {
+        const hhmm = new Date().toTimeString().slice(0, 5);
+        indicator.textContent = state.lang === 'zh' ? `💾 已暂存 ${hhmm}` : `💾 Saved ${hhmm}`;
+      }
+    } catch (_) {}
+  }
+
+  function scheduleComposerAutosave() {
+    if (state.autosaveTimer) clearTimeout(state.autosaveTimer);
+    state.autosaveTimer = setTimeout(saveComposerAutosaveNow, 600);
+  }
+
+  function clearComposerAutosave() {
+    if (state.autosaveTimer) clearTimeout(state.autosaveTimer);
+    try { localStorage.removeItem(STORAGE_KEYS.composerAutosave); } catch (_) {}
+    const bar = document.getElementById('autosave-restore-bar');
+    if (bar) bar.hidden = true;
+    const indicator = document.getElementById('md-autosave-indicator');
+    if (indicator) indicator.textContent = '';
+  }
+
+  function checkComposerAutosaveBanner() {
+    const bar = document.getElementById('autosave-restore-bar');
+    const textEl = document.getElementById('autosave-restore-text');
+    if (!bar || !textEl) return;
+
+    if (hasActiveComposerText() || state.studioTab === 'manage') {
+      bar.hidden = true;
+      return;
+    }
+
+    let parsed = null;
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.composerAutosave);
+      if (raw) parsed = JSON.parse(raw);
+    } catch (_) {}
+
+    if (!parsed || !parsed.fields) {
+      bar.hidden = true;
+      return;
+    }
+
+    const previewTitle =
+      parsed.fields['entry-title-zh'] ||
+      parsed.fields['entry-title-en'] ||
+      parsed.fields['photo-caption-zh'] ||
+      (parsed.fields['entry-markdown-zh'] || parsed.fields['entry-markdown-en'] || '').slice(0, 18);
+
+    if (!previewTitle) {
+      bar.hidden = true;
+      return;
+    }
+
+    const d = parsed.savedAt ? new Date(parsed.savedAt) : null;
+    const timeStr = d && !Number.isNaN(d.getTime()) ? d.toTimeString().slice(0, 5) : '';
+    textEl.textContent =
+      state.lang === 'zh'
+        ? `💾 检测到上次未发布的写作草稿${timeStr ? `（${timeStr}）` : ''}：「${previewTitle}」`
+        : `💾 Unsaved writing draft found${timeStr ? ` (${timeStr})` : ''}: "${previewTitle}"`;
+    bar.hidden = false;
+  }
+
+  function restoreComposerAutosave() {
+    let parsed = null;
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.composerAutosave);
+      if (raw) parsed = JSON.parse(raw);
+    } catch (_) {}
+    if (!parsed || !parsed.fields) return;
+
+    setStudioTab(parsed.studioTab === 'photo' ? 'photo' : 'journal');
+
+    COMPOSER_FIELD_IDS.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el && parsed.fields[id] !== undefined) {
+        el.value = parsed.fields[id];
+      }
+    });
+
+    if (parsed.destTarget && parsed.destTarget.type === 'existing' && parsed.destTarget.cityId) {
+      selectExistingDestination(parsed.destTarget.cityId);
+    } else if (parsed.destTarget && parsed.destTarget.type === 'new' && parsed.fields['new-city-zh']) {
+      state.destTarget = { type: 'new', cityId: null };
+      const pill = document.getElementById('smart-dest-pill');
+      const pillText = document.getElementById('smart-dest-pill-text');
+      const searchRow = document.getElementById('smart-dest-search-row');
+      if (searchRow) searchRow.hidden = true;
+      if (pill && pillText) {
+        pillText.textContent = `✨ ${parsed.fields['new-city-zh']} · ${parsed.fields['new-country-zh'] || ''}`;
+        pill.classList.remove('is-existing');
+        pill.hidden = false;
+      }
+      renderSmartQuickChips();
+      syncLegacyStudioMode();
+      updateNewCityTechVisibility();
+    }
+
+    if (parsed.editingEntry) {
+      state.editingEntry = parsed.editingEntry;
+      syncEditEntryBanner();
+    }
+
+    updateMdCounters();
+    const bar = document.getElementById('autosave-restore-bar');
+    if (bar) bar.hidden = true;
+    setStudioStatus(
+      state.lang === 'zh'
+        ? '✓ 已恢复上次暂存的文字草稿（注：如含本地图片请重新选择）。'
+        : '✓ Restored saved text draft (re-attach any local photos if needed).',
+      { isSuccess: true }
+    );
+  }
+
+  // ---------- v2.4 Module 3: Admin Full-Loop Content Manager ----------
+  function syncEditEntryBanner() {
+    const banner = document.getElementById('edit-entry-banner');
+    const textEl = document.getElementById('edit-entry-text');
+    if (banner && textEl) {
+      if (state.editingEntry) {
+        banner.hidden = false;
+        textEl.textContent =
+          state.lang === 'zh'
+            ? `✏️ 正在编辑已有游记：「${state.editingEntry.titleLabel}」 — 保存后将原地覆盖更新`
+            : `✏️ Editing existing chapter: "${state.editingEntry.titleLabel}" — saves in-place`;
+      } else {
+        banner.hidden = true;
+      }
+    }
+    syncRelayUI();
+  }
+
+  function exitEditEntryMode({ resetFields = true } = {}) {
+    state.editingEntry = null;
+    syncEditEntryBanner();
+    if (resetFields) {
+      resetStudioTextInputs('update');
+    }
+  }
+
+  function setManageStatus(msg, { isSuccess = false, isHtml = false } = {}) {
+    const el = document.getElementById('manage-status');
+    if (!el) return;
+    el.classList.toggle('is-success', isSuccess);
+    if (isHtml) el.innerHTML = msg;
+    else el.textContent = msg;
+  }
+
+  function renderManageCitySelector(preselectCityId = null) {
+    const sel = document.getElementById('manage-city-select');
+    if (!sel) return;
+    const prev = preselectCityId || sel.value || state.selectedCityId;
+    sel.innerHTML = state.cities
+      .map((c) => {
+        const eCount = Array.isArray(c.entries) ? c.entries.length : 0;
+        const pCount = Array.isArray(c.photos) ? c.photos.length : 0;
+        const label =
+          state.lang === 'zh'
+            ? `${localize(c.name)} · ${localize(c.country)}（${eCount} 篇游记 · ${pCount} 帧）`
+            : `${localize(c.name)} · ${localize(c.country)} (${eCount} stories · ${pCount} photos)`;
+        return `<option value="${escapeHtml(c.id)}">${escapeHtml(label)}</option>`;
+      })
+      .join('');
+
+    if (prev && state.cities.some((c) => c.id === prev)) {
+      sel.value = prev;
+    } else if (state.cities[0]) {
+      sel.value = state.cities[0].id;
+    }
+  }
+
+  function renderManageSelectedCity() {
+    const sel = document.getElementById('manage-city-select');
+    if (!sel) return;
+    const city = state.cities.find((c) => c.id === sel.value);
+    if (!city) return;
+
+    document.getElementById('manage-city-zh').value = (city.name && city.name.zh) || '';
+    document.getElementById('manage-city-en').value = (city.name && city.name.en) || '';
+    document.getElementById('manage-country-zh').value = (city.country && city.country.zh) || '';
+    document.getElementById('manage-country-en').value = (city.country && city.country.en) || '';
+    document.getElementById('manage-city-lat').value = Number(city.lat).toFixed(4);
+    document.getElementById('manage-city-lng').value = Number(city.lng).toFixed(4);
+    document.getElementById('manage-city-region').value = city.region || 'other';
+    document.getElementById('manage-city-cover').value = city.cover || '';
+    document.getElementById('manage-tagline-zh').value = (city.tagline && city.tagline.zh) || '';
+    document.getElementById('manage-tagline-en').value = (city.tagline && city.tagline.en) || '';
+
+    const entries = Array.isArray(city.entries) ? city.entries : [];
+    const eCountEl = document.getElementById('manage-entries-count');
+    const eListEl = document.getElementById('manage-entries-list');
+    if (eCountEl) eCountEl.textContent = String(entries.length);
+    if (eListEl) {
+      if (!entries.length) {
+        eListEl.innerHTML = `<p class="manage-empty-hint">${state.lang === 'zh' ? '该城市暂无游记记录。' : 'No travelogues yet for this city.'}</p>`;
+      } else {
+        eListEl.innerHTML = entries
+          .map((entry) => {
+            const titleStr = localize(entry.title) || entry.id;
+            const hasMd = Boolean(entry.markdown && (entry.markdown.zh || entry.markdown.en));
+            const subParts = [
+              entry.date || '',
+              entry.author ? `by ${entry.author}` : '',
+              hasMd ? (state.lang === 'zh' ? '含长文 .md' : 'Markdown') : (state.lang === 'zh' ? '仅简讯/足迹' : 'Note only')
+            ].filter(Boolean);
+            return `
+              <div class="manage-entry-row">
+                <div class="manage-entry-meta">
+                  <div class="manage-entry-title">${escapeHtml(titleStr)}</div>
+                  <div class="manage-entry-sub">${escapeHtml(subParts.join(' · '))}</div>
+                </div>
+                <div class="manage-entry-actions">
+                  <button type="button" class="chip-btn" data-manage-edit-entry="${escapeHtml(entry.id)}">${state.lang === 'zh' ? '✏️ 载入编辑' : '✏️ Edit'}</button>
+                  <button type="button" class="text-btn danger-text" data-manage-del-entry="${escapeHtml(entry.id)}">${state.lang === 'zh' ? '🗑 删除' : '🗑 Delete'}</button>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+
+        eListEl.querySelectorAll('[data-manage-edit-entry]').forEach((btn) => {
+          btn.addEventListener('click', () => loadEntryIntoStudioForEdit(city.id, btn.dataset.manageEditEntry));
+        });
+        eListEl.querySelectorAll('[data-manage-del-entry]').forEach((btn) => {
+          btn.addEventListener('click', () => handleManageDeleteEntry(city.id, btn.dataset.manageDelEntry));
+        });
+      }
+    }
+
+    const photos = Array.isArray(city.photos) ? city.photos : [];
+    const pCountEl = document.getElementById('manage-photos-count');
+    const pGridEl = document.getElementById('manage-photos-grid');
+    if (pCountEl) pCountEl.textContent = String(photos.length);
+    if (pGridEl) {
+      if (!photos.length) {
+        pGridEl.innerHTML = `<p class="manage-empty-hint">${state.lang === 'zh' ? '该城市照片墙暂无实拍帧。' : 'No gallery photos yet.'}</p>`;
+      } else {
+        pGridEl.innerHTML = photos
+          .map((p, idx) => {
+            const cap = localize(p.caption) || `#${idx + 1}`;
+            const thumb = p.previewDataUrl || p.src || '';
+            const isCurrentCover = city.cover && p.src && city.cover === p.src;
+            return `
+              <div class="manage-photo-item">
+                <img class="manage-photo-thumb" src="${escapeHtml(thumb)}" alt="${escapeHtml(cap)}" loading="lazy" />
+                <div class="manage-photo-foot">
+                  <div class="manage-photo-cap" title="${escapeHtml(cap)}">${escapeHtml(cap)}</div>
+                  <div class="manage-photo-btns">
+                    <button type="button" class="chip-btn" data-manage-set-cover="${escapeHtml(p.src || '')}" ${isCurrentCover ? 'disabled' : ''}>${isCurrentCover ? (state.lang === 'zh' ? '✓ 当前封面' : '✓ Cover') : (state.lang === 'zh' ? '★ 设封面' : '★ Cover')}</button>
+                    <button type="button" class="text-btn danger-text" data-manage-del-photo-id="${escapeHtml(p.id || '')}" data-manage-del-photo-src="${escapeHtml(p.src || '')}">${state.lang === 'zh' ? '删除' : 'Del'}</button>
+                  </div>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+
+        pGridEl.querySelectorAll('[data-manage-set-cover]').forEach((btn) => {
+          btn.addEventListener('click', () => handleManageSetCityCover(city.id, btn.dataset.manageSetCover));
+        });
+        pGridEl.querySelectorAll('[data-manage-del-photo-id]').forEach((btn) => {
+          btn.addEventListener('click', () =>
+            handleManageDeletePhoto(city.id, btn.dataset.manageDelPhotoId, btn.dataset.manageDelPhotoSrc)
+          );
+        });
+      }
+    }
+  }
+
+  async function executeAdminManageAction(action, data, localMutatorFn, commitMsg) {
+    const lang = state.lang;
+
+    if (ghSync && ghSync.isRelayActive()) {
+      readRelayFormIntoConfig();
+      if (!ghSync.hasRelayPasscode()) {
+        throw new Error(lang === 'zh' ? '请先在上方输入站长口令。' : 'Please enter Admin Passcode above first.');
+      }
+      if (!ghSync.getRelayRole()) {
+        const v = await ghSync.verifyRelayPasscode(ghSync.relayAuth.passcode);
+        ghSync.saveRelayState({ role: v.role, author: ghSync.relayAuth.author || v.label || '' });
+        syncRelayUI();
+      }
+      if (ghSync.getRelayRole() !== 'admin') {
+        throw new Error(lang === 'zh' ? '仅限站长口令执行在线管理与删除操作。' : 'Admin passcode required for content management.');
+      }
+      const res = await ghSync.manageViaRelay({ action, data });
+      if (Array.isArray(res.cities)) {
+        state.cities = res.cities;
+        state.remoteFingerprint = computeCitiesFingerprint(state.cities);
+      }
+      return res;
+    }
+
+    readGitHubFormIntoConfig();
+    if (!ghSync || !ghSync.isConfigured()) {
+      throw new Error(
+        lang === 'zh'
+          ? '请先配置站长口令或 GitHub 访问令牌后再执行在线修改。'
+          : 'Please configure Admin Passcode or GitHub Token first.'
+      );
+    }
+
+    const remoteCities = await ghSync.fetchLatestTravels(lang);
+    let working = Array.isArray(remoteCities) && remoteCities.length ? remoteCities : JSON.parse(JSON.stringify(state.cities));
+    working = localMutatorFn(working) || working;
+    const commitRes = await ghSync.publishTravelsJson(working, commitMsg, lang);
+    state.cities = working;
+    state.remoteFingerprint = computeCitiesFingerprint(state.cities);
+    return { ok: true, commitUrl: commitRes.commitUrl, cities: working };
+  }
+
+  async function handleManageSaveCity() {
+    const sel = document.getElementById('manage-city-select');
+    const cityId = sel ? sel.value : '';
+    if (!cityId) return;
+
+    const data = {
+      cityId,
+      nameZh: document.getElementById('manage-city-zh').value.trim(),
+      nameEn: document.getElementById('manage-city-en').value.trim(),
+      countryZh: document.getElementById('manage-country-zh').value.trim(),
+      countryEn: document.getElementById('manage-country-en').value.trim(),
+      lat: parseFloat(document.getElementById('manage-city-lat').value),
+      lng: parseFloat(document.getElementById('manage-city-lng').value),
+      region: document.getElementById('manage-city-region').value,
+      cover: document.getElementById('manage-city-cover').value.trim(),
+      taglineZh: document.getElementById('manage-tagline-zh').value.trim(),
+      taglineEn: document.getElementById('manage-tagline-en').value.trim()
+    };
+
+    if (!data.nameZh || !data.nameEn || Number.isNaN(data.lat) || Number.isNaN(data.lng)) {
+      setManageStatus(state.lang === 'zh' ? '请确保城市中英文名与经纬度有效。' : 'Please provide valid names and coordinates.');
+      return;
+    }
+
+    const btn = document.getElementById('btn-manage-save-city');
+    if (btn) btn.disabled = true;
+    setManageStatus(state.lang === 'zh' ? '⏳ 正在保存城市信息并同步云端...' : '⏳ Saving city changes...');
+
+    try {
+      const res = await executeAdminManageAction(
+        'update-city',
+        data,
+        (cities) => {
+          const c = cities.find((x) => x.id === cityId);
+          if (c) {
+            c.name = { zh: data.nameZh, en: data.nameEn };
+            c.country = { zh: data.countryZh, en: data.countryEn };
+            c.lat = Number(data.lat.toFixed(4));
+            c.lng = Number(data.lng.toFixed(4));
+            c.region = data.region;
+            c.cover = data.cover;
+            c.tagline = { zh: data.taglineZh, en: data.taglineEn };
+          }
+          return cities;
+        },
+        `fix(atlas): update ${data.nameEn || cityId} metadata`
+      );
+
+      localStorage.removeItem(STORAGE_KEYS.drafts);
+      const updated = state.cities.find((c) => c.id === cityId);
+      renderAllViews(updated || null);
+      renderManageCitySelector(cityId);
+      renderManageSelectedCity();
+      if (updated && state.selectedCityId === cityId) renderCityDrawer(updated);
+
+      const link = res.commitUrl ? ` <a href="${escapeHtml(res.commitUrl)}" target="_blank" rel="noopener">${state.lang === 'zh' ? '查看提交 ↗' : 'View Commit ↗'}</a>` : '';
+      setManageStatus(
+        state.lang === 'zh'
+          ? `✅ 已更新「${escapeHtml(data.nameZh)}」信息与坐标，约 30 秒全网同步！${link}`
+          : `✅ Updated "${escapeHtml(data.nameEn)}"! Live in ~30s.${link}`,
+        { isSuccess: true, isHtml: true }
+      );
+    } catch (err) {
+      setManageStatus(`❌ ${err.message || String(err)}`);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  async function handleManageRegeocodeCity() {
+    const nameZh = (document.getElementById('manage-city-zh') && document.getElementById('manage-city-zh').value.trim()) || '';
+    const nameEn = (document.getElementById('manage-city-en') && document.getElementById('manage-city-en').value.trim()) || '';
+    const query = nameZh || nameEn;
+    if (!query) return;
+
+    setManageStatus(state.lang === 'zh' ? `⌖ 正在重查「${query}」的精准坐标...` : `⌖ Looking up "${query}"...`);
+    try {
+      let candidates = await queryCloudflareGeocode(query);
+      if (candidates === null) {
+        candidates = await queryOpenMeteoBilingual(query);
+        if (!candidates.length) candidates = await queryNominatimFallback(query);
+      }
+      if (!candidates || !candidates.length) {
+        setManageStatus(state.lang === 'zh' ? `未查到「${query}」的匹配坐标。` : `No coordinates found for "${query}".`);
+        return;
+      }
+      const top = candidates[0];
+      if (top.nameEn) document.getElementById('manage-city-en').value = top.nameEn;
+      if (top.countryZh) document.getElementById('manage-country-zh').value = top.countryZh;
+      if (top.countryEn) document.getElementById('manage-country-en').value = top.countryEn;
+      document.getElementById('manage-city-lat').value = Number(top.lat).toFixed(4);
+      document.getElementById('manage-city-lng').value = Number(top.lng).toFixed(4);
+      if (top.region) document.getElementById('manage-city-region').value = top.region;
+      setManageStatus(
+        state.lang === 'zh'
+          ? `✓ 已重查并填入新坐标：${formatCoords(top.lat, top.lng)}（请点击下方「💾 保存城市修改」生效）`
+          : `✓ Updated coords to ${formatCoords(top.lat, top.lng)} — click Save to apply.`,
+        { isSuccess: true }
+      );
+    } catch (err) {
+      setManageStatus(`❌ ${err.message || String(err)}`);
+    }
+  }
+
+  async function handleManageDeleteCity() {
+    const sel = document.getElementById('manage-city-select');
+    const cityId = sel ? sel.value : '';
+    const city = state.cities.find((c) => c.id === cityId);
+    if (!city) return;
+
+    const nameLabel = localize(city.name);
+    const ok = window.confirm(
+      state.lang === 'zh'
+        ? `确定要从星图永久删除「${nameLabel}」及其下全部游记/照片索引吗？`
+        : `Permanently delete "${nameLabel}" and its entries/photos from the atlas?`
+    );
+    if (!ok) return;
+
+    setManageStatus(state.lang === 'zh' ? `⏳ 正在删除「${nameLabel}」...` : `⏳ Deleting "${nameLabel}"...`);
+    try {
+      await executeAdminManageAction(
+        'delete-city',
+        { cityId },
+        (cities) => cities.filter((c) => c.id !== cityId),
+        `chore(atlas): delete city ${(city.name && city.name.en) || cityId}`
+      );
+      localStorage.removeItem(STORAGE_KEYS.drafts);
+      if (state.selectedCityId === cityId) closeCityDrawer();
+      renderAllViews(null);
+      renderManageCitySelector();
+      renderManageSelectedCity();
+      setManageStatus(
+        state.lang === 'zh' ? `✅ 已删除城市「${nameLabel}」。` : `✅ Deleted "${nameLabel}".`,
+        { isSuccess: true }
+      );
+    } catch (err) {
+      setManageStatus(`❌ ${err.message || String(err)}`);
+    }
+  }
+
+  async function handleManageDeleteEntry(cityId, entryId) {
+    const city = state.cities.find((c) => c.id === cityId);
+    const entry = city && (city.entries || []).find((e) => e.id === entryId);
+    if (!city || !entry) return;
+
+    const titleStr = localize(entry.title) || entryId;
+    const ok = window.confirm(
+      state.lang === 'zh' ? `确定要删除游记「${titleStr}」吗？` : `Delete travelogue "${titleStr}"?`
+    );
+    if (!ok) return;
+
+    setManageStatus(state.lang === 'zh' ? '⏳ 正在删除游记...' : '⏳ Deleting travelogue...');
+    try {
+      await executeAdminManageAction(
+        'delete-entry',
+        { cityId, entryId },
+        (cities) => {
+          const c = cities.find((x) => x.id === cityId);
+          if (c) c.entries = (c.entries || []).filter((e) => e.id !== entryId);
+          return cities;
+        },
+        `chore(journal): delete entry ${entryId}`
+      );
+      localStorage.removeItem(STORAGE_KEYS.drafts);
+      renderAllViews(null);
+      renderManageCitySelector(cityId);
+      renderManageSelectedCity();
+      if (state.selectedCityId === cityId) {
+        const updated = state.cities.find((c) => c.id === cityId);
+        if (updated) renderCityDrawer(updated);
+      }
+      setManageStatus(
+        state.lang === 'zh' ? `✅ 已删除游记「${titleStr}」。` : `✅ Deleted "${titleStr}".`,
+        { isSuccess: true }
+      );
+    } catch (err) {
+      setManageStatus(`❌ ${err.message || String(err)}`);
+    }
+  }
+
+  async function handleManageDeletePhoto(cityId, photoId, src) {
+    const ok = window.confirm(
+      state.lang === 'zh' ? '确定要从城市胶片墙移除这张照片吗？' : 'Remove this photo from the city gallery?'
+    );
+    if (!ok) return;
+
+    setManageStatus(state.lang === 'zh' ? '⏳ 正在移除照片...' : '⏳ Removing photo...');
+    try {
+      await executeAdminManageAction(
+        'delete-photo',
+        { cityId, photoId, src },
+        (cities) => {
+          const c = cities.find((x) => x.id === cityId);
+          if (c) {
+            c.photos = (c.photos || []).filter((p) => {
+              if (photoId && p.id === photoId) return false;
+              if (!photoId && src && p.src === src) return false;
+              return true;
+            });
+          }
+          return cities;
+        },
+        `chore(gallery): remove photo from ${cityId}`
+      );
+      localStorage.removeItem(STORAGE_KEYS.drafts);
+      renderAllViews(null);
+      renderManageCitySelector(cityId);
+      renderManageSelectedCity();
+      setManageStatus(state.lang === 'zh' ? '✅ 已移除该照片。' : '✅ Photo removed.', { isSuccess: true });
+    } catch (err) {
+      setManageStatus(`❌ ${err.message || String(err)}`);
+    }
+  }
+
+  async function handleManageSetCityCover(cityId, coverSrc) {
+    if (!coverSrc) return;
+    setManageStatus(state.lang === 'zh' ? '⏳ 正在更新城市封面...' : '⏳ Updating city cover...');
+    try {
+      await executeAdminManageAction(
+        'set-city-cover',
+        { cityId, cover: coverSrc },
+        (cities) => {
+          const c = cities.find((x) => x.id === cityId);
+          if (c) c.cover = coverSrc;
+          return cities;
+        },
+        `chore(atlas): set cover for ${cityId}`
+      );
+      localStorage.removeItem(STORAGE_KEYS.drafts);
+      renderAllViews(null);
+      renderManageSelectedCity();
+      setManageStatus(state.lang === 'zh' ? '✅ 已更新城市封面！' : '✅ City cover updated!', { isSuccess: true });
+    } catch (err) {
+      setManageStatus(`❌ ${err.message || String(err)}`);
+    }
+  }
+
+  async function loadEntryIntoStudioForEdit(cityId, entryId) {
+    const city = state.cities.find((c) => c.id === cityId);
+    const entry = city && (city.entries || []).find((e) => e.id === entryId);
+    if (!city || !entry) return;
+
+    setManageStatus(state.lang === 'zh' ? '⏳ 正在拉取游记双语正文载入工坊...' : '⏳ Loading travelogue into studio...');
+
+    const fetchMdSafe = async (relPath, inlineFallback) => {
+      if (inlineFallback) return inlineFallback;
+      if (!relPath) return '';
+      try {
+        const res = await fetch(`${relPath}?v=${Date.now()}`, { cache: 'no-store' });
+        if (res.ok) return await res.text();
+      } catch (_) {}
+      return '';
+    };
+
+    const zhPath = entry.markdown && entry.markdown.zh ? entry.markdown.zh : '';
+    const enPath = entry.markdown && entry.markdown.en ? entry.markdown.en : '';
+    const [zhBody, enBody] = await Promise.all([
+      fetchMdSafe(zhPath, entry.inlineMarkdown && entry.inlineMarkdown.zh),
+      fetchMdSafe(enPath, entry.inlineMarkdown && entry.inlineMarkdown.en)
+    ]);
+
+    state.editingEntry = {
+      cityId: city.id,
+      entryId: entry.id,
+      titleLabel: localize(entry.title) || entry.id,
+      markdownPaths: { zh: zhPath, en: enPath }
+    };
+
+    setStudioTab('journal');
+    selectExistingDestination(city.id);
+
+    document.getElementById('entry-date').value = entry.date || '';
+    document.getElementById('entry-cover').value = entry.cover || '';
+    document.getElementById('entry-title-zh').value = (entry.title && entry.title.zh) || '';
+    document.getElementById('entry-title-en').value = (entry.title && entry.title.en) || '';
+    document.getElementById('entry-excerpt-zh').value = (entry.excerpt && entry.excerpt.zh) || '';
+    document.getElementById('entry-excerpt-en').value = (entry.excerpt && entry.excerpt.en) || '';
+    document.getElementById('entry-markdown-zh').value = zhBody;
+    document.getElementById('entry-markdown-en').value = enBody;
+
+    updateMdCounters();
+    syncEditEntryBanner();
+    setManageStatus('');
+    setStudioStatus(
+      state.lang === 'zh'
+        ? `✏️ 已载入「${state.editingEntry.titleLabel}」，修改完成后点击下方「💾 保存游记修改并更新上线」即可原地覆盖。`
+        : `✏️ Loaded "${state.editingEntry.titleLabel}". Edit and click Save to update in-place.`,
+      { isSuccess: true }
+    );
+  }
+
   function resetStudioTextInputs(mode) {
     if (mode === 'photo') {
       ['photo-caption-zh', 'photo-caption-en', 'photo-src'].forEach((id) => {
@@ -4098,6 +4966,7 @@
       renderMultiPhotoStrip('film');
       const input = document.getElementById('photo-file-input');
       if (input) input.value = '';
+      clearComposerAutosave();
     } else {
       [
         'entry-title-zh', 'entry-title-en', 'entry-excerpt-zh', 'entry-excerpt-en', 'entry-markdown-zh', 'entry-markdown-en', 'entry-cover',
@@ -4114,6 +4983,14 @@
       if (coverInput) coverInput.value = '';
       const hint = document.getElementById('entry-cover-hint');
       if (hint) hint.hidden = true;
+      state.pendingInlineImages.forEach((img) => {
+        if (img && img.previewUrl && img.previewUrl.startsWith('blob:')) URL.revokeObjectURL(img.previewUrl);
+      });
+      state.pendingInlineImages = [];
+      renderMdInlineBar();
+      state.editingEntry = null;
+      syncEditEntryBanner();
+      clearComposerAutosave();
       updateMdCounters();
       clearSmartDestination({ focusInput: false });
     }
@@ -4637,10 +5514,98 @@
     ['entry-markdown-zh', 'entry-markdown-en'].forEach((id) => {
       const ta = document.getElementById(id);
       if (!ta) return;
+      const pane = ta.closest('.md-pane');
       ta.addEventListener('input', updateMdCounters);
       ta.addEventListener('focus', () => setActiveMdTextarea(id));
       ta.addEventListener('keydown', handleMarkdownTextareaKeydown);
+
+      ta.addEventListener('paste', (e) => {
+        const items = e.clipboardData && e.clipboardData.items;
+        if (!items) return;
+        const pastedImages = [];
+        for (let i = 0; i < items.length; i += 1) {
+          if (items[i].type && items[i].type.startsWith('image/')) {
+            const f = items[i].getAsFile();
+            if (f) pastedImages.push(f);
+          }
+        }
+        if (pastedImages.length) {
+          e.preventDefault();
+          setActiveMdTextarea(id);
+          insertInlineImagesIntoMarkdown(pastedImages, ta);
+        }
+      });
+
+      ['dragenter', 'dragover'].forEach((evt) => {
+        ta.addEventListener(evt, (e) => {
+          if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) {
+            e.preventDefault();
+            if (pane) pane.classList.add('is-img-dragover');
+          }
+        });
+      });
+      ['dragleave', 'drop'].forEach((evt) => {
+        ta.addEventListener(evt, () => {
+          if (pane) pane.classList.remove('is-img-dragover');
+        });
+      });
+      ta.addEventListener('drop', (e) => {
+        const files = e.dataTransfer && e.dataTransfer.files;
+        if (!files || !files.length) return;
+        const imgs = Array.from(files).filter((f) => f.type && f.type.startsWith('image/'));
+        if (imgs.length) {
+          e.preventDefault();
+          setActiveMdTextarea(id);
+          insertInlineImagesIntoMarkdown(imgs, ta);
+        }
+      });
     });
+
+    const mdInlineInput = document.getElementById('md-inline-img-input');
+    if (mdInlineInput) {
+      mdInlineInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files.length) {
+          insertInlineImagesIntoMarkdown(e.target.files);
+          e.target.value = '';
+        }
+      });
+    }
+
+    const studioFormEl = document.getElementById('studio-form');
+    if (studioFormEl) {
+      studioFormEl.addEventListener('input', scheduleComposerAutosave);
+      studioFormEl.addEventListener('change', scheduleComposerAutosave);
+    }
+
+    const restoreAutoBtn = document.getElementById('btn-restore-autosave');
+    if (restoreAutoBtn) restoreAutoBtn.addEventListener('click', restoreComposerAutosave);
+    const discardAutoBtn = document.getElementById('btn-discard-autosave');
+    if (discardAutoBtn) discardAutoBtn.addEventListener('click', clearComposerAutosave);
+
+    const cancelEditBtn = document.getElementById('btn-cancel-edit-entry');
+    if (cancelEditBtn) {
+      cancelEditBtn.addEventListener('click', () => exitEditEntryMode({ resetFields: true }));
+    }
+
+    const manageCitySel = document.getElementById('manage-city-select');
+    if (manageCitySel) manageCitySel.addEventListener('change', renderManageSelectedCity);
+    const manageRefreshBtn = document.getElementById('btn-manage-refresh');
+    if (manageRefreshBtn) {
+      manageRefreshBtn.addEventListener('click', async () => {
+        setManageStatus(state.lang === 'zh' ? '⏳ 正在拉取云端最新列表...' : '⏳ Refreshing live data...');
+        await loadTravelsData();
+        renderAllViews(null);
+        renderManageCitySelector();
+        renderManageSelectedCity();
+        setManageStatus(state.lang === 'zh' ? '✓ 已同步最新云端内容。' : '✓ Synced with latest live data.', { isSuccess: true });
+      });
+    }
+    const manageRegeoBtn = document.getElementById('btn-manage-regeocode');
+    if (manageRegeoBtn) manageRegeoBtn.addEventListener('click', handleManageRegeocodeCity);
+    const manageSaveCityBtn = document.getElementById('btn-manage-save-city');
+    if (manageSaveCityBtn) manageSaveCityBtn.addEventListener('click', handleManageSaveCity);
+    const manageDelCityBtn = document.getElementById('btn-manage-delete-city');
+    if (manageDelCityBtn) manageDelCityBtn.addEventListener('click', handleManageDeleteCity);
 
     ['entry-title-zh', 'entry-title-en', 'entry-excerpt-zh', 'entry-excerpt-en'].forEach((id) => {
       const el = document.getElementById(id);

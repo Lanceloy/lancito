@@ -244,8 +244,12 @@ export async function onRequestPost({ request, env }) {
         ? [reqBody.imageUpload]
         : [];
 
-    if (rawUploads.length > 5) {
-      return jsonResp({ error: '单次最多支持上传 5 张照片，请精简后重试。' }, 400);
+    if (payload.editEntryId && auth.role !== 'admin') {
+      return jsonResp({ error: '仅限站长口令在线编辑已有游记 / Admin passcode required to edit existing entries.' }, 403);
+    }
+
+    if (rawUploads.length > 12) {
+      return jsonResp({ error: '单次最多支持上传 12 张图片（含正文插图），请精简后重试。' }, 400);
     }
 
     let totalBase64Len = 0;
@@ -256,7 +260,7 @@ export async function onRequestPost({ request, env }) {
       }
       totalBase64Len += item.base64.length;
     }
-    if (totalBase64Len > 24 * 1024 * 1024) {
+    if (totalBase64Len > 32 * 1024 * 1024) {
       return jsonResp({ error: '本次多图总体积过大，请减少图片数量后重试。' }, 413);
     }
 
@@ -293,14 +297,16 @@ export async function onRequestPost({ request, env }) {
       uploadedPhotoCount += 1;
 
       const relSrc = img.relativeSrc || `./${img.repoPath}`;
-      if (img.role === 'cover' || (idx === 0 && payload.mode !== 'photo')) {
-        if (payload.entryRecord) payload.entryRecord.cover = relSrc;
-        if (payload.newCityObj) payload.newCityObj.cover = relSrc;
-      }
-      if (typeof img.photoIndex === 'number' && Array.isArray(payload.photoRecords) && payload.photoRecords[img.photoIndex]) {
-        payload.photoRecords[img.photoIndex].src = relSrc;
-      } else if (idx === 0 && payload.mode === 'photo' && payload.photoRecord) {
-        payload.photoRecord.src = relSrc;
+      if (img.role !== 'inline') {
+        if (img.role === 'cover' || (idx === 0 && payload.mode !== 'photo' && !payload.editEntryId)) {
+          if (payload.entryRecord) payload.entryRecord.cover = relSrc;
+          if (payload.newCityObj) payload.newCityObj.cover = relSrc;
+        }
+        if (typeof img.photoIndex === 'number' && Array.isArray(payload.photoRecords) && payload.photoRecords[img.photoIndex]) {
+          payload.photoRecords[img.photoIndex].src = relSrc;
+        } else if (idx === 0 && payload.mode === 'photo' && payload.photoRecord) {
+          payload.photoRecord.src = relSrc;
+        }
       }
     }
 
@@ -367,14 +373,29 @@ export async function onRequestPost({ request, env }) {
       }
     }
 
-    // Merge entryRecord if present
+    // Merge entryRecord (in-place update if admin passed editEntryId, else unshift new chapter)
     if (payload.entryRecord) {
       if (!Array.isArray(targetCity.entries)) targetCity.entries = [];
       const entryCopy = JSON.parse(JSON.stringify(payload.entryRecord));
       delete entryCopy.inlineMarkdown;
       delete entryCopy.coverPreviewUrl;
-      if (contributorName) entryCopy.author = contributorName;
-      targetCity.entries.unshift(entryCopy);
+      if (payload.editEntryId && auth.role === 'admin') {
+        const idx = targetCity.entries.findIndex((e) => e.id === payload.editEntryId);
+        if (idx >= 0) {
+          const prev = targetCity.entries[idx];
+          targetCity.entries[idx] = {
+            ...prev,
+            ...entryCopy,
+            id: prev.id,
+            author: entryCopy.author || prev.author
+          };
+        } else {
+          targetCity.entries.unshift(entryCopy);
+        }
+      } else {
+        if (contributorName) entryCopy.author = contributorName;
+        targetCity.entries.unshift(entryCopy);
+      }
     }
 
     const cleanCities = mergedCities.map((c) => ({
@@ -391,7 +412,9 @@ export async function onRequestPost({ request, env }) {
           ? `feat(gallery): add ${incomingPhotos.length || 1} film frame(s) to ${cityEn}`
           : payload.newCityObj
             ? `feat(atlas): pin new city ${cityEn}`
-            : `feat(journal): update ${cityEn} travelogue`;
+            : payload.editEntryId
+              ? `fix(journal): edit ${cityEn} travelogue (${payload.editEntryId})`
+              : `feat(journal): update ${cityEn} travelogue`;
 
     const commitRes = await ghUpsertFile(
       owner,

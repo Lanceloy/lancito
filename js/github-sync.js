@@ -428,6 +428,20 @@ class LancitoGitHubSync {
     }
     return data;
   }
+
+  async manageViaRelay({ action, data }) {
+    const passcode = (this.relayAuth && this.relayAuth.passcode) || '';
+    const res = await fetch('./api/manage', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ passcode, action, data })
+    });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok || !out.ok) {
+      throw new Error(out.error || `管理操作失败 (${res.status})`);
+    }
+    return out;
+  }
 }
 
 window.LancitoGitHubSync = LancitoGitHubSync;

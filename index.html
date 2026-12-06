@@ -481,6 +481,22 @@
         <div class="studio-mode-switch">
           <button type="button" class="filter-tab is-active" data-studio-tab="journal" data-i18n="studioTabJournal">写游记 / 点亮城市</button>
           <button type="button" class="filter-tab" data-studio-tab="photo" data-i18n="studioTabPhoto">冲印胶片照片</button>
+          <button type="button" class="filter-tab admin-only-control" id="tab-studio-manage" data-studio-tab="manage" data-i18n="studioTabManage">🗂 管理已有内容</button>
+        </div>
+
+        <!-- Auto-Save Draft Recovery Banner (Protects against accidental refresh/close) -->
+        <div class="autosave-restore-bar" id="autosave-restore-bar" hidden role="status" aria-live="polite">
+          <span class="autosave-restore-text" id="autosave-restore-text"></span>
+          <div class="autosave-restore-actions">
+            <button type="button" class="chip-btn" id="btn-restore-autosave" data-i18n="btnRestoreDraft">一键恢复草稿</button>
+            <button type="button" class="text-btn danger-text" id="btn-discard-autosave" data-i18n="btnDiscardDraft">丢弃</button>
+          </div>
+        </div>
+
+        <!-- Active Edit-Mode Banner (When editing an existing published travelogue in-place) -->
+        <div class="edit-entry-banner" id="edit-entry-banner" hidden role="status" aria-live="polite">
+          <span class="edit-entry-text" id="edit-entry-text"></span>
+          <button type="button" class="text-btn" id="btn-cancel-edit-entry" data-i18n="btnCancelEditEntry">退出编辑</button>
         </div>
 
         <form id="studio-form" class="studio-form">
@@ -751,9 +767,11 @@
                     <button type="button" class="md-tool-btn" data-md-cmd="ul" title="列表 (-)">•</button>
                     <button type="button" class="md-tool-btn" data-md-cmd="hr" title="分割线 (---)">—</button>
                     <button type="button" class="md-tool-btn admin-only-control" data-md-cmd="link" title="插入链接 (Ctrl/Cmd + K)">🔗</button>
-                    <button type="button" class="md-tool-btn admin-only-control" data-md-cmd="image" title="插入正文配图 (![])">🖼</button>
+                    <button type="button" class="md-tool-btn" data-md-cmd="image" title="插入本地正文配图（也支持直接粘贴 Ctrl+V 或拖拽进正文框）">🖼</button>
+                    <input type="file" id="md-inline-img-input" accept="image/jpeg,image/png,image/webp,image/heic,image/*" multiple hidden />
                   </div>
                   <div class="md-view-controls">
+                    <span class="md-autosave-indicator" id="md-autosave-indicator" aria-live="polite"></span>
                     <div class="md-view-tabs" role="tablist" aria-label="Editor View Mode">
                       <button type="button" class="md-view-tab is-active" data-md-view-btn="write" data-i18n="mdViewWrite">✎ 写作</button>
                       <button type="button" class="md-view-tab md-split-btn" data-md-view-btn="split" data-i18n="mdViewSplit">◫ 分屏</button>
@@ -788,6 +806,10 @@
                     </div>
                   </div>
                 </div>
+                <div class="md-inline-bar" id="md-inline-bar" hidden>
+                  <span class="md-inline-label" id="md-inline-label"></span>
+                  <div class="md-inline-chips" id="md-inline-chips"></div>
+                </div>
               </div>
             </div>
           </div>
@@ -820,6 +842,96 @@
 
           <p class="studio-status" id="studio-status" aria-live="polite"></p>
         </form>
+
+        <!-- Admin Full-Loop Content Manager (Edit/Delete Cities, Entries, and Photos Online) -->
+        <section class="studio-manage-panel" id="studio-manage-panel" hidden aria-label="Manage Published Content">
+          <div class="manage-toolbar">
+            <label class="form-field manage-city-picker">
+              <span data-i18n="manageSelectCity">选择要管理的城市</span>
+              <select id="manage-city-select" class="editorial-input"></select>
+            </label>
+            <button type="button" class="secondary-btn" id="btn-manage-refresh" data-i18n="manageRefreshBtn">↻ 刷新云端列表</button>
+          </div>
+
+          <p class="studio-status" id="manage-status" aria-live="polite"></p>
+
+          <!-- Sub-card 1: City Metadata & Coordinates Calibration -->
+          <div class="manage-card" id="manage-city-card">
+            <div class="manage-card-head">
+              <h3 data-i18n="manageCityInfoTitle">📍 城市信息与坐标校准</h3>
+              <button type="button" class="chip-btn" id="btn-manage-regeocode" data-i18n="manageRegeocodeBtn">⌖ 按当前中文名重查坐标</button>
+            </div>
+            <div class="form-grid">
+              <label class="form-field">
+                <span data-i18n="fieldCityZh">城市中文名 *</span>
+                <input type="text" id="manage-city-zh" class="editorial-input" />
+              </label>
+              <label class="form-field">
+                <span data-i18n="fieldCityEn">城市英文名 *</span>
+                <input type="text" id="manage-city-en" class="editorial-input" />
+              </label>
+              <label class="form-field">
+                <span data-i18n="fieldCountryZh">国家中文 *</span>
+                <input type="text" id="manage-country-zh" class="editorial-input" />
+              </label>
+              <label class="form-field">
+                <span data-i18n="fieldCountryEn">国家英文 *</span>
+                <input type="text" id="manage-country-en" class="editorial-input" />
+              </label>
+              <label class="form-field">
+                <span data-i18n="fieldLat">纬度 Latitude *</span>
+                <input type="number" step="0.0001" id="manage-city-lat" class="editorial-input" />
+              </label>
+              <label class="form-field">
+                <span data-i18n="fieldLng">经度 Longitude *</span>
+                <input type="number" step="0.0001" id="manage-city-lng" class="editorial-input" />
+              </label>
+              <label class="form-field">
+                <span data-i18n="fieldRegion">所属大洲</span>
+                <select id="manage-city-region" class="editorial-input">
+                  <option value="europe">Europe / 欧洲</option>
+                  <option value="asia">Asia / 亚洲</option>
+                  <option value="americas">Americas / 美洲</option>
+                  <option value="other">Other / 其他</option>
+                </select>
+              </label>
+              <label class="form-field">
+                <span data-i18n="manageCityCoverLabel">城市封面路径 / URL</span>
+                <input type="text" id="manage-city-cover" class="editorial-input" placeholder="./assets/images/..." />
+              </label>
+              <label class="form-field full">
+                <span data-i18n="fieldTaglineZh">城市一句话印象（中）</span>
+                <input type="text" id="manage-tagline-zh" class="editorial-input" />
+              </label>
+              <label class="form-field full">
+                <span data-i18n="fieldTaglineEn">城市一句话印象（英）</span>
+                <input type="text" id="manage-tagline-en" class="editorial-input" />
+              </label>
+            </div>
+            <div class="manage-card-actions">
+              <button type="button" class="primary-btn" id="btn-manage-save-city" data-i18n="manageSaveCityBtn">💾 保存城市修改并同步上线</button>
+              <button type="button" class="text-btn danger-text" id="btn-manage-delete-city" data-i18n="manageDeleteCityBtn">🗑 删除整座城市</button>
+            </div>
+          </div>
+
+          <!-- Sub-card 2: Published Travelogues List (Load into Studio to Edit / Delete) -->
+          <div class="manage-card">
+            <div class="manage-card-head">
+              <h3 data-i18n="manageEntriesTitle">📖 已发布游记与记录</h3>
+              <span class="photo-count-pill" id="manage-entries-count">0</span>
+            </div>
+            <div class="manage-entries-list" id="manage-entries-list"></div>
+          </div>
+
+          <!-- Sub-card 3: City Film Photos Manager (Set Cover / Delete) -->
+          <div class="manage-card">
+            <div class="manage-card-head">
+              <h3 data-i18n="managePhotosTitle">🎞 城市胶片照片墙管理</h3>
+              <span class="photo-count-pill" id="manage-photos-count">0</span>
+            </div>
+            <div class="manage-photos-grid" id="manage-photos-grid"></div>
+          </div>
+        </section>
 
         <!-- Vintage Airmail Postcard Receipt (Shown immediately after Guest submission) -->
         <section class="postcard-receipt" id="postcard-receipt" hidden aria-live="polite">
