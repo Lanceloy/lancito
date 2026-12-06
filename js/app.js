@@ -74,6 +74,7 @@
       ghRepo: '仓库名 Repository',
       ghBranch: '分支 Branch',
       ghTokenLabel: 'Fine-grained 访问令牌 (Personal Access Token)',
+      aiKeyLabel: '杂志风 AI 润色翻译 Key（Gemini API Key · 可选，不填默认用内置免费自动翻译）',
       ghCompressLabel: '上传前智能压缩大图至 2K（自动保留已读取的 EXIF 焦段与光圈，加载更快）',
       ghTestBtn: '保存并测试连接',
       ghPullBtn: '拉取云端最新数据',
@@ -94,6 +95,7 @@
       fieldLng: '经度 Longitude *',
       fieldRegion: '所属大洲',
       fieldTaglineZh: '城市一句话印象（中）',
+      fieldTaglineEn: '城市一句话印象（英 · 留空则发布时自动翻译）',
       fieldPhotoCity: '选择照片归属城市',
       fieldPhotoDrop: '拖入或选择本地实拍原图（自动读取 EXIF 焦段 / 光圈 / 快门 / ISO）',
       dropzoneHint: '点击选择照片或直接拖拽至此 · 自动解析原图 EXIF 参数',
@@ -114,12 +116,27 @@
       fieldTitleEn: '游记标题（英文）',
       fieldExcerptZh: '简短导语 / 防忘碎碎念（中文）',
       fieldExcerptEn: 'Short Excerpt (English)',
-      fieldMarkdown: '游记正文（支持 Markdown 语法，留空则仅作为轻足迹更新）',
+      fieldMarkdownDual: '游记正文（只需写一种语言，自动注入城市地理语境进行杂志级双语翻译）',
+      aiStyleLabel: '文风',
+      aiStyleWarm: '暖色叙事 · Kinfolk',
+      aiStyleMinimal: '克制极简 · Cereal',
+      aiStyleLiterary: '诗意散文 · Literary',
+      aiModelLabel: '模型',
+      aiModelFlash: '2.5 Flash · 极速',
+      aiModelPro: '2.5 Pro · 文学精修',
+      btnAutoTranslateNow: '一键互译补全空白',
+      btnPolishTranslation: '按当前风格精修译文',
+      btnAutoTranslateCaption: '一键互译补全图注',
+      btnPolishCaption: '杂志风精修图注',
+      autoTranslateOnPublish: '发布或预览时，自动翻译补全空白的另一语言（标题、导语、正文、图注）',
+      mdPaneZh: '中文正文 · -zh.md',
+      mdPaneEn: '英文正文 · -en.md',
       studioPublishBtn: '一键直接发布到 GitHub',
       studioPreviewBtn: '仅本地实时预览',
       studioFallbackLabel: '手动备份：',
       studioDownloadJson: '下载 travels.json',
-      studioDownloadMd: '下载本次 .md',
+      studioDownloadMdZh: '下载中文 .md',
+      studioDownloadMdEn: '下载英文 .md',
       studioResetDrafts: '清除本地预览草稿',
       langFallbackNotice: '提示：该篇游记当前提供原文版本，双语译文持续补充中。',
       sameCitySeries: '同城更多更新记录',
@@ -190,6 +207,7 @@
       ghRepo: 'Repository Name',
       ghBranch: 'Branch',
       ghTokenLabel: 'Fine-grained Personal Access Token',
+      aiKeyLabel: 'Editorial AI Translation Key (Gemini API Key · Optional; uses built-in free translator if blank)',
       ghCompressLabel: 'Smart-compress large photos to 2K before upload (keeps extracted EXIF intact)',
       ghTestBtn: 'Save & Test Connection',
       ghPullBtn: 'Pull Latest from Cloud',
@@ -210,6 +228,7 @@
       fieldLng: 'Longitude *',
       fieldRegion: 'Region',
       fieldTaglineZh: 'One-line Impression (ZH)',
+      fieldTaglineEn: 'One-line Impression (EN · Auto-translated if blank)',
       fieldPhotoCity: 'Destination City',
       fieldPhotoDrop: 'Drop or pick an original photo (Auto-reads EXIF focal length, aperture, shutter & ISO)',
       dropzoneHint: 'Click or drag a photo here · Automatic local EXIF extraction',
@@ -230,12 +249,27 @@
       fieldTitleEn: 'Story Title (EN)',
       fieldExcerptZh: 'Short Excerpt (ZH)',
       fieldExcerptEn: 'Short Excerpt (EN)',
-      fieldMarkdown: 'Essay Body (Markdown supported; leave blank for a brief timeline note)',
+      fieldMarkdownDual: 'Essay Body (Write in one language—city context auto-injected for editorial translation)',
+      aiStyleLabel: 'Tone',
+      aiStyleWarm: 'Warm Narrative · Kinfolk',
+      aiStyleMinimal: 'Restrained · Cereal',
+      aiStyleLiterary: 'Literary Essay',
+      aiModelLabel: 'Model',
+      aiModelFlash: '2.5 Flash · Fast',
+      aiModelPro: '2.5 Pro · Literary',
+      btnAutoTranslateNow: 'Auto-Translate Blanks',
+      btnPolishTranslation: 'Polish in Style',
+      btnAutoTranslateCaption: 'Auto-Translate Caption',
+      btnPolishCaption: 'Editorial Polish',
+      autoTranslateOnPublish: 'Auto-translate blank counterpart language on publish/preview (Title, Excerpt, Body, Caption)',
+      mdPaneZh: 'Chinese Body · -zh.md',
+      mdPaneEn: 'English Body · -en.md',
       studioPublishBtn: 'Publish Directly to GitHub',
       studioPreviewBtn: 'Local Preview Only',
       studioFallbackLabel: 'Manual Backup:',
       studioDownloadJson: 'Download travels.json',
-      studioDownloadMd: 'Download .md',
+      studioDownloadMdZh: 'Download ZH .md',
+      studioDownloadMdEn: 'Download EN .md',
       studioResetDrafts: 'Reset Local Drafts',
       langFallbackNotice: 'Note: Displaying available original edition while bilingual translation is in progress.',
       sameCitySeries: 'More Updates From This City',
@@ -257,7 +291,7 @@
     gazetteerStatus: 'all',
     gazetteerSearch: '',
     studioMode: 'update',
-    lastGeneratedMd: null,
+    lastGeneratedMds: { zh: null, en: null },
     pendingPhotoFile: null,
     pendingPhotoPreviewUrl: null,
     pendingCoverFile: null,
@@ -270,6 +304,7 @@
   let globeEngine = null;
   let contactSheet = null;
   let ghSync = null;
+  let translator = null;
 
   const t = (key, arg) => {
     const dict = I18N[state.lang] || I18N.zh;
@@ -418,6 +453,116 @@
         ? t('ghConnected', `${ghSync.config.owner}/${ghSync.config.repo} (${ghSync.config.branch})`)
         : t('ghDisconnected');
     }
+    syncTranslatorUI();
+  }
+
+  function inferSeasonFromDateAndLat(dateStr, lat = 45) {
+    if (!dateStr) return '';
+    const match = String(dateStr).match(/\d{4}-(\d{2})/);
+    if (!match) return '';
+    const m = parseInt(match[1], 10);
+    const north = Number(lat) >= 0;
+    if (m >= 3 && m <= 5) return north ? 'Spring / 春季' : 'Autumn / 秋季';
+    if (m >= 6 && m <= 8) return north ? 'Summer / 夏季' : 'Winter / 冬季';
+    if (m >= 9 && m <= 11) return north ? 'Autumn / 秋季' : 'Spring / 春季';
+    return north ? 'Winter / 冬季' : 'Summer / 夏季';
+  }
+
+  function getActiveTranslationContext() {
+    if (state.studioMode === 'new-city') {
+      const cityZh = (document.getElementById('new-city-zh') && document.getElementById('new-city-zh').value.trim()) || '';
+      const cityEn = (document.getElementById('new-city-en') && document.getElementById('new-city-en').value.trim()) || '';
+      const countryZh = (document.getElementById('new-country-zh') && document.getElementById('new-country-zh').value.trim()) || '';
+      const countryEn = (document.getElementById('new-country-en') && document.getElementById('new-country-en').value.trim()) || '';
+      const lat = parseFloat((document.getElementById('new-city-lat') && document.getElementById('new-city-lat').value) || '45');
+      const date = (document.getElementById('entry-date') && document.getElementById('entry-date').value) || '';
+      return {
+        cityZh,
+        cityEn,
+        countryZh,
+        countryEn,
+        date,
+        season: inferSeasonFromDateAndLat(date, Number.isFinite(lat) ? lat : 45)
+      };
+    }
+
+    const selectId = state.studioMode === 'photo' ? 'photo-city-select' : 'studio-city-select';
+    const sel = document.getElementById(selectId);
+    const city = sel ? state.cities.find((c) => c.id === sel.value) : null;
+    const dateEl = document.getElementById(state.studioMode === 'photo' ? 'photo-date' : 'entry-date');
+    const date = (dateEl && dateEl.value) || '';
+
+    const ctx = {
+      cityZh: (city && city.name && city.name.zh) || '',
+      cityEn: (city && city.name && city.name.en) || '',
+      countryZh: (city && city.country && city.country.zh) || '',
+      countryEn: (city && city.country && city.country.en) || '',
+      taglineZh: (city && city.tagline && city.tagline.zh) || '',
+      taglineEn: (city && city.tagline && city.tagline.en) || '',
+      date,
+      season: inferSeasonFromDateAndLat(date, city ? city.lat : 45)
+    };
+
+    if (state.studioMode === 'photo') {
+      ctx.film = (document.getElementById('photo-film') && document.getElementById('photo-film').value.trim()) || '';
+      ctx.camera = (document.getElementById('photo-camera') && document.getElementById('photo-camera').value.trim()) || '';
+    }
+    return ctx;
+  }
+
+  function updateContextPill() {
+    const pill = document.getElementById('ai-context-pill');
+    if (!pill) return;
+    const ctx = getActiveTranslationContext();
+    const cityLabel = state.lang === 'zh' ? (ctx.cityZh || ctx.cityEn) : (ctx.cityEn || ctx.cityZh);
+    if (!cityLabel) {
+      pill.hidden = true;
+      return;
+    }
+    pill.hidden = false;
+    const seasonShort = ctx.season ? (state.lang === 'zh' ? ctx.season.split('/')[1].trim() : ctx.season.split('/')[0].trim()) : '';
+    const parts = [cityLabel, seasonShort].filter(Boolean).join(' · ');
+    pill.textContent = state.lang === 'zh' ? `语境已注入：${parts}` : `Context: ${parts}`;
+  }
+
+  function syncTranslatorUI() {
+    if (!translator) return;
+    const keyInput = document.getElementById('ai-gemini-key');
+    const autoCheck = document.getElementById('studio-auto-translate-toggle');
+    const styleSelect = document.getElementById('ai-style-select');
+    const modelSelect = document.getElementById('ai-model-select');
+    const badge = document.getElementById('translate-engine-badge');
+    if (keyInput && !keyInput.value && translator.config.geminiKey) {
+      keyInput.value = translator.config.geminiKey;
+    }
+    if (autoCheck) {
+      autoCheck.checked = translator.config.autoOnPublish;
+    }
+    if (styleSelect) {
+      styleSelect.value = translator.config.style;
+    }
+    if (modelSelect) {
+      modelSelect.value = translator.config.model;
+    }
+    if (badge) {
+      badge.textContent = translator.getEngineLabel(state.lang);
+      badge.classList.toggle('is-ai', translator.hasGeminiKey());
+    }
+    updateContextPill();
+  }
+
+  function readTranslatorConfigFromForm() {
+    if (!translator) return;
+    const keyInput = document.getElementById('ai-gemini-key');
+    const autoCheck = document.getElementById('studio-auto-translate-toggle');
+    const styleSelect = document.getElementById('ai-style-select');
+    const modelSelect = document.getElementById('ai-model-select');
+    const geminiKey = keyInput ? keyInput.value.trim() : translator.config.geminiKey;
+    const autoOnPublish = autoCheck ? Boolean(autoCheck.checked) : translator.config.autoOnPublish;
+    const style = styleSelect ? styleSelect.value : translator.config.style;
+    const model = modelSelect ? modelSelect.value : translator.config.model;
+    translator.saveConfig({ geminiKey, autoOnPublish, style, model });
+    syncTranslatorUI();
   }
 
   function readGitHubFormIntoConfig() {
@@ -428,6 +573,7 @@
     const token = (document.getElementById('gh-token').value || '').trim();
     const autoCompress = Boolean(document.getElementById('gh-compress').checked);
     ghSync.saveConfig({ owner, repo, branch, token, autoCompress });
+    readTranslatorConfigFromForm();
     syncGitHubStatusUI();
   }
 
@@ -805,7 +951,14 @@
     let usedFallbackLang = false;
 
     if (entry.inlineMarkdown) {
-      rawMd = entry.inlineMarkdown;
+      if (typeof entry.inlineMarkdown === 'string') {
+        rawMd = entry.inlineMarkdown;
+      } else {
+        const prefInline = entry.inlineMarkdown[state.lang];
+        const fallbackInline = entry.inlineMarkdown[state.lang === 'zh' ? 'en' : 'zh'];
+        rawMd = prefInline || fallbackInline || '';
+        if (!prefInline && fallbackInline) usedFallbackLang = true;
+      }
     } else if (entry.markdown) {
       const preferredPath = entry.markdown[state.lang];
       const fallbackPath = entry.markdown[state.lang === 'zh' ? 'en' : 'zh'];
@@ -1020,6 +1173,7 @@
     document.getElementById('studio-new-fields').hidden = mode !== 'new-city';
     document.getElementById('studio-photo-fields').hidden = mode !== 'photo';
     document.getElementById('studio-entry-wrapper').hidden = mode === 'photo';
+    updateContextPill();
   }
 
   // ---------- Safe City ID / Slug Builder & Automatic Bilingual Geocoding (v1.5.1) ----------
@@ -1586,8 +1740,9 @@
     const titleEn = document.getElementById('entry-title-en').value.trim();
     const excerptZh = document.getElementById('entry-excerpt-zh').value.trim();
     const excerptEn = document.getElementById('entry-excerpt-en').value.trim();
-    const mdText = document.getElementById('entry-markdown').value.trim();
-    const mdLang = document.getElementById('entry-md-lang').value || 'zh';
+    const mdZh = document.getElementById('entry-markdown-zh').value.trim();
+    const mdEn = document.getElementById('entry-markdown-en').value.trim();
+    const hasMd = Boolean(mdZh || mdEn);
 
     let newCityObj = null;
     let cityId = null;
@@ -1601,7 +1756,8 @@
       const lat = parseFloat(document.getElementById('new-city-lat').value);
       const lng = parseFloat(document.getElementById('new-city-lng').value);
       const region = document.getElementById('new-city-region').value;
-      const taglineZh = document.getElementById('new-tagline-zh').value.trim();
+      const taglineZh = document.getElementById('new-tagline-zh', 'new-tagline-en').value.trim();
+      const taglineEn = (document.getElementById('new-tagline-en') && document.getElementById('new-tagline-en').value.trim()) || '';
 
       if (!cityZh || !cityEn || !countryZh || !countryEn || Number.isNaN(lat) || Number.isNaN(lng)) {
         throw new Error(
@@ -1621,8 +1777,8 @@
         lng,
         cover: cover || '',
         tagline: {
-          zh: taglineZh || `${cityZh}，待续写的旅途坐标。`,
-          en: `${cityEn}, a new coordinate pinned to the atlas.`
+          zh: taglineZh || taglineEn || `${cityZh}，待续写的旅途坐标。`,
+          en: taglineEn || `${cityEn}, a new coordinate pinned to the atlas.`
         },
         entries: [],
         photos: []
@@ -1634,7 +1790,7 @@
       if (!cityMeta) {
         throw new Error(state.lang === 'zh' ? '请先选择要更新的城市。' : 'Please select a city.');
       }
-      if (!titleZh && !titleEn && !mdText) {
+      if (!titleZh && !titleEn && !hasMd) {
         throw new Error(
           state.lang === 'zh'
             ? '请至少填写游记标题或正文内容。'
@@ -1644,9 +1800,10 @@
     }
 
     let entryRecord = null;
-    let mdUpload = null;
+    const mdUploads = [];
+    let inlineMdObj = null;
 
-    if (titleZh || titleEn || mdText) {
+    if (titleZh || titleEn || hasMd) {
       const stamp = Date.now().toString().slice(-4);
       const slug = `${cityId}-${date}-${stamp}`;
       const existingLen = Array.isArray(cityMeta.entries) ? cityMeta.entries.length : 0;
@@ -1669,14 +1826,21 @@
         cover: cover || cityMeta.cover || ''
       };
 
-      if (mdText) {
-        const mdFilename = `${slug}-${mdLang}.md`;
-        entryRecord.markdown = { [mdLang]: `./posts/${mdFilename}` };
-        mdUpload = {
-          filename: mdFilename,
-          repoPath: `posts/${mdFilename}`,
-          content: mdText
-        };
+      if (hasMd) {
+        entryRecord.markdown = {};
+        inlineMdObj = {};
+        if (mdZh) {
+          const zhFilename = `${slug}-zh.md`;
+          entryRecord.markdown.zh = `./posts/${zhFilename}`;
+          mdUploads.push({ lang: 'zh', filename: zhFilename, repoPath: `posts/${zhFilename}`, content: mdZh });
+          inlineMdObj.zh = mdZh;
+        }
+        if (mdEn) {
+          const enFilename = `${slug}-en.md`;
+          entryRecord.markdown.en = `./posts/${enFilename}`;
+          mdUploads.push({ lang: 'en', filename: enFilename, repoPath: `posts/${enFilename}`, content: mdEn });
+          inlineMdObj.en = mdEn;
+        }
       }
     }
 
@@ -1686,7 +1850,8 @@
       cityMeta,
       newCityObj,
       entryRecord,
-      mdUpload,
+      mdUploads,
+      inlineMdObj,
       coverFile: state.pendingCoverFile
     };
   }
@@ -1723,7 +1888,7 @@
       if (!Array.isArray(targetCity.entries)) targetCity.entries = [];
       const entryCopy = JSON.parse(JSON.stringify(payload.entryRecord));
       if (attachTransientPreviews) {
-        if (payload.mdUpload) entryCopy.inlineMarkdown = payload.mdUpload.content;
+        if (payload.inlineMdObj) entryCopy.inlineMarkdown = payload.inlineMdObj;
         if (state.pendingCoverPreviewUrl) entryCopy.coverPreviewUrl = state.pendingCoverPreviewUrl;
       }
       targetCity.entries.unshift(entryCopy);
@@ -1731,19 +1896,281 @@
     return targetCity;
   }
 
-  // Local Preview Only Submit
-  function handleLocalPreviewSubmit(e) {
-    e.preventDefault();
-    const downloadMdBtn = document.getElementById('btn-download-md');
+  // ---------- Smart Context-Aware Auto-Translation & Editorial Re-Polish (v1.6.1) ----------
+  function setTranslateButtonsDisabled(disabled) {
+    ['btn-auto-translate', 'btn-polish-translation', 'btn-auto-translate-photo', 'btn-polish-photo'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.disabled = disabled;
+    });
+  }
+
+  function applyTranslatedFieldsToForm(tr, targetLang) {
+    if (!tr || typeof tr !== 'object') return;
+    if (state.studioMode === 'photo') {
+      if (tr.caption) {
+        const el = document.getElementById(targetLang === 'en' ? 'photo-caption-en' : 'photo-caption-zh');
+        if (el) el.value = tr.caption;
+      }
+      return;
+    }
+    if (targetLang === 'en') {
+      if (tr.title) document.getElementById('entry-title-en').value = tr.title;
+      if (tr.excerpt) document.getElementById('entry-excerpt-en').value = tr.excerpt;
+      if (tr.body) document.getElementById('entry-markdown-en').value = tr.body;
+      if (tr.tagline && document.getElementById('new-tagline-en')) {
+        document.getElementById('new-tagline-en').value = tr.tagline;
+      }
+    } else {
+      if (tr.title) document.getElementById('entry-title-zh').value = tr.title;
+      if (tr.excerpt) document.getElementById('entry-excerpt-zh').value = tr.excerpt;
+      if (tr.body) document.getElementById('entry-markdown-zh').value = tr.body;
+      if (tr.tagline && document.getElementById('new-tagline-zh')) {
+        document.getElementById('new-tagline-zh').value = tr.tagline;
+      }
+    }
+  }
+
+  async function autoTranslateMissingStudioFields({ triggeredManually = false } = {}) {
+    if (!translator) return { translatedCount: 0 };
+    readTranslatorConfigFromForm();
+
+    const lang = state.lang;
+    const context = getActiveTranslationContext();
+    const toEn = {};
+    const toZh = {};
+
+    if (state.studioMode === 'photo') {
+      const capZh = document.getElementById('photo-caption-zh').value.trim();
+      const capEn = document.getElementById('photo-caption-en').value.trim();
+      if (capZh && !capEn) toEn.caption = capZh;
+      else if (capEn && !capZh) toZh.caption = capEn;
+    } else {
+      const titleZh = document.getElementById('entry-title-zh').value.trim();
+      const titleEn = document.getElementById('entry-title-en').value.trim();
+      const excerptZh = document.getElementById('entry-excerpt-zh').value.trim();
+      const excerptEn = document.getElementById('entry-excerpt-en').value.trim();
+      const bodyZh = document.getElementById('entry-markdown-zh').value.trim();
+      const bodyEn = document.getElementById('entry-markdown-en').value.trim();
+
+      if (titleZh && !titleEn) toEn.title = titleZh;
+      else if (titleEn && !titleZh) toZh.title = titleEn;
+
+      if (excerptZh && !excerptEn) toEn.excerpt = excerptZh;
+      else if (excerptEn && !excerptZh) toZh.excerpt = excerptEn;
+
+      if (bodyZh && !bodyEn) toEn.body = bodyZh;
+      else if (bodyEn && !bodyZh) toZh.body = bodyEn;
+
+      if (state.studioMode === 'new-city') {
+        const tagZh = document.getElementById('new-tagline-zh').value.trim();
+        const tagEn = (document.getElementById('new-tagline-en') && document.getElementById('new-tagline-en').value.trim()) || '';
+        if (tagZh && !tagEn) toEn.tagline = tagZh;
+        else if (tagEn && !tagZh) toZh.tagline = tagEn;
+      }
+    }
+
+    const totalToTranslate = Object.keys(toEn).length + Object.keys(toZh).length;
+    if (totalToTranslate === 0) {
+      if (triggeredManually) {
+        setStudioStatus(
+          lang === 'zh'
+            ? '中英文栏位均已填写（或均为空）。如需按新文风重新优化已有译文，请点击右侧「✦ 按当前风格精修译文」。'
+            : 'Both languages are already filled. Click "✦ Polish in Style" to refine existing translations.',
+          { isSuccess: true }
+        );
+      }
+      return { translatedCount: 0 };
+    }
+
+    setTranslateButtonsDisabled(true);
 
     try {
+      const dirHint =
+        Object.keys(toEn).length && Object.keys(toZh).length
+          ? (lang === 'zh' ? '中英双语' : 'ZH & EN')
+          : Object.keys(toEn).length
+            ? (lang === 'zh' ? '英文版本' : 'English edition')
+            : (lang === 'zh' ? '中文版本' : 'Chinese edition');
+      const cityNote = context.cityZh || context.cityEn ? ` · ${lang === 'zh' ? (context.cityZh || context.cityEn) : (context.cityEn || context.cityZh)}` : '';
+
+      setStudioStatus(
+        lang === 'zh'
+          ? `✨ 正在自动翻译补全${dirHint}${cityNote}（${translator.getEngineLabel(lang)}）...`
+          : `✨ Auto-translating ${dirHint}${cityNote} (${translator.getEngineLabel(lang)})...`
+      );
+
+      let usedEngine = 'free';
+      let modelUsed = '';
+
+      if (Object.keys(toEn).length) {
+        const res = await translator.translateFields(toEn, 'zh', 'en', context);
+        usedEngine = res.engine || usedEngine;
+        modelUsed = res.modelUsed || modelUsed;
+        applyTranslatedFieldsToForm(res.translated, 'en');
+      }
+
+      if (Object.keys(toZh).length) {
+        const res = await translator.translateFields(toZh, 'en', 'zh', context);
+        usedEngine = res.engine || usedEngine;
+        modelUsed = res.modelUsed || modelUsed;
+        applyTranslatedFieldsToForm(res.translated, 'zh');
+      }
+
+      updateMdCounters();
+
+      if (triggeredManually) {
+        const stMeta = translator.getStyleMeta();
+        const engineTag =
+          usedEngine === 'gemini'
+            ? `Gemini ${translator.getModelShortName(modelUsed)}（${lang === 'zh' ? stMeta.labelZh : stMeta.labelEn}）`
+            : (lang === 'zh' ? '内置免费引擎' : 'Built-in engine');
+        setStudioStatus(
+          lang === 'zh'
+            ? `✨ 已用 ${engineTag} 补全 ${totalToTranslate} 项内容！你可以切风格点击「✦ 精修译文」，或直接一键发布。`
+            : `✨ Auto-filled ${totalToTranslate} field(s) via ${engineTag}! Tweak, re-polish, or publish directly.`,
+          { isSuccess: true }
+        );
+      }
+      return { translatedCount: totalToTranslate, engine: usedEngine, modelUsed };
+    } catch (err) {
+      console.error('Auto-translation failed:', err);
+      if (triggeredManually) {
+        setStudioStatus(
+          lang === 'zh'
+            ? `自动翻译暂时失败（${err.message}），你可以检查网络或手动填写。`
+            : `Auto-translation failed (${err.message}). Check connection or fill manually.`
+        );
+      }
+      return { translatedCount: 0, error: err };
+    } finally {
+      setTranslateButtonsDisabled(false);
+    }
+  }
+
+  async function handleEditorialPolish() {
+    if (!translator) return;
+    readTranslatorConfigFromForm();
+    const lang = state.lang;
+
+    if (!translator.hasGeminiKey()) {
+      const panel = document.getElementById('gh-sync-panel');
+      if (panel) panel.open = true;
+      const keyInput = document.getElementById('ai-gemini-key');
+      if (keyInput) keyInput.focus();
+      setStudioStatus(
+        lang === 'zh'
+          ? '💡 请先在上方展开的面板里粘贴免费 Gemini API Key，即可解锁 2.5 Pro 与杂志风格精修（不填也可继续用「✨ 一键互译补全空白」）。'
+          : '💡 Paste a free Gemini API Key in the settings panel above to unlock 2.5 Pro & editorial style polishing.'
+      );
+      return;
+    }
+
+    const context = getActiveTranslationContext();
+    let zhFields = {};
+    let enFields = {};
+
+    if (state.studioMode === 'photo') {
+      const capZh = document.getElementById('photo-caption-zh').value.trim();
+      const capEn = document.getElementById('photo-caption-en').value.trim();
+      if (capZh) zhFields.caption = capZh;
+      if (capEn) enFields.caption = capEn;
+    } else {
+      const tZh = document.getElementById('entry-title-zh').value.trim();
+      const tEn = document.getElementById('entry-title-en').value.trim();
+      const eZh = document.getElementById('entry-excerpt-zh').value.trim();
+      const eEn = document.getElementById('entry-excerpt-en').value.trim();
+      const bZh = document.getElementById('entry-markdown-zh').value.trim();
+      const bEn = document.getElementById('entry-markdown-en').value.trim();
+      if (tZh) zhFields.title = tZh;
+      if (tEn) enFields.title = tEn;
+      if (eZh) zhFields.excerpt = eZh;
+      if (eEn) enFields.excerpt = eEn;
+      if (bZh) zhFields.body = bZh;
+      if (bEn) enFields.body = bEn;
+
+      if (state.studioMode === 'new-city') {
+        const gZh = document.getElementById('new-tagline-zh').value.trim();
+        const gEn = (document.getElementById('new-tagline-en') && document.getElementById('new-tagline-en').value.trim()) || '';
+        if (gZh) zhFields.tagline = gZh;
+        if (gEn) enFields.tagline = gEn;
+      }
+    }
+
+    const hasZh = Object.keys(zhFields).length > 0;
+    const hasEn = Object.keys(enFields).length > 0;
+    if (!hasZh && !hasEn) {
+      setStudioStatus(
+        lang === 'zh' ? '请先在中文或英文栏写下内容，再点击精修。' : 'Please write some content in Chinese or English before polishing.'
+      );
+      return;
+    }
+
+    // Determine source of truth & target language to polish:
+    // If Chinese exists, anchor on Chinese and polish English; otherwise anchor on English and polish Chinese.
+    const fromLang = hasZh ? 'zh' : 'en';
+    const toLang = hasZh ? 'en' : 'zh';
+    const sourceFields = hasZh ? zhFields : enFields;
+    const existingTargetFields = hasZh ? enFields : zhFields;
+
+    const stMeta = translator.getStyleMeta();
+    const styleLabel = lang === 'zh' ? stMeta.labelZh : stMeta.labelEn;
+    const modelLabel = translator.getModelShortName();
+
+    setTranslateButtonsDisabled(true);
+    setStudioStatus(
+      lang === 'zh'
+        ? `✦ 正在调用 Gemini ${modelLabel} 按「${styleLabel}」精修${toLang === 'en' ? '英文' : '中文'}译文...`
+        : `✦ Polishing ${toLang === 'en' ? 'English' : 'Chinese'} copy with Gemini ${modelLabel} (${styleLabel})...`
+    );
+
+    try {
+      const res = await translator.polishFields(sourceFields, existingTargetFields, fromLang, toLang, context);
+      applyTranslatedFieldsToForm(res.translated, toLang);
+      updateMdCounters();
+      const actualModel = translator.getModelShortName(res.modelUsed);
+      setStudioStatus(
+        lang === 'zh'
+          ? `✦ 已通过 Gemini ${actualModel}（${styleLabel}）完成${toLang === 'en' ? '英文' : '中文'}杂志级精修！不满意可切换文风再点一次。`
+          : `✦ Polished ${toLang === 'en' ? 'English' : 'Chinese'} edition via Gemini ${actualModel} (${styleLabel})! Switch tone anytime to iterate.`,
+        { isSuccess: true }
+      );
+    } catch (err) {
+      console.error('Editorial polish failed:', err);
+      setStudioStatus(
+        lang === 'zh'
+          ? `❌ 精修失败：${err.message}（请检查 Gemini API Key 是否有效或额度是否充足）`
+          : `❌ Polish failed: ${err.message} (check your Gemini API Key or quota)`
+      );
+    } finally {
+      setTranslateButtonsDisabled(false);
+    }
+  }
+
+    // Local Preview Only Submit
+  async function handleLocalPreviewSubmit(e) {
+    e.preventDefault();
+    const downloadZhBtn = document.getElementById('btn-download-md-zh');
+    const downloadEnBtn = document.getElementById('btn-download-md-en');
+
+    try {
+      readTranslatorConfigFromForm();
+      if (translator && translator.config.autoOnPublish) {
+        await autoTranslateMissingStudioFields({ triggeredManually: false });
+      }
       const payload = collectStudioPayload();
       const targetCity = applyPayloadToCitiesArray(state.cities, payload, { attachTransientPreviews: true });
       if (!targetCity) return;
 
-      if (payload.mdUpload) {
-        state.lastGeneratedMd = { filename: payload.mdUpload.filename, content: payload.mdUpload.content };
-        downloadMdBtn.hidden = false;
+      state.lastGeneratedMds = { zh: null, en: null };
+      if (downloadZhBtn) downloadZhBtn.hidden = true;
+      if (downloadEnBtn) downloadEnBtn.hidden = true;
+
+      if (Array.isArray(payload.mdUploads)) {
+        payload.mdUploads.forEach((item) => {
+          state.lastGeneratedMds[item.lang] = { filename: item.filename, content: item.content };
+          if (item.lang === 'zh' && downloadZhBtn) downloadZhBtn.hidden = false;
+          if (item.lang === 'en' && downloadEnBtn) downloadEnBtn.hidden = false;
+        });
       }
 
       persistLocalDrafts();
@@ -1791,27 +2218,40 @@
       return;
     }
 
-    let payload;
-    try {
-      payload = collectStudioPayload();
-    } catch (err) {
-      setStudioStatus(err.message || String(err));
-      return;
-    }
-
     const publishBtn = document.getElementById('btn-gh-publish');
     state.isPublishing = true;
     publishBtn.disabled = true;
+
+    let payload;
+    try {
+      // Step 0: Validate minimal input, then auto-translate any blank counterpart language fields!
+      collectStudioPayload();
+      if (translator && translator.config.autoOnPublish) {
+        await autoTranslateMissingStudioFields({ triggeredManually: false });
+      }
+      payload = collectStudioPayload();
+    } catch (err) {
+      setStudioStatus(err.message || String(err));
+      state.isPublishing = false;
+      publishBtn.disabled = false;
+      return;
+    }
 
     try {
       const lang = state.lang;
       const cityEn = payload.cityMeta.name.en || payload.cityId;
       const cityZh = payload.cityMeta.name.zh || cityEn;
 
+      const mdUploads = Array.isArray(payload.mdUploads) ? payload.mdUploads : [];
+      const hasImageUpload = Boolean((payload.mode === 'photo' && payload.photoFile) || payload.coverFile);
+      const totalSteps = (hasImageUpload ? 1 : 0) + mdUploads.length + 1;
+      let stepIdx = 0;
+
       // Step 1: Upload Photo or Cover Image if local file was selected
       if (payload.mode === 'photo' && payload.photoFile) {
+        stepIdx += 1;
         setStudioStatus(
-          lang === 'zh' ? '⏳ [1/2] 正在优化并上传实拍照片至 GitHub...' : '⏳ [1/2] Optimizing & uploading photo to GitHub...'
+          lang === 'zh' ? `⏳ [${stepIdx}/${totalSteps}] 正在优化并上传实拍照片至 GitHub...` : `⏳ [${stepIdx}/${totalSteps}] Optimizing & uploading photo to GitHub...`
         );
         const prepared = await ghSync.prepareImageForUpload(payload.photoFile, { prefix: payload.cityId });
         await ghSync.upsertFile(
@@ -1823,8 +2263,9 @@
         payload.photoRecord.src = prepared.relativeSrc;
         document.getElementById('photo-src').value = prepared.relativeSrc;
       } else if (payload.coverFile) {
+        stepIdx += 1;
         setStudioStatus(
-          lang === 'zh' ? '⏳ [1/3] 正在上传封面图片至 GitHub...' : '⏳ [1/3] Uploading cover image to GitHub...'
+          lang === 'zh' ? `⏳ [${stepIdx}/${totalSteps}] 正在上传封面图片至 GitHub...` : `⏳ [${stepIdx}/${totalSteps}] Uploading cover image to GitHub...`
         );
         const prepared = await ghSync.prepareImageForUpload(payload.coverFile, { prefix: `${payload.cityId}-cover` });
         await ghSync.upsertFile(
@@ -1838,23 +2279,30 @@
         document.getElementById('entry-cover').value = prepared.relativeSrc;
       }
 
-      // Step 2: Upload Markdown Post if present
-      if (payload.mdUpload) {
+      // Step 2: Upload Bilingual Markdown Posts (ZH and/or EN)
+      for (const mdItem of mdUploads) {
+        stepIdx += 1;
+        const langTag = mdItem.lang === 'zh' ? (lang === 'zh' ? '中文正文' : 'Chinese body') : (lang === 'zh' ? '英文正文' : 'English body');
         setStudioStatus(
-          lang === 'zh' ? '⏳ [2/3] 正在发布 Markdown 游记正文...' : '⏳ [2/3] Publishing Markdown dispatch...'
+          lang === 'zh'
+            ? `⏳ [${stepIdx}/${totalSteps}] 正在发布${langTag} (${mdItem.filename})...`
+            : `⏳ [${stepIdx}/${totalSteps}] Publishing ${langTag} (${mdItem.filename})...`
         );
-        const mdBase64 = window.LancitoGitHubSync.textToBase64(payload.mdUpload.content);
+        const mdBase64 = window.LancitoGitHubSync.textToBase64(mdItem.content);
         await ghSync.upsertFile(
-          payload.mdUpload.repoPath,
+          mdItem.repoPath,
           mdBase64,
-          `feat(posts): publish ${cityEn} travelogue (${payload.mdUpload.filename})`,
+          `feat(posts): publish ${cityEn} ${mdItem.lang.toUpperCase()} travelogue (${mdItem.filename})`,
           lang
         );
       }
 
       // Step 3: Pull latest remote data/travels.json to prevent cross-device overwrites, merge & commit
+      stepIdx += 1;
       setStudioStatus(
-        lang === 'zh' ? '⏳ 正在同步并更新云端 data/travels.json...' : '⏳ Merging & committing data/travels.json...'
+        lang === 'zh'
+          ? `⏳ [${stepIdx}/${totalSteps}] 正在同步并更新云端 data/travels.json...`
+          : `⏳ [${stepIdx}/${totalSteps}] Merging & committing data/travels.json...`
       );
       const remoteCities = await ghSync.fetchLatestTravels(lang);
       const mergedCities = Array.isArray(remoteCities) && remoteCities.length > 0
@@ -1880,7 +2328,7 @@
           liveTargetCity.photos[0].previewDataUrl = state.pendingPhotoPreviewUrl;
         }
         if (payload.entryRecord && liveTargetCity.entries && liveTargetCity.entries[0]) {
-          if (payload.mdUpload) liveTargetCity.entries[0].inlineMarkdown = payload.mdUpload.content;
+          if (payload.inlineMdObj) liveTargetCity.entries[0].inlineMarkdown = payload.inlineMdObj;
           if (state.pendingCoverPreviewUrl) liveTargetCity.entries[0].coverPreviewUrl = state.pendingCoverPreviewUrl;
         }
       }
@@ -1902,10 +2350,15 @@
         ? ` <a href="${escapeHtml(commitResult.commitUrl)}" target="_blank" rel="noopener">${lang === 'zh' ? '查看本次提交 ↗' : 'View Commit ↗'}</a>`
         : '';
 
+      const bilingualTag =
+        mdUploads.length === 2
+          ? (lang === 'zh' ? '（中英双正文已同步发布）' : ' (Bilingual ZH + EN published)')
+          : '';
+
       setStudioStatus(
         lang === 'zh'
-          ? `✅ 已直接发布「${escapeHtml(cityZh)}」到 GitHub！GitHub Pages 将在 30–60 秒后自动刷新上线。${linkHtml}`
-          : `✅ Published "${escapeHtml(cityEn)}" directly to GitHub! GitHub Pages will refresh in 30–60s.${linkHtml}`,
+          ? `✅ 已直接发布「${escapeHtml(cityZh)}」${bilingualTag}到 GitHub！GitHub Pages 将在 30–60 秒后自动刷新上线。${linkHtml}`
+          : `✅ Published "${escapeHtml(cityEn)}"${bilingualTag} directly to GitHub! GitHub Pages will refresh in 30–60s.${linkHtml}`,
         { isSuccess: true, isHtml: true }
       );
 
@@ -1923,6 +2376,21 @@
     }
   }
 
+  function updateMdCounters() {
+    const zhEl = document.getElementById('entry-markdown-zh');
+    const enEl = document.getElementById('entry-markdown-en');
+    const zhBadge = document.getElementById('md-count-zh');
+    const enBadge = document.getElementById('md-count-en');
+    if (zhEl && zhBadge) {
+      const zhChars = zhEl.value.replace(/\s+/g, '').length;
+      zhBadge.textContent = `${zhChars} 字`;
+    }
+    if (enEl && enBadge) {
+      const words = enEl.value.trim() ? enEl.value.trim().split(/\s+/).length : 0;
+      enBadge.textContent = `${words} ${words === 1 ? 'word' : 'words'}`;
+    }
+  }
+
   function resetStudioTextInputs(mode) {
     if (mode === 'photo') {
       ['photo-caption-zh', 'photo-caption-en', 'photo-src'].forEach((id) => {
@@ -1937,12 +2405,13 @@
       if (input) input.value = '';
     } else {
       [
-        'entry-title-zh', 'entry-title-en', 'entry-excerpt-zh', 'entry-excerpt-en', 'entry-markdown', 'entry-cover',
+        'entry-title-zh', 'entry-title-en', 'entry-excerpt-zh', 'entry-excerpt-en', 'entry-markdown-zh', 'entry-markdown-en', 'entry-cover',
         'new-city-lookup', 'new-city-zh', 'new-city-en', 'new-country-zh', 'new-country-en', 'new-city-lat', 'new-city-lng', 'new-tagline-zh'
       ].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.value = '';
       });
+      updateMdCounters();
       const geoResults = document.getElementById('geocode-results');
       if (geoResults) geoResults.hidden = true;
       setGeocodeStatus('');
@@ -2107,6 +2576,45 @@
       });
     }
 
+    const aiEyeBtn = document.getElementById('btn-ai-eye');
+    const aiKeyInput = document.getElementById('ai-gemini-key');
+    if (aiEyeBtn && aiKeyInput) {
+      aiEyeBtn.addEventListener('click', () => {
+        aiKeyInput.type = aiKeyInput.type === 'password' ? 'text' : 'password';
+      });
+    }
+    if (aiKeyInput) {
+      aiKeyInput.addEventListener('change', readTranslatorConfigFromForm);
+      aiKeyInput.addEventListener('input', readTranslatorConfigFromForm);
+    }
+
+    ['studio-auto-translate-toggle', 'ai-style-select', 'ai-model-select'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('change', readTranslatorConfigFromForm);
+    });
+
+    ['studio-city-select', 'photo-city-select', 'entry-date', 'photo-date', 'new-city-zh', 'new-city-en'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('change', updateContextPill);
+        el.addEventListener('input', updateContextPill);
+      }
+    });
+
+    ['btn-auto-translate', 'btn-auto-translate-photo'].forEach((id) => {
+      const btn = document.getElementById(id);
+      if (btn) {
+        btn.addEventListener('click', () => autoTranslateMissingStudioFields({ triggeredManually: true }));
+      }
+    });
+
+    ['btn-polish-translation', 'btn-polish-photo'].forEach((id) => {
+      const btn = document.getElementById(id);
+      if (btn) {
+        btn.addEventListener('click', handleEditorialPolish);
+      }
+    });
+
     document.getElementById('btn-gh-test').addEventListener('click', async () => {
       const status = document.getElementById('gh-test-status');
       readGitHubFormIntoConfig();
@@ -2211,10 +2719,25 @@
 
     document.getElementById('studio-form').addEventListener('submit', handleLocalPreviewSubmit);
     document.getElementById('btn-download-json').addEventListener('click', exportCleanTravelsJson);
-    document.getElementById('btn-download-md').addEventListener('click', () => {
-      if (state.lastGeneratedMd) {
-        downloadFile(state.lastGeneratedMd.filename, state.lastGeneratedMd.content, 'text/markdown;charset=utf-8');
-      }
+    const dlZhBtn = document.getElementById('btn-download-md-zh');
+    if (dlZhBtn) {
+      dlZhBtn.addEventListener('click', () => {
+        if (state.lastGeneratedMds && state.lastGeneratedMds.zh) {
+          downloadFile(state.lastGeneratedMds.zh.filename, state.lastGeneratedMds.zh.content, 'text/markdown;charset=utf-8');
+        }
+      });
+    }
+    const dlEnBtn = document.getElementById('btn-download-md-en');
+    if (dlEnBtn) {
+      dlEnBtn.addEventListener('click', () => {
+        if (state.lastGeneratedMds && state.lastGeneratedMds.en) {
+          downloadFile(state.lastGeneratedMds.en.filename, state.lastGeneratedMds.en.content, 'text/markdown;charset=utf-8');
+        }
+      });
+    }
+    ['entry-markdown-zh', 'entry-markdown-en'].forEach((id) => {
+      const ta = document.getElementById(id);
+      if (ta) ta.addEventListener('input', updateMdCounters);
     });
 
     document.getElementById('btn-reset-drafts').addEventListener('click', async () => {
@@ -2255,6 +2778,7 @@
 
   async function init() {
     ghSync = new window.LancitoGitHubSync();
+    translator = new window.LancitoTranslator();
     applyTheme(state.theme);
     bindEvents();
     await loadTravelsData();

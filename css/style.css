@@ -2936,3 +2936,251 @@ button, input, select, textarea {
     background: var(--bg-card);
   }
 }
+
+
+/* ==========================================================================
+   DUAL-COLUMN BILINGUAL MARKDOWN EDITOR (v1.5.4)
+   ========================================================================== */
+
+.studio-shell {
+  width: min(920px, 100%);
+}
+
+.dual-md-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+  margin-top: 0.25rem;
+}
+
+.md-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.7rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg-elevated) 65%, var(--bg-card));
+}
+
+.md-pane-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.md-lang-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.16rem 0.56rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.md-lang-pill.is-en {
+  background: var(--brass-soft);
+  color: var(--ink);
+}
+
+.md-count-badge {
+  font-size: 0.7rem;
+  color: var(--ink-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.md-pane .editorial-textarea {
+  min-height: 190px;
+  font-family: var(--font-serif);
+  font-size: 0.92rem;
+  line-height: 1.72;
+}
+
+@media (max-width: 760px) {
+  .dual-md-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .md-pane .editorial-textarea {
+    min-height: 150px;
+    font-size: 16px;
+  }
+}
+
+
+/* ==========================================================================
+   SMART BILINGUAL AUTO-TRANSLATE CONTROLS (v1.6)
+   ========================================================================== */
+
+.translate-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-color: color-mix(in srgb, var(--brass) 65%, var(--border));
+  background: color-mix(in srgb, var(--brass-soft) 55%, var(--bg-card));
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.translate-chip-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.translate-chip-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.translate-inline-row {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-end;
+  margin-top: -0.25rem;
+}
+
+.auto-translate-bar {
+  margin-top: 1.15rem;
+  padding: 0.65rem 0.9rem;
+  border-radius: 8px;
+  border: 1px dashed color-mix(in srgb, var(--brass) 55%, var(--border));
+  background: color-mix(in srgb, var(--bg-elevated) 70%, transparent);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.auto-translate-check {
+  margin-top: 0;
+  color: var(--ink);
+}
+
+.translate-engine-badge {
+  font-size: 0.7rem;
+  letter-spacing: 0.05em;
+  padding: 0.18rem 0.56rem;
+  border-radius: 999px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.translate-engine-badge.is-ai {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+
+/* ==========================================================================
+   EDITORIAL AI TOOLBAR — STYLE / MODEL / CONTEXT / POLISH (v1.6.1)
+   ========================================================================== */
+
+.context-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.14rem 0.58rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  color: var(--ink-muted);
+}
+
+.editorial-ai-toolbar {
+  margin: 0.35rem 0 0.55rem;
+  padding: 0.58rem 0.78rem;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--brass) 42%, var(--border));
+  background: color-mix(in srgb, var(--bg-elevated) 75%, var(--bg-card));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.ai-toolbar-selects {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.ai-mini-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+}
+
+.ai-mini-select .editorial-input {
+  padding: 0.28rem 0.58rem;
+  font-size: 0.76rem;
+  border-radius: 999px;
+  background: var(--bg-card);
+}
+
+.ai-toolbar-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.polish-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: color-mix(in srgb, var(--accent-soft) 72%, var(--bg-card));
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.polish-chip-btn:hover {
+  background: var(--accent);
+  color: #FCF9F2;
+  border-color: var(--accent);
+}
+
+.polish-chip-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.translate-inline-row {
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 720px) {
+  .editorial-ai-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .ai-toolbar-selects,
+  .ai-toolbar-buttons {
+    width: 100%;
+  }
+
+  .ai-mini-select {
+    flex: 1 1 135px;
+  }
+
+  .ai-mini-select .editorial-input {
+    width: 100%;
+    font-size: 14px;
+  }
+}

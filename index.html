@@ -383,6 +383,13 @@
                   <button type="button" class="chip-btn token-eye-btn" id="btn-gh-eye" title="Show/Hide Token">👁</button>
                 </div>
               </label>
+              <label class="form-field full">
+                <span data-i18n="aiKeyLabel">杂志风 AI 润色翻译 Key（Gemini API Key · 可选，填入解锁 2.5 Flash/Pro 与风格精修）</span>
+                <div class="token-input-wrap">
+                  <input type="password" id="ai-gemini-key" class="editorial-input" placeholder="AIza... (可在 Google AI Studio 免费领取)" autocomplete="new-password" />
+                  <button type="button" class="chip-btn token-eye-btn" id="btn-ai-eye" title="Show/Hide API Key">👁</button>
+                </div>
+              </label>
             </div>
 
             <label class="gh-checkbox-row">
@@ -468,6 +475,10 @@
               <span data-i18n="fieldTaglineZh">城市一句话印象（中）</span>
               <input type="text" id="new-tagline-zh" class="editorial-input" autocomplete="off" placeholder="鸭川晚风与寺庙檐角" />
             </label>
+            <label class="form-field full">
+              <span data-i18n="fieldTaglineEn">城市一句话印象（英 · 留空则发布时自动翻译）</span>
+              <input type="text" id="new-tagline-en" class="editorial-input" autocomplete="off" placeholder="Leave blank to auto-translate from Chinese" />
+            </label>
           </div>
 
           <!-- Mode: Add Film Photo with Local Auto-EXIF Reader -->
@@ -506,9 +517,19 @@
                 <input type="text" id="photo-caption-zh" class="editorial-input" placeholder="例如：午后四点的左岸旧书摊" />
               </label>
               <label class="form-field">
-                <span data-i18n="fieldPhotoCaptionEn">Caption (English)</span>
-                <input type="text" id="photo-caption-en" class="editorial-input" placeholder="e.g. Left Bank bookstalls at 4 PM" />
+                <span data-i18n="fieldPhotoCaptionEn">Caption (English · 留空自动翻译)</span>
+                <input type="text" id="photo-caption-en" class="editorial-input" placeholder="Leave blank to auto-translate" />
               </label>
+              <div class="form-field full translate-inline-row">
+                <button type="button" class="chip-btn translate-chip-btn" id="btn-auto-translate-photo">
+                  <span aria-hidden="true">✨</span>
+                  <span data-i18n="btnAutoTranslateCaption">一键互译补全图注</span>
+                </button>
+                <button type="button" class="chip-btn polish-chip-btn" id="btn-polish-photo">
+                  <span aria-hidden="true">✦</span>
+                  <span data-i18n="btnPolishCaption">杂志风精修图注</span>
+                </button>
+              </div>
 
               <label class="form-field">
                 <span data-i18n="fieldPhotoDate">拍摄日期</span>
@@ -587,16 +608,65 @@
             </label>
             <div class="form-field full">
               <div class="md-label-row">
-                <span data-i18n="fieldMarkdown">游记正文（支持 Markdown 语法，留空则仅作为轻足迹更新）</span>
-                <select id="entry-md-lang" class="editorial-input md-lang-select" aria-label="Markdown Language">
-                  <option value="zh">中文正文 (-zh.md)</option>
-                  <option value="en">English (-en.md)</option>
-                </select>
+                <span data-i18n="fieldMarkdownDual">游记正文（只需写一种语言，自动注入城市地理语境进行杂志级双语翻译）</span>
+                <span class="context-pill" id="ai-context-pill" hidden></span>
               </div>
-              <textarea id="entry-markdown" rows="6" class="editorial-input editorial-textarea" placeholder="写下你的旅途故事... 支持 ## 小标题、> 引用、![图注](图片地址)"></textarea>
+              <div class="editorial-ai-toolbar" role="region" aria-label="Editorial Translation Controls">
+                <div class="ai-toolbar-selects">
+                  <label class="ai-mini-select">
+                    <span data-i18n="aiStyleLabel">文风</span>
+                    <select id="ai-style-select" class="editorial-input">
+                      <option value="warm" data-i18n="aiStyleWarm">暖色叙事 · Kinfolk</option>
+                      <option value="minimal" data-i18n="aiStyleMinimal">克制极简 · Cereal</option>
+                      <option value="literary" data-i18n="aiStyleLiterary">诗意散文 · Literary</option>
+                    </select>
+                  </label>
+                  <label class="ai-mini-select">
+                    <span data-i18n="aiModelLabel">模型</span>
+                    <select id="ai-model-select" class="editorial-input">
+                      <option value="gemini-2.5-flash" data-i18n="aiModelFlash">2.5 Flash · 极速</option>
+                      <option value="gemini-2.5-pro" data-i18n="aiModelPro">2.5 Pro · 文学精修</option>
+                    </select>
+                  </label>
+                </div>
+                <div class="ai-toolbar-buttons">
+                  <button type="button" class="chip-btn translate-chip-btn" id="btn-auto-translate">
+                    <span aria-hidden="true">✨</span>
+                    <span data-i18n="btnAutoTranslateNow">一键互译补全空白</span>
+                  </button>
+                  <button type="button" class="chip-btn polish-chip-btn" id="btn-polish-translation">
+                    <span aria-hidden="true">✦</span>
+                    <span data-i18n="btnPolishTranslation">按当前风格精修译文</span>
+                  </button>
+                </div>
+              </div>
+              <div class="dual-md-grid">
+                <div class="md-pane">
+                  <div class="md-pane-head">
+                    <span class="md-lang-pill" data-i18n="mdPaneZh">中文正文 · -zh.md</span>
+                    <span class="md-count-badge" id="md-count-zh">0 字</span>
+                  </div>
+                  <textarea id="entry-markdown-zh" rows="8" class="editorial-input editorial-textarea" placeholder="写下中文游记正文... 支持 ## 小标题、> 引用、--- 分割线"></textarea>
+                </div>
+                <div class="md-pane">
+                  <div class="md-pane-head">
+                    <span class="md-lang-pill is-en" data-i18n="mdPaneEn">英文正文 · -en.md</span>
+                    <span class="md-count-badge" id="md-count-en">0 words</span>
+                  </div>
+                  <textarea id="entry-markdown-en" rows="8" class="editorial-input editorial-textarea" placeholder="Write the English essay body... Supports ## Headings, > Quotes, --- Dividers"></textarea>
+                </div>
+              </div>
             </div>
           </div>
 
+          </div>
+
+          <div class="auto-translate-bar">
+            <label class="gh-checkbox-row auto-translate-check">
+              <input type="checkbox" id="studio-auto-translate-toggle" checked />
+              <span data-i18n="autoTranslateOnPublish">发布或预览时，自动翻译补全空白的另一语言（标题、导语、正文、图注）</span>
+            </label>
+            <span class="translate-engine-badge" id="translate-engine-badge">内置免费引擎</span>
           </div>
 
           <div class="studio-actions">
@@ -610,7 +680,8 @@
           <div class="studio-fallback-actions">
             <span class="fallback-caption" data-i18n="studioFallbackLabel">手动备份：</span>
             <button type="button" class="text-btn" id="btn-download-json" data-i18n="studioDownloadJson">下载 travels.json</button>
-            <button type="button" class="text-btn" id="btn-download-md" hidden data-i18n="studioDownloadMd">下载本次 .md</button>
+            <button type="button" class="text-btn" id="btn-download-md-zh" hidden data-i18n="studioDownloadMdZh">下载中文 .md</button>
+            <button type="button" class="text-btn" id="btn-download-md-en" hidden data-i18n="studioDownloadMdEn">下载英文 .md</button>
             <button type="button" class="text-btn danger-text" id="btn-reset-drafts" data-i18n="studioResetDrafts">清除本地预览草稿</button>
           </div>
 
@@ -630,6 +701,7 @@
   <script src="./js/globe.js"></script>
   <script src="./js/contact-sheet.js"></script>
   <script src="./js/github-sync.js"></script>
+  <script src="./js/translator.js"></script>
   <script src="./js/app.js"></script>
 </body>
 </html>
