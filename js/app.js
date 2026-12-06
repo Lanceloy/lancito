@@ -105,6 +105,17 @@
       manageEntriesTitle: '📖 已发布游记与记录',
       managePhotosTitle: '🎞 城市胶片照片墙管理',
       studioSaveEditBtn: '💾 保存游记修改并更新上线',
+      resetAtlasFilters: '重置筛选',
+      btnSharePoster: '生成海报',
+      posterModalTitle: '杂志明信片海报',
+      posterStyleWarm: '暖纸杂志 · Kinfolk',
+      posterStyleFilm: '暗房胶片 · Film',
+      posterGenerating: '正在排印高清杂志明信片...',
+      posterWechatHint: '📱 微信 / 手机端可直接长按上方海报保存或转发给好友，扫码即直达地球仪对应城市。',
+      posterDownloadBtn: '⬇ 下载高清海报 (PNG)',
+      posterCopyLinkBtn: '🔗 复制直达链接',
+      prevStopLabel: '← 上一站',
+      nextStopLabel: '下一站 →',
       guestFieldMarkdown: '当时的故事或碎碎念（可选，留空也可直接寄出；系统会自动帮你翻译双语）',
       relaySwitchAccount: '修改署名 / 切换口令',
       adminInviteSummary: '✉️ 生成好友魔法邀请链接（微信直发，免输口令）',
@@ -293,6 +304,17 @@
       manageEntriesTitle: '📖 Published Travelogues & Updates',
       managePhotosTitle: '🎞 City Film Gallery',
       studioSaveEditBtn: '💾 Save Edited Travelogue',
+      resetAtlasFilters: 'Reset Filters',
+      btnSharePoster: 'Share Poster',
+      posterModalTitle: 'Editorial Postcard Poster',
+      posterStyleWarm: 'Warm Paper · Kinfolk',
+      posterStyleFilm: 'Darkroom · Film',
+      posterGenerating: 'Typesetting high-res postcard poster...',
+      posterWechatHint: '📱 On mobile / WeChat, long-press the poster above to save or share directly.',
+      posterDownloadBtn: '⬇ Download PNG Poster',
+      posterCopyLinkBtn: '🔗 Copy Direct Link',
+      prevStopLabel: '← Previous Stop',
+      nextStopLabel: 'Next Stop →',
       guestFieldMarkdown: 'Your Story or Note (optional — counterpart language auto-translates on send)',
       relaySwitchAccount: 'Edit Name / Passcode',
       adminInviteSummary: '✉️ Generate Friend Magic Invite Link (Zero-friction direct access)',
@@ -423,13 +445,20 @@
     pendingFilmPhotos: [],
     pendingInlineImages: [],
     editingEntry: null,
-    autosaveTimer: null
+    autosaveTimer: null,
+    atlasYearFilter: 'all',
+    atlasAuthorFilter: 'all',
+    posterContext: null,
+    posterStyle: 'warm',
+    posterLang: null,
+    posterDataUrl: ''
   };
 
   let globeEngine = null;
   let contactSheet = null;
   let ghSync = null;
   let translator = null;
+  let posterGen = null;
 
   const t = (key, arg) => {
     const dict = I18N[state.lang] || I18N.zh;
@@ -465,16 +494,35 @@
   const buildFallbackCover = (label) =>
     `<div class="cover-fallback">${escapeHtml(label)}</div>`;
 
+  function enhanceProgressiveImages(rootEl) {
+    if (!rootEl) return;
+    rootEl.querySelectorAll('img.img-progressive').forEach((img) => {
+      const wrap = img.closest('.img-skeleton-wrap');
+      const reveal = () => {
+        img.classList.add('is-loaded');
+        if (wrap) wrap.classList.add('is-loaded');
+      };
+      if (img.complete && img.naturalWidth > 0) {
+        requestAnimationFrame(reveal);
+      } else {
+        img.addEventListener('load', reveal, { once: true });
+        img.addEventListener('error', reveal, { once: true });
+      }
+    });
+  }
+
   function attachImageFallbacks(rootEl) {
     if (!rootEl) return;
     rootEl.querySelectorAll('img[data-fallback-label]').forEach((img) => {
       img.addEventListener('error', () => {
         const label = img.getAttribute('data-fallback-label') || 'Lancito';
         if (img.parentElement) {
+          img.parentElement.classList.remove('img-skeleton-wrap');
           img.parentElement.innerHTML = buildFallbackCover(label);
         }
       });
     });
+    enhanceProgressiveImages(rootEl);
   }
 
   function applyTheme(theme) {
@@ -527,8 +575,13 @@
       if (city) renderCityDrawer(city);
     }
 
+    const readerLangBtn = document.getElementById('reader-lang-btn');
+    if (readerLangBtn) readerLangBtn.textContent = lang === 'zh' ? 'EN' : '中';
+
+    renderAtlasFilterBar();
+
     if (state.activeReaderContext) {
-      openReader(state.activeReaderContext.cityId, state.activeReaderContext.entryId, false);
+      openReader(state.activeReaderContext.cityId, state.activeReaderContext.entryId, false, true);
     }
   }
 
@@ -930,23 +983,198 @@
     state.cities = remoteCities;
   }
 
+  // ---------- v2.5 Year & Author Atlas Filter Engine ----------
+  function extractYear(dateStr) {
+    const m = String(dateStr || '').match(/^(\d{4})/);
+    return m ? m[1] : '';
+  }
+
+  function getCityYears(city) {
+    const set = new Set();
+    if (!city) return set;
+    (city.entries || []).forEach((e) => {
+      const y = extractYear(e && e.date);
+      if (y) set.add(y);
+    });
+    (city.photos || []).forEach((p) => {
+      const y = extractYear(p && p.date);
+      if (y) set.add(y);
+    });
+    return set;
+  }
+
+  function getCityGuestAuthors(city) {
+    const set = new Set();
+    if (!city) return set;
+    (city.entries || []).forEach((e) => {
+      if (e && e.author && String(e.author).trim()) set.add(String(e.author).trim());
+    });
+    (city.photos || []).forEach((p) => {
+      if (p && p.author && String(p.author).trim()) set.add(String(p.author).trim());
+    });
+    return set;
+  }
+
+  function cityHasOwnerContent(city) {
+    const entries = Array.isArray(city.entries) ? city.entries : [];
+    const photos = Array.isArray(city.photos) ? city.photos : [];
+    if (!entries.length && !photos.length) return true;
+    const hasOwnerEntry = entries.some((e) => !e || !e.author);
+    const hasOwnerPhoto = photos.some((p) => !p || !p.author);
+    return hasOwnerEntry || hasOwnerPhoto;
+  }
+
+  function entryMatchesAtlasFilters(entry) {
+    if (state.atlasYearFilter !== 'all') {
+      if (extractYear(entry && entry.date) !== state.atlasYearFilter) return false;
+    }
+    if (state.atlasAuthorFilter === 'owner') {
+      if (entry && entry.author) return false;
+    } else if (state.atlasAuthorFilter === 'guests') {
+      if (!entry || !entry.author) return false;
+    } else if (state.atlasAuthorFilter !== 'all') {
+      if (!entry || String(entry.author || '').trim() !== state.atlasAuthorFilter) return false;
+    }
+    return true;
+  }
+
+  function cityMatchesAtlasFilters(city) {
+    if (state.atlasYearFilter !== 'all') {
+      const years = getCityYears(city);
+      if (!years.has(state.atlasYearFilter)) return false;
+    }
+    if (state.atlasAuthorFilter === 'owner') {
+      if (!cityHasOwnerContent(city)) return false;
+    } else if (state.atlasAuthorFilter === 'guests') {
+      if (getCityGuestAuthors(city).size === 0) return false;
+    } else if (state.atlasAuthorFilter !== 'all') {
+      if (!getCityGuestAuthors(city).has(state.atlasAuthorFilter)) return false;
+    }
+    return true;
+  }
+
+  function getFilteredCities() {
+    if (state.atlasYearFilter === 'all' && state.atlasAuthorFilter === 'all') {
+      return state.cities;
+    }
+    return state.cities.filter(cityMatchesAtlasFilters);
+  }
+
+  function renderAtlasFilterBar() {
+    const yearWrap = document.getElementById('atlas-year-filters');
+    const authorWrap = document.getElementById('atlas-author-filters');
+    const summaryEl = document.getElementById('atlas-filter-summary');
+    const summaryText = document.getElementById('atlas-filter-summary-text');
+    if (!yearWrap || !authorWrap) return;
+
+    const yearsSet = new Set();
+    const authorsSet = new Set();
+    state.cities.forEach((c) => {
+      getCityYears(c).forEach((y) => yearsSet.add(y));
+      getCityGuestAuthors(c).forEach((a) => authorsSet.add(a));
+    });
+
+    const years = Array.from(yearsSet).sort((a, b) => b.localeCompare(a));
+    const authors = Array.from(authorsSet).sort();
+
+    if (state.atlasYearFilter !== 'all' && !yearsSet.has(state.atlasYearFilter)) {
+      state.atlasYearFilter = 'all';
+    }
+    if (!['all', 'owner', 'guests'].includes(state.atlasAuthorFilter) && !authorsSet.has(state.atlasAuthorFilter)) {
+      state.atlasAuthorFilter = 'all';
+    }
+
+    const yearLabel = state.lang === 'zh' ? '年份：' : 'Year:';
+    const allYearsLabel = state.lang === 'zh' ? '全部年份' : 'All Years';
+    yearWrap.innerHTML =
+      `<span class="atlas-filter-label">${yearLabel}</span>` +
+      `<button type="button" class="atlas-filter-chip${state.atlasYearFilter === 'all' ? ' is-active' : ''}" data-atlas-year="all">${allYearsLabel}</button>` +
+      years
+        .map(
+          (y) =>
+            `<button type="button" class="atlas-filter-chip${state.atlasYearFilter === y ? ' is-active' : ''}" data-atlas-year="${escapeHtml(y)}">${escapeHtml(y)}</button>`
+        )
+        .join('');
+
+    const authorLabel = state.lang === 'zh' ? '视角：' : 'Author:';
+    const authorOptions = [
+      { key: 'all', label: state.lang === 'zh' ? '全部足迹' : 'All' },
+      { key: 'owner', label: state.lang === 'zh' ? '主编足迹' : 'Editor' }
+    ];
+    if (authors.length > 0) {
+      authorOptions.push({ key: 'guests', label: state.lang === 'zh' ? '好友明信片' : 'Friends' });
+      authors.forEach((a) => authorOptions.push({ key: a, label: `by ${a}` }));
+    }
+
+    authorWrap.innerHTML =
+      `<span class="atlas-filter-label">${authorLabel}</span>` +
+      authorOptions
+        .map(
+          (opt) =>
+            `<button type="button" class="atlas-filter-chip${state.atlasAuthorFilter === opt.key ? ' is-active' : ''}" data-atlas-author="${escapeHtml(opt.key)}">${escapeHtml(opt.label)}</button>`
+        )
+        .join('');
+
+    yearWrap.querySelectorAll('[data-atlas-year]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.atlasYearFilter = btn.dataset.atlasYear;
+        applyAtlasFilters();
+      });
+    });
+
+    authorWrap.querySelectorAll('[data-atlas-author]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.atlasAuthorFilter = btn.dataset.atlasAuthor;
+        applyAtlasFilters();
+      });
+    });
+
+    const isFiltered = state.atlasYearFilter !== 'all' || state.atlasAuthorFilter !== 'all';
+    if (summaryEl && summaryText) {
+      summaryEl.hidden = !isFiltered;
+      if (isFiltered) {
+        const matchedCount = getFilteredCities().length;
+        summaryText.textContent =
+          state.lang === 'zh'
+            ? `已筛选显示 ${matchedCount} / ${state.cities.length} 座城市`
+            : `Showing ${matchedCount} of ${state.cities.length} cities`;
+      }
+    }
+  }
+
+  function applyAtlasFilters() {
+    renderAtlasFilterBar();
+    renderStats();
+    renderCityRail();
+    renderJournalGrid();
+    renderGazetteer();
+    if (globeEngine) {
+      globeEngine.renderCities(getFilteredCities());
+    }
+  }
+
   function renderAllViews(selectedCity = null) {
+    renderAtlasFilterBar();
     renderStats();
     renderCityRail();
     renderJournalGrid();
     renderGazetteer();
     populateStudioCitySelect(selectedCity ? selectedCity.id : null);
     if (globeEngine) {
-      globeEngine.renderCities(state.cities);
+      globeEngine.renderCities(getFilteredCities());
       if (selectedCity) globeEngine.selectCity(selectedCity);
     }
     if (contactSheet) contactSheet.refresh();
   }
 
   function renderStats() {
-    const citiesCount = state.cities.length;
-    const countrySet = new Set(state.cities.map((c) => c.country && c.country.en));
-    const entriesCount = state.cities.reduce((sum, c) => sum + (Array.isArray(c.entries) ? c.entries.length : 0), 0);
+    const visibleCities = getFilteredCities();
+    const citiesCount = visibleCities.length;
+    const countrySet = new Set(visibleCities.map((c) => c.country && c.country.en).filter(Boolean));
+    const entriesCount = visibleCities.reduce((sum, c) => {
+      const entries = Array.isArray(c.entries) ? c.entries : [];
+      return sum + entries.filter(entryMatchesAtlasFilters).length;
+    }, 0);
 
     document.getElementById('stat-cities').textContent = citiesCount;
     document.getElementById('stat-countries').textContent = countrySet.size;
@@ -957,7 +1185,7 @@
     const rail = document.getElementById('city-rail');
     if (!rail) return;
 
-    const sorted = [...state.cities].sort((a, b) => Number(isCityPublished(b)) - Number(isCityPublished(a)));
+    const sorted = [...getFilteredCities()].sort((a, b) => Number(isCityPublished(b)) - Number(isCityPublished(a)));
 
     rail.innerHTML = sorted
       .map((city) => {
@@ -999,7 +1227,7 @@
     const photoCount = contactSheet ? contactSheet.getPhotoCount(city) : 0;
     const coverUrl = city.cover || (entries[0] && entries[0].cover) || '';
     const coverHtml = coverUrl
-      ? `<div class="drawer-cover"><img src="${escapeHtml(coverUrl)}" alt="${escapeHtml(cityLabel)}" data-fallback-label="${escapeHtml(cityLabel)}" /></div>`
+      ? `<div class="drawer-cover img-skeleton-wrap"><img class="img-progressive" src="${escapeHtml(coverUrl)}" alt="${escapeHtml(cityLabel)}" decoding="async" data-fallback-label="${escapeHtml(cityLabel)}" /></div>`
       : '';
 
     const timelineHtml = entries.length
@@ -1044,6 +1272,7 @@
       ${timelineHtml}
       <div class="drawer-footer-actions">
         <button type="button" class="text-btn" id="drawer-append-btn">${t('appendUpdateBtn')}</button>
+        <button type="button" class="text-btn" id="drawer-poster-btn">${state.lang === 'zh' ? '🎴 分享明信片海报' : '🎴 Share Poster'}</button>
         ${!isGuestPostcardMode() ? `<button type="button" class="text-btn" id="drawer-manage-btn">${state.lang === 'zh' ? '⚙️ 编辑 / 管理此城' : '⚙️ Manage City'}</button>` : ''}
       </div>
     `;
@@ -1064,6 +1293,10 @@
     const appendBtn = document.getElementById('drawer-append-btn');
     if (appendBtn) {
       appendBtn.addEventListener('click', () => openStudio('update', city.id));
+    }
+    const drawerPosterBtn = document.getElementById('drawer-poster-btn');
+    if (drawerPosterBtn) {
+      drawerPosterBtn.addEventListener('click', () => openPosterModalForCity(city));
     }
     const manageBtn = document.getElementById('drawer-manage-btn');
     if (manageBtn) {
@@ -1099,7 +1332,7 @@
     });
 
     const filtered = allStories
-      .filter(({ city }) => state.journalFilter === 'all' || city.region === state.journalFilter)
+      .filter(({ city, entry }) => (state.journalFilter === 'all' || city.region === state.journalFilter) && entryMatchesAtlasFilters(entry))
       .sort((a, b) => (b.entry.date || '').localeCompare(a.entry.date || ''));
 
     if (!filtered.length) {
@@ -1113,10 +1346,10 @@
         const cityLabel = localize(city.name);
         return `
           <article class="journal-card">
-            <div class="journal-cover" data-open-city="${escapeHtml(city.id)}" data-open-entry="${escapeHtml(entry.id)}">
+            <div class="journal-cover${cover ? ' img-skeleton-wrap' : ''}" data-open-city="${escapeHtml(city.id)}" data-open-entry="${escapeHtml(entry.id)}">
               ${
                 cover
-                  ? `<img src="${escapeHtml(cover)}" alt="${escapeHtml(localize(entry.title))}" loading="lazy" data-fallback-label="${escapeHtml(cityLabel)}" />`
+                  ? `<img class="img-progressive" src="${escapeHtml(cover)}" alt="${escapeHtml(localize(entry.title))}" loading="lazy" decoding="async" data-fallback-label="${escapeHtml(cityLabel)}" />`
                   : buildFallbackCover(cityLabel)
               }
             </div>
@@ -1169,7 +1402,7 @@
     if (!grid) return;
 
     const query = state.gazetteerSearch.trim().toLowerCase();
-    const filtered = state.cities.filter((city) => {
+    const filtered = getFilteredCities().filter((city) => {
       const published = isCityPublished(city);
       if (state.gazetteerStatus === 'published' && !published) return false;
       if (state.gazetteerStatus === 'footprint' && published) return false;
@@ -1251,23 +1484,77 @@
     });
   }
 
-  async function openReader(cityId, entryId, updateHash = true) {
+  function getAllPublishedStoriesSorted() {
+    const list = [];
+    state.cities.forEach((city) => {
+      if (!Array.isArray(city.entries)) return;
+      city.entries.forEach((entry) => {
+        if (entry.markdown || entry.inlineMarkdown) {
+          list.push({ city, entry });
+        }
+      });
+    });
+    return list.sort((a, b) => (b.entry.date || '').localeCompare(a.entry.date || ''));
+  }
+
+  function estimateReadingTime(rawMd = '', lang = 'zh') {
+    const plain = String(rawMd || '')
+      .replace(/!\[[^\]]*\]\([^\x29]*\)/g, '')
+      .replace(/[#>*_\x60\-]/g, ' ')
+      .trim();
+    if (!plain) return '';
+    if (lang === 'zh') {
+      const chars = plain.replace(/\s+/g, '').length;
+      const mins = Math.max(1, Math.round(chars / 350));
+      return `约 ${mins} 分钟阅读`;
+    }
+    const words = plain.split(/\s+/).filter(Boolean).length;
+    const mins = Math.max(1, Math.round(words / 200));
+    return `${mins} min read`;
+  }
+
+  function updateReaderScrollProgress() {
+    const shell = document.getElementById('reader-shell');
+    const fill = document.getElementById('reader-progress-fill');
+    if (!shell || !fill) return;
+    const maxScroll = shell.scrollHeight - shell.clientHeight;
+    const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (shell.scrollTop / maxScroll) * 100)) : 0;
+    fill.style.width = `${pct.toFixed(1)}%`;
+  }
+
+  async function openReader(cityId, entryId, updateHash = true, preserveScroll = false) {
     const city = state.cities.find((c) => c.id === cityId);
     if (!city || !Array.isArray(city.entries)) return;
     const entry = city.entries.find((e) => e.id === entryId);
     if (!entry) return;
+
+    const modal = document.getElementById('reader-modal');
+    const shell = document.getElementById('reader-shell') || modal.querySelector('.reader-shell');
+
+    let savedScrollRatio = 0;
+    if (preserveScroll && shell) {
+      const maxScroll = shell.scrollHeight - shell.clientHeight;
+      if (maxScroll > 0) {
+        savedScrollRatio = shell.scrollTop / maxScroll;
+      }
+    }
 
     state.activeReaderContext = { cityId, entryId };
     if (updateHash) {
       history.replaceState(null, '', `#/post/${encodeURIComponent(cityId)}/${encodeURIComponent(entryId)}`);
     }
 
-    const modal = document.getElementById('reader-modal');
     const articleEl = document.getElementById('reader-article');
     const topMeta = document.getElementById('reader-topbar-meta');
     const locateBtn = document.getElementById('reader-locate-btn');
+    const langBtn = document.getElementById('reader-lang-btn');
+    const posterBtn = document.getElementById('reader-poster-btn');
 
     topMeta.textContent = `${localize(city.name)} · ${localize(city.country)}`;
+    if (langBtn) langBtn.textContent = state.lang === 'zh' ? 'EN' : '中';
+    if (posterBtn) {
+      posterBtn.onclick = () => openPosterModalForEntry(city, entry);
+    }
     locateBtn.onclick = () => {
       closeReader();
       document.getElementById('atlas-hero').scrollIntoView({ behavior: 'smooth' });
@@ -1311,6 +1598,7 @@
 
     const renderedBody = window.marked ? window.marked.parse(rawMd) : `<p>${escapeHtml(rawMd)}</p>`;
     const cover = entry.coverPreviewUrl || entry.cover || city.cover || '';
+    const readTimeStr = estimateReadingTime(rawMd, state.lang);
 
     const siblingEntries = city.entries.filter((e) => e.id !== entry.id && (e.markdown || e.inlineMarkdown));
     const seriesHtml = siblingEntries.length
@@ -1334,6 +1622,41 @@
       `
       : '';
 
+    const allStories = getAllPublishedStoriesSorted();
+    const curIdx = allStories.findIndex((s) => s.city.id === city.id && s.entry.id === entry.id);
+    const prevItem = curIdx > 0 ? allStories[curIdx - 1] : null;
+    const nextItem = curIdx >= 0 && curIdx < allStories.length - 1 ? allStories[curIdx + 1] : null;
+
+    const prevNextHtml =
+      prevItem || nextItem
+        ? `
+          <nav class="article-prev-next" aria-label="Chapter Navigation">
+            ${
+              prevItem
+                ? `
+                  <button type="button" class="prev-next-card is-prev" data-nav-city="${escapeHtml(prevItem.city.id)}" data-nav-entry="${escapeHtml(prevItem.entry.id)}">
+                    <span class="prev-next-dir">${t('prevStopLabel')}</span>
+                    <span class="prev-next-title">${escapeHtml(localize(prevItem.entry.title))}</span>
+                    <span class="prev-next-meta">${escapeHtml(localize(prevItem.city.name))} · ${escapeHtml(prevItem.entry.date || '')}</span>
+                  </button>
+                `
+                : '<div></div>'
+            }
+            ${
+              nextItem
+                ? `
+                  <button type="button" class="prev-next-card is-next" data-nav-city="${escapeHtml(nextItem.city.id)}" data-nav-entry="${escapeHtml(nextItem.entry.id)}">
+                    <span class="prev-next-dir">${t('nextStopLabel')}</span>
+                    <span class="prev-next-title">${escapeHtml(localize(nextItem.entry.title))}</span>
+                    <span class="prev-next-meta">${escapeHtml(localize(nextItem.city.name))} · ${escapeHtml(nextItem.entry.date || '')}</span>
+                  </button>
+                `
+                : '<div></div>'
+            }
+          </nav>
+        `
+        : '';
+
     articleEl.innerHTML = `
       <div class="article-kicker">${escapeHtml(localize(city.name))} · ${escapeHtml(localize(city.country))}</div>
       <h1 class="article-title">${escapeHtml(localize(entry.title))}</h1>
@@ -1341,12 +1664,21 @@
         <span>${escapeHtml(entry.date || '')}</span>
         ${entry.season ? `<span>${escapeHtml(localize(entry.season))}</span>` : ''}${entry.author ? `<span class="author-credit">by ${escapeHtml(entry.author)}</span>` : ''}
         <span>${formatCoords(city.lat, city.lng)}</span>
+        ${readTimeStr ? `<span>${escapeHtml(readTimeStr)}</span>` : ''}
       </div>
       ${usedFallbackLang ? `<div class="article-lang-notice">${t('langFallbackNotice')}</div>` : ''}
-      ${cover ? `<img class="article-hero-img" src="${escapeHtml(cover)}" alt="${escapeHtml(localize(entry.title))}" />` : ''}
+      ${cover ? `<div class="img-skeleton-wrap" style="border-radius:6px;margin-bottom:2.25rem;"><img class="article-hero-img img-progressive" style="margin-bottom:0;" src="${escapeHtml(cover)}" alt="${escapeHtml(localize(entry.title))}" decoding="async" /></div>` : ''}
       <div class="prose">${renderedBody}</div>
       ${seriesHtml}
+      ${prevNextHtml}
     `;
+
+    articleEl.querySelectorAll('.prose img').forEach((img) => {
+      img.classList.add('img-progressive');
+      img.setAttribute('loading', 'lazy');
+      img.setAttribute('decoding', 'async');
+    });
+    enhanceProgressiveImages(articleEl);
 
     articleEl.querySelectorAll('img').forEach((img) => {
       img.addEventListener('click', () => openLightboxSingle(img.src, img.alt));
@@ -1355,11 +1687,27 @@
     articleEl.querySelectorAll('[data-series-entry]').forEach((card) => {
       card.addEventListener('click', () => {
         openReader(card.dataset.seriesCity, card.dataset.seriesEntry);
-        modal.querySelector('.reader-shell').scrollTop = 0;
       });
     });
 
-    modal.querySelector('.reader-shell').scrollTop = 0;
+    articleEl.querySelectorAll('[data-nav-entry]').forEach((card) => {
+      card.addEventListener('click', () => {
+        openReader(card.dataset.navCity, card.dataset.navEntry);
+      });
+    });
+
+    if (shell) {
+      if (preserveScroll && savedScrollRatio > 0) {
+        requestAnimationFrame(() => {
+          const newMax = shell.scrollHeight - shell.clientHeight;
+          shell.scrollTop = Math.round(savedScrollRatio * Math.max(0, newMax));
+          updateReaderScrollProgress();
+        });
+      } else {
+        shell.scrollTop = 0;
+        updateReaderScrollProgress();
+      }
+    }
   }
 
   function closeReader() {
@@ -1368,12 +1716,128 @@
     modal.setAttribute('aria-hidden', 'true');
     document.body.classList.remove('modal-open');
     state.activeReaderContext = null;
+    const fill = document.getElementById('reader-progress-fill');
+    if (fill) fill.style.width = '0%';
     if (window.location.hash.startsWith('#/post/')) {
       history.replaceState(null, '', window.location.pathname + window.location.search);
     }
   }
 
-  // ---------- Enhanced Lightbox ----------
+  // ---------- v2.5 Editorial Postcard Poster Share Modal ----------
+  function buildShareUrlForPoster(ctx) {
+    const base = `${window.location.origin}${window.location.pathname}`;
+    if (ctx.entry) {
+      return `${base}#/post/${encodeURIComponent(ctx.city.id)}/${encodeURIComponent(ctx.entry.id)}`;
+    }
+    return `${base}#/city/${encodeURIComponent(ctx.city.id)}`;
+  }
+
+  function openPosterModalForCity(city) {
+    if (!city) return;
+    const latestEntry = Array.isArray(city.entries) && city.entries.length ? city.entries[0] : null;
+    state.posterContext = { city, entry: null, fallbackEntry: latestEntry };
+    state.posterLang = state.lang;
+    openPosterModal();
+  }
+
+  function openPosterModalForEntry(city, entry) {
+    if (!city || !entry) return;
+    state.posterContext = { city, entry, fallbackEntry: entry };
+    state.posterLang = state.lang;
+    openPosterModal();
+  }
+
+  async function openPosterModal() {
+    const modal = document.getElementById('poster-modal');
+    if (!modal || !state.posterContext) return;
+    modal.classList.add('is-open');
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('modal-open');
+
+    const statusEl = document.getElementById('poster-status');
+    if (statusEl) statusEl.textContent = '';
+
+    await renderPosterPreview();
+  }
+
+  function closePosterModal() {
+    const modal = document.getElementById('poster-modal');
+    if (!modal) return;
+    modal.classList.remove('is-open');
+    modal.setAttribute('aria-hidden', 'true');
+    if (
+      !document.getElementById('reader-modal').classList.contains('is-open') &&
+      !document.getElementById('studio-modal').classList.contains('is-open')
+    ) {
+      document.body.classList.remove('modal-open');
+    }
+  }
+
+  async function renderPosterPreview() {
+    if (!posterGen || !state.posterContext) return;
+    const loadingEl = document.getElementById('poster-loading');
+    const imgEl = document.getElementById('poster-preview-img');
+    const langToggleBtn = document.getElementById('poster-lang-toggle');
+
+    const pLang = state.posterLang || state.lang;
+    if (langToggleBtn) langToggleBtn.textContent = pLang === 'zh' ? 'EN' : '中';
+
+    document.querySelectorAll('[data-poster-style]').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.posterStyle === state.posterStyle);
+    });
+
+    if (loadingEl) loadingEl.hidden = false;
+    if (imgEl) imgEl.hidden = true;
+
+    const { city, entry, fallbackEntry } = state.posterContext;
+    const loc = (obj, fb = '') => {
+      if (!obj) return fb;
+      if (typeof obj === 'string') return obj;
+      return obj[pLang] || obj.zh || obj.en || fb;
+    };
+
+    const refEntry = entry || fallbackEntry;
+    const coverUrl =
+      (entry && (entry.coverPreviewUrl || entry.cover)) ||
+      city.cover ||
+      (refEntry && refEntry.cover) ||
+      (Array.isArray(city.photos) && city.photos[0] && (city.photos[0].previewDataUrl || city.photos[0].src)) ||
+      '';
+
+    const shareUrl = buildShareUrlForPoster(state.posterContext);
+    const title = entry ? loc(entry.title, loc(city.name)) : loc(city.name);
+    const excerpt = entry ? loc(entry.excerpt, loc(city.tagline)) : loc(city.tagline);
+    const date = (entry && entry.date) || (refEntry && refEntry.date) || new Date().toISOString().slice(0, 10);
+    const author = (entry && entry.author) || (refEntry && refEntry.author) || '';
+
+    try {
+      const dataUrl = await posterGen.generate({
+        style: state.posterStyle,
+        lang: pLang,
+        cityName: loc(city.name),
+        countryName: loc(city.country),
+        coords: formatCoords(city.lat, city.lng),
+        title,
+        excerpt,
+        date,
+        author,
+        coverUrl,
+        shareUrl
+      });
+      state.posterDataUrl = dataUrl;
+      if (imgEl) {
+        imgEl.src = dataUrl;
+        imgEl.hidden = false;
+      }
+      if (loadingEl) loadingEl.hidden = true;
+    } catch (err) {
+      if (loadingEl) {
+        loadingEl.textContent = pLang === 'zh' ? `海报生成失败：${err.message}` : `Poster error: ${err.message}`;
+      }
+    }
+  }
+
+    // ---------- Enhanced Lightbox ----------
   function openLightboxSingle(src, caption = '') {
     openLightboxRoll([{ src, caption, exif: null, film: '' }], 0);
   }
@@ -5013,6 +5477,13 @@
       if (parts.length >= 2) {
         openReader(decodeURIComponent(parts[0]), decodeURIComponent(parts[1]), false);
       }
+    } else if (hash.startsWith('#/city/')) {
+      const cityId = decodeURIComponent(hash.replace('#/city/', '').split('/')[0] || '');
+      const city = state.cities.find((c) => c.id === cityId);
+      if (city) {
+        renderCityDrawer(city);
+        if (globeEngine) globeEngine.selectCity(city);
+      }
     }
   }
 
@@ -5113,6 +5584,87 @@
     document.getElementById('reader-modal').addEventListener('click', (e) => {
       if (e.target.id === 'reader-modal') closeReader();
     });
+
+    const readerShellEl = document.getElementById('reader-shell');
+    if (readerShellEl) {
+      readerShellEl.addEventListener('scroll', updateReaderScrollProgress, { passive: true });
+    }
+
+    const readerLangBtn = document.getElementById('reader-lang-btn');
+    if (readerLangBtn) {
+      readerLangBtn.addEventListener('click', () => {
+        applyLanguage(state.lang === 'zh' ? 'en' : 'zh');
+      });
+    }
+
+    const resetAtlasBtn = document.getElementById('btn-reset-atlas-filters');
+    if (resetAtlasBtn) {
+      resetAtlasBtn.addEventListener('click', () => {
+        state.atlasYearFilter = 'all';
+        state.atlasAuthorFilter = 'all';
+        applyAtlasFilters();
+      });
+    }
+
+    // Poster Share Modal Controls
+    const posterCloseBtn = document.getElementById('poster-close');
+    if (posterCloseBtn) posterCloseBtn.addEventListener('click', closePosterModal);
+    const posterModalEl = document.getElementById('poster-modal');
+    if (posterModalEl) {
+      posterModalEl.addEventListener('click', (e) => {
+        if (e.target.id === 'poster-modal') closePosterModal();
+      });
+    }
+    document.querySelectorAll('[data-poster-style]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.posterStyle = btn.dataset.posterStyle;
+        renderPosterPreview();
+      });
+    });
+    const posterLangBtn = document.getElementById('poster-lang-toggle');
+    if (posterLangBtn) {
+      posterLangBtn.addEventListener('click', () => {
+        state.posterLang = (state.posterLang || state.lang) === 'zh' ? 'en' : 'zh';
+        renderPosterPreview();
+      });
+    }
+    const posterDlBtn = document.getElementById('btn-poster-download');
+    if (posterDlBtn) {
+      posterDlBtn.addEventListener('click', () => {
+        if (!state.posterDataUrl || !state.posterContext) return;
+        const a = document.createElement('a');
+        a.href = state.posterDataUrl;
+        a.download = `lancito-${state.posterContext.city.id}-${state.posterStyle}.png`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        const st = document.getElementById('poster-status');
+        if (st) {
+          st.classList.add('is-success');
+          st.textContent = state.lang === 'zh' ? '✓ 高清明信片海报已开始下载！' : '✓ Poster PNG download started!';
+        }
+      });
+    }
+    const posterCopyBtn = document.getElementById('btn-poster-copy-link');
+    if (posterCopyBtn) {
+      posterCopyBtn.addEventListener('click', async () => {
+        if (!state.posterContext) return;
+        const url = buildShareUrlForPoster(state.posterContext);
+        const st = document.getElementById('poster-status');
+        try {
+          await navigator.clipboard.writeText(url);
+          if (st) {
+            st.classList.add('is-success');
+            st.textContent = state.lang === 'zh' ? '✓ 已复制直达分享链接，可直接发微信！' : '✓ Direct link copied!';
+          }
+        } catch (_) {
+          if (st) {
+            st.classList.remove('is-success');
+            st.textContent = url;
+          }
+        }
+      });
+    }
 
     document.getElementById('lightbox-close').addEventListener('click', closeLightbox);
     document.getElementById('lightbox-prev').addEventListener('click', (e) => {
@@ -5651,6 +6203,8 @@
       if (e.key !== 'Escape') return;
       if (lbOpen) {
         closeLightbox();
+      } else if (document.getElementById('poster-modal').classList.contains('is-open')) {
+        closePosterModal();
       } else if (document.getElementById('reader-modal').classList.contains('is-open')) {
         closeReader();
       } else if (state.mdFullscreen) {
@@ -5670,6 +6224,7 @@
   async function init() {
     ghSync = new window.LancitoGitHubSync();
     translator = new window.LancitoTranslator();
+    if (window.LancitoPosterGenerator) posterGen = new window.LancitoPosterGenerator();
     translator.setRelayProvider({
       isAvailable: () => Boolean(
         ghSync &&

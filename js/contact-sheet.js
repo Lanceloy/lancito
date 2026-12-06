@@ -395,8 +395,8 @@ class LancitoContactSheet {
           return `
             <article class="polaroid-card" style="--tilt: ${tilt}deg" data-frame-index="${idx}" tabindex="0">
               <span class="polaroid-tape" aria-hidden="true"></span>
-              <div class="polaroid-photo-box">
-                <img src="${this.escapeHtml(src)}" alt="${this.escapeHtml(caption)}" loading="lazy" />
+              <div class="polaroid-photo-box img-skeleton-wrap">
+                <img class="img-progressive" src="${this.escapeHtml(src)}" alt="${this.escapeHtml(caption)}" loading="lazy" decoding="async" />
                 <span class="polaroid-frame-stamp">${frameCode}</span>
               </div>
               <div class="polaroid-chin">
@@ -419,8 +419,8 @@ class LancitoContactSheet {
               <span>${this.escapeHtml(filmName)}</span>
               <span>▸ ${frameCode}</span>
             </div>
-            <div class="film-photo-box">
-              <img src="${this.escapeHtml(src)}" alt="${this.escapeHtml(caption)}" loading="lazy" />
+            <div class="film-photo-box img-skeleton-wrap">
+              <img class="img-progressive" src="${this.escapeHtml(src)}" alt="${this.escapeHtml(caption)}" loading="lazy" decoding="async" />
             </div>
             <div class="film-edge-strip">
               <span>LANCITO ARCHIVE</span>
@@ -461,6 +461,22 @@ class LancitoContactSheet {
           openFrame();
         }
       });
+    });
+
+    // Smooth progressive fade-in + skeleton release for every loaded frame
+    this.gridEl.querySelectorAll('img.img-progressive').forEach((img, idx) => {
+      const wrap = img.closest('.img-skeleton-wrap');
+      const reveal = () => {
+        img.classList.add('is-loaded');
+        if (wrap) wrap.classList.add('is-loaded');
+      };
+      img.style.transitionDelay = `${Math.min(idx, 8) * 35}ms`;
+      if (img.complete && img.naturalWidth > 0) {
+        requestAnimationFrame(reveal);
+      } else {
+        img.addEventListener('load', reveal, { once: true });
+        img.addEventListener('error', reveal, { once: true });
+      }
     });
 
     // Trigger background auto-EXIF scan for any photo missing focal length or aperture

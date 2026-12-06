@@ -13,16 +13,12 @@
   <meta property="og:title" content="Lancito — Personal Travelogue &amp; Memory Atlas" />
   <meta property="og:description" content="转动地球，重返巴黎、博洛尼亚、上海等 22 座城市的纸媒风格旅行记忆。" />
   <meta property="og:url" content="https://lanceloy.github.io/lancito/" />
-  <meta property="og:image" content="https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=1200&q=80" />
   <meta name="twitter:card" content="summary_large_image" />
 
   <!-- GEO & AI Index Link -->
   <link rel="alternate" type="text/plain" title="LLMs.txt" href="./llms.txt" />
 
-  <!-- Editorial Typography: Cormorant Garamond + Noto Serif SC + Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Inter:wght@300;400;500;600&family=Noto+Sans+SC:wght@300;400;500&family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Local-First Editorial Typography (Zero External Google Fonts Blocking in Mainland China) -->
 
   <!-- Relative Stylesheet Path for GitHub Pages Sub-Repository -->
   <link rel="stylesheet" href="./css/style.css" />
@@ -158,6 +154,16 @@
             <button type="button" class="chip-btn" id="btn-toggle-rotate" data-i18n="btnRotatePause">暂停自转</button>
             <button type="button" class="chip-btn" id="btn-toggle-map-mode" data-i18n="btnMode2D">切换 2D 地图</button>
           </div>
+
+          <!-- Atlas Year & Author Filter Bar (v2.5) -->
+          <div class="atlas-filter-bar" id="atlas-filter-bar" aria-label="Filter Atlas by Year and Author">
+            <div class="atlas-filter-row" id="atlas-year-filters"></div>
+            <div class="atlas-filter-row" id="atlas-author-filters"></div>
+            <div class="atlas-filter-summary" id="atlas-filter-summary" hidden>
+              <span id="atlas-filter-summary-text"></span>
+              <button type="button" class="text-btn" id="btn-reset-atlas-filters" data-i18n="resetAtlasFilters">重置筛选</button>
+            </div>
+          </div>
         </div>
 
         <!-- Right Interactive 3D Globe Canvas Stage -->
@@ -276,14 +282,22 @@
 
   <!-- EDITORIAL ARTICLE READER MODAL -->
   <div class="modal-backdrop reader-modal" id="reader-modal" aria-hidden="true" role="dialog" aria-modal="true">
-    <div class="reader-shell">
+    <div class="reader-shell" id="reader-shell">
       <header class="reader-topbar">
         <button type="button" class="text-btn" id="reader-close">
           ← <span data-i18n="readerBack">返回地球仪</span>
         </button>
         <div class="reader-topbar-meta" id="reader-topbar-meta"></div>
         <div class="reader-topbar-actions">
+          <button type="button" class="chip-btn" id="reader-lang-btn" title="Switch Language">EN</button>
+          <button type="button" class="chip-btn reader-poster-btn" id="reader-poster-btn">
+            <span aria-hidden="true">🎴</span>
+            <span data-i18n="btnSharePoster">生成海报</span>
+          </button>
           <button type="button" class="chip-btn" id="reader-locate-btn" data-i18n="locateOnGlobe">在地球上定位</button>
+        </div>
+        <div class="reader-progress-track" aria-hidden="true">
+          <div class="reader-progress-fill" id="reader-progress-fill"></div>
         </div>
       </header>
       <article class="reader-article" id="reader-article"></article>
@@ -987,17 +1001,56 @@
     </div>
   </div>
 
-  <!-- Zero-Build Modern Static Libraries (jsDelivr primary + unpkg automatic fallback) -->
-  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js" onerror="this.onerror=null;var s=document.createElement('script');s.src='https://unpkg.com/topojson-client@3.1.0/dist/topojson-client.min.js';document.head.appendChild(s);"></script>
-  <script src="https://cdn.jsdelivr.net/npm/globe.gl@2.32.1/dist/globe.gl.min.js" onerror="this.onerror=null;var s=document.createElement('script');s.src='https://unpkg.com/globe.gl@2.32.1/dist/globe.gl.min.js';document.head.appendChild(s);"></script>
-  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js" onerror="this.onerror=null;var s=document.createElement('script');s.src='https://unpkg.com/marked@12.0.2/marked.min.js';document.head.appendChild(s);"></script>
-  <script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/lite.umd.js" onerror="this.onerror=null;var s=document.createElement('script');s.src='https://unpkg.com/exifr@7.1.3/dist/lite.umd.js';document.head.appendChild(s);"></script>
+  <!-- EDITORIAL POSTCARD SHARE POSTER MODAL (WeChat / Social Media Ready) -->
+  <div class="modal-backdrop poster-modal" id="poster-modal" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="poster-shell">
+      <header class="poster-header">
+        <div>
+          <span class="section-kicker">LANCITO POSTCARD SHARE</span>
+          <h2 class="poster-title" data-i18n="posterModalTitle">杂志明信片海报</h2>
+        </div>
+        <button type="button" class="drawer-close" id="poster-close" aria-label="Close Poster">×</button>
+      </header>
+
+      <div class="poster-body">
+        <div class="poster-controls">
+          <div class="poster-style-switch" role="group" aria-label="Poster Style">
+            <button type="button" class="chip-btn is-active" data-poster-style="warm" data-i18n="posterStyleWarm">暖纸杂志 · Kinfolk</button>
+            <button type="button" class="chip-btn" data-poster-style="film" data-i18n="posterStyleFilm">暗房胶片 · Film</button>
+          </div>
+          <button type="button" class="chip-btn" id="poster-lang-toggle" title="Toggle Poster Language">EN</button>
+        </div>
+
+        <div class="poster-preview-stage" id="poster-preview-stage">
+          <div class="poster-loading" id="poster-loading" data-i18n="posterGenerating">正在排印高清杂志明信片...</div>
+          <img id="poster-preview-img" class="poster-preview-img" src="" alt="Lancito Share Poster" hidden />
+        </div>
+
+        <p class="poster-wechat-hint" data-i18n="posterWechatHint">
+          📱 微信 / 手机端可直接<strong>长按上方海报</strong>保存或转发给好友，扫码即直达地球仪对应城市。
+        </p>
+
+        <div class="poster-actions">
+          <button type="button" class="primary-btn" id="btn-poster-download" data-i18n="posterDownloadBtn">⬇ 下载高清海报 (PNG)</button>
+          <button type="button" class="secondary-btn" id="btn-poster-copy-link" data-i18n="posterCopyLinkBtn">🔗 复制直达链接</button>
+        </div>
+        <p class="studio-status" id="poster-status" aria-live="polite"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Same-Origin Localized Vendor Libraries (Served directly from ./vendor/ or Cloudflare Edge Cache Proxy) -->
+  <script src="./vendor/topojson-client.min.js" onerror="if(location.protocol==='file:'){this.onerror=null;var s=document.createElement('script');s.src='https://unpkg.com/topojson-client@3.1.0/dist/topojson-client.min.js';document.head.appendChild(s);}"></script>
+  <script src="./vendor/globe.gl.min.js" onerror="if(location.protocol==='file:'){this.onerror=null;var s=document.createElement('script');s.src='https://unpkg.com/globe.gl@2.32.1/dist/globe.gl.min.js';document.head.appendChild(s);}"></script>
+  <script src="./vendor/marked.min.js" onerror="if(location.protocol==='file:'){this.onerror=null;var s=document.createElement('script');s.src='https://unpkg.com/marked@12.0.2/marked.min.js';document.head.appendChild(s);}"></script>
+  <script src="./vendor/exifr.lite.umd.js" onerror="if(location.protocol==='file:'){this.onerror=null;var s=document.createElement('script');s.src='https://unpkg.com/exifr@7.1.3/dist/lite.umd.js';document.head.appendChild(s);}"></script>
 
   <!-- Relative Application Scripts -->
   <script src="./js/globe.js"></script>
   <script src="./js/contact-sheet.js"></script>
   <script src="./js/github-sync.js"></script>
   <script src="./js/translator.js"></script>
+  <script src="./js/poster.js"></script>
   <script src="./js/app.js"></script>
 </body>
 </html>

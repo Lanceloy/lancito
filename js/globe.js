@@ -118,9 +118,10 @@ class LancitoGlobe {
       if (typeof window.Globe === 'function') return true;
       if (!injectedBackup && Date.now() - start > 2000) {
         injectedBackup = true;
-        this.loadExternalScript('https://unpkg.com/globe.gl@2.32.1/dist/globe.gl.min.js');
+        const isFile = window.location.protocol === 'file:';
+        this.loadExternalScript(isFile ? 'https://unpkg.com/globe.gl@2.32.1/dist/globe.gl.min.js' : './vendor/globe.gl.min.js');
         if (typeof window.topojson === 'undefined') {
-          this.loadExternalScript('https://unpkg.com/topojson-client@3.1.0/dist/topojson-client.min.js');
+          this.loadExternalScript(isFile ? 'https://unpkg.com/topojson-client@3.1.0/dist/topojson-client.min.js' : './vendor/topojson-client.min.js');
         }
       }
       await new Promise((r) => setTimeout(r, 180));
@@ -867,10 +868,17 @@ class LancitoGlobe {
 
   async fetchWorldGeometry() {
     if (this.countries && this.countries.length) return this.countries;
-    const urls = [
-      'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json',
-      'https://unpkg.com/world-atlas@2/countries-110m.json'
-    ];
+    const urls =
+      window.location.protocol === 'file:'
+        ? [
+            './vendor/countries-110m.json',
+            'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json',
+            'https://unpkg.com/world-atlas@2/countries-110m.json'
+          ]
+        : [
+            './vendor/countries-110m.json',
+            'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json'
+          ];
 
     for (const url of urls) {
       try {
