@@ -341,14 +341,14 @@
     <div class="studio-shell">
       <header class="studio-header">
         <div>
-          <span class="section-kicker">LANCITO PUBLISHING STUDIO</span>
-          <h2 class="studio-title" data-i18n="studioTitle">足迹与游记更新工坊</h2>
+          <span class="section-kicker" id="studio-kicker">LANCITO PUBLISHING STUDIO</span>
+          <h2 class="studio-title" id="studio-title" data-i18n="studioTitle">足迹与游记更新工坊</h2>
         </div>
         <button type="button" class="drawer-close" id="studio-close" aria-label="Close Studio">×</button>
       </header>
 
       <div class="studio-body">
-        <p class="studio-intro" data-i18n="studioIntro">
+        <p class="studio-intro" id="studio-intro" data-i18n="studioIntro">
           配置一次 GitHub 令牌后，即可在网页端<strong>直接上传实拍照片、发布游记并同步上线</strong>，无需再手动下载替换文件。也随时支持仅本地预览或导出备份。
         </p>
 
@@ -359,10 +359,13 @@
               <span class="gh-dot" id="relay-status-dot" aria-hidden="true"></span>
               <span class="gh-sync-label" id="relay-status-label" data-i18n="relayDetected">☁️ 云端安全中转已就绪（密钥已隐藏在服务端）</span>
             </div>
-            <span class="relay-role-badge" id="relay-role-badge" hidden></span>
+            <div class="relay-header-right">
+              <span class="relay-role-badge" id="relay-role-badge" hidden></span>
+              <button type="button" class="text-btn relay-toggle-body-btn" id="btn-relay-toggle-body" hidden data-i18n="relaySwitchAccount">修改署名 / 切换口令</button>
+            </div>
           </div>
 
-          <div class="relay-auth-body">
+          <div class="relay-auth-body" id="relay-auth-body">
             <div class="form-grid">
               <label class="form-field">
                 <span data-i18n="relayPasscodeLabel">站长发布口令 / 好友投稿邀请码 *</span>
@@ -377,7 +380,7 @@
               </label>
             </div>
 
-            <label class="gh-checkbox-row">
+            <label class="gh-checkbox-row admin-only-control">
               <input type="checkbox" id="relay-compress" checked />
               <span data-i18n="ghCompressLabel">上传前智能压缩大图至 2K（自动保留已读取的 EXIF 焦段与光圈，加载更快）</span>
             </label>
@@ -385,13 +388,35 @@
             <div class="gh-sync-actions">
               <button type="button" class="secondary-btn" id="btn-relay-verify" data-i18n="relayVerifyBtn">验证并保存口令</button>
               <button type="button" class="text-btn danger-text" id="btn-relay-clear" data-i18n="relayClearBtn">清除本地口令</button>
-              <button type="button" class="text-btn relay-switch-legacy" id="btn-toggle-legacy-gh" data-i18n="relaySwitchLegacy">高级：使用本地 GitHub 令牌</button>
+              <button type="button" class="text-btn relay-switch-legacy admin-only-control" id="btn-toggle-legacy-gh" data-i18n="relaySwitchLegacy">高级：使用本地 GitHub 令牌</button>
             </div>
 
-            <p class="gh-security-note" data-i18n="relaySecurityNote">
+            <p class="gh-security-note" id="relay-security-note" data-i18n="relaySecurityNote">
               🛡️ 站长口令将直接发布上线；好友邀请码提交后会自动生成审核单 (Pull Request)，经站长批准后才会展示到主站。
             </p>
             <p class="gh-test-status" id="relay-test-status" aria-live="polite"></p>
+
+            <!-- Admin-Only Magic Invite Link Generator -->
+            <details class="admin-invite-box" id="admin-invite-panel" hidden>
+              <summary class="admin-invite-summary" data-i18n="adminInviteSummary">✉️ 生成好友魔法邀请链接（微信直发，免输口令）</summary>
+              <div class="admin-invite-body">
+                <div class="form-grid">
+                  <label class="form-field">
+                    <span data-i18n="adminInviteCodeLabel">好友邀请码（你在 Cloudflare 设置的 GUEST_PASSCODES）</span>
+                    <input type="text" id="admin-invite-code" class="editorial-input" placeholder="例如：2026" autocomplete="off" />
+                  </label>
+                  <label class="form-field">
+                    <span data-i18n="adminInviteNameLabel">好友昵称（可选，打开链接自动带入署名）</span>
+                    <input type="text" id="admin-invite-name" class="editorial-input" placeholder="例如：ZYF" autocomplete="off" />
+                  </label>
+                </div>
+                <div class="admin-invite-actions">
+                  <button type="button" class="secondary-btn" id="btn-copy-magic-link" data-i18n="btnCopyMagicLink">📋 一键复制专属邀请链接</button>
+                  <span class="admin-invite-status" id="admin-invite-status" aria-live="polite"></span>
+                </div>
+                <input type="text" id="admin-invite-preview" class="editorial-input admin-invite-preview" readonly hidden aria-label="Generated Invite Link" />
+              </div>
+            </details>
           </div>
         </div>
 
@@ -471,7 +496,7 @@
             <div class="form-field full geocode-box">
               <span data-i18n="fieldCityLookup">自动查询城市经纬度（输入中/英文城市名或景点，回车或点击查询）</span>
               <div class="geocode-bar">
-                <input type="search" id="new-city-lookup" class="editorial-input" autocomplete="off" placeholder="例如：汉堡、京都、苏黎世、Hallstatt..." data-i18n-placeholder="lookupPlaceholder" />
+                <input type="search" id="new-city-lookup" class="editorial-input" autocomplete="off" placeholder="例如：张家界、汉堡、京都、Hallstatt..." data-i18n-placeholder="lookupPlaceholder" />
                 <button type="button" class="secondary-btn geocode-btn" id="btn-geocode-city">
                   <span aria-hidden="true">⌖</span>
                   <span data-i18n="btnGeocode">自动查坐标</span>
@@ -479,46 +504,57 @@
               </div>
               <div class="geocode-status" id="geocode-status" aria-live="polite"></div>
               <div class="geocode-results" id="geocode-results" hidden></div>
+
+              <!-- Compact located summary pill (especially clean in Guest Postcard Mode) -->
+              <div class="city-located-pill" id="new-city-located-pill" hidden>
+                <span class="located-pill-text" id="new-city-located-text"></span>
+                <button type="button" class="text-btn located-pill-toggle" id="btn-toggle-city-tech" data-i18n="btnTweakCoords">微调坐标 ▾</button>
+              </div>
             </div>
 
-            <label class="form-field">
-              <span data-i18n="fieldCityZh">城市中文名 *</span>
-              <input type="text" id="new-city-zh" class="editorial-input" autocomplete="off" placeholder="例如：京都" />
-            </label>
-            <label class="form-field">
-              <span data-i18n="fieldCityEn">城市英文名 *</span>
-              <input type="text" id="new-city-en" class="editorial-input" autocomplete="off" placeholder="e.g. Kyoto" />
-            </label>
-            <label class="form-field">
-              <span data-i18n="fieldCountryZh">国家中文 *</span>
-              <input type="text" id="new-country-zh" class="editorial-input" autocomplete="off" placeholder="例如：日本" />
-            </label>
-            <label class="form-field">
-              <span data-i18n="fieldCountryEn">国家英文 *</span>
-              <input type="text" id="new-country-en" class="editorial-input" autocomplete="off" placeholder="e.g. Japan" />
-            </label>
-            <label class="form-field">
-              <span data-i18n="fieldLat">纬度 Latitude *</span>
-              <input type="number" step="0.0001" id="new-city-lat" class="editorial-input" autocomplete="off" placeholder="上方自动查坐标填入" />
-            </label>
-            <label class="form-field">
-              <span data-i18n="fieldLng">经度 Longitude *</span>
-              <input type="number" step="0.0001" id="new-city-lng" class="editorial-input" autocomplete="off" placeholder="上方自动查坐标填入" />
-            </label>
-            <label class="form-field">
-              <span data-i18n="fieldRegion">所属大洲</span>
-              <select id="new-city-region" class="editorial-input">
-                <option value="europe">Europe / 欧洲</option>
-                <option value="asia">Asia / 亚洲</option>
-                <option value="americas">Americas / 美洲</option>
-                <option value="other">Other / 其他</option>
-              </select>
-            </label>
-            <label class="form-field">
+            <div class="form-field full new-city-tech-wrap" id="new-city-tech-fields">
+              <div class="form-grid">
+                <label class="form-field">
+                  <span data-i18n="fieldCityZh">城市中文名 *</span>
+                  <input type="text" id="new-city-zh" class="editorial-input" autocomplete="off" placeholder="例如：京都" />
+                </label>
+                <label class="form-field">
+                  <span data-i18n="fieldCityEn">城市英文名 *</span>
+                  <input type="text" id="new-city-en" class="editorial-input" autocomplete="off" placeholder="e.g. Kyoto" />
+                </label>
+                <label class="form-field">
+                  <span data-i18n="fieldCountryZh">国家中文 *</span>
+                  <input type="text" id="new-country-zh" class="editorial-input" autocomplete="off" placeholder="例如：日本" />
+                </label>
+                <label class="form-field">
+                  <span data-i18n="fieldCountryEn">国家英文 *</span>
+                  <input type="text" id="new-country-en" class="editorial-input" autocomplete="off" placeholder="e.g. Japan" />
+                </label>
+                <label class="form-field">
+                  <span data-i18n="fieldLat">纬度 Latitude *</span>
+                  <input type="number" step="0.0001" id="new-city-lat" class="editorial-input" autocomplete="off" placeholder="上方自动查坐标填入" />
+                </label>
+                <label class="form-field">
+                  <span data-i18n="fieldLng">经度 Longitude *</span>
+                  <input type="number" step="0.0001" id="new-city-lng" class="editorial-input" autocomplete="off" placeholder="上方自动查坐标填入" />
+                </label>
+                <label class="form-field full">
+                  <span data-i18n="fieldRegion">所属大洲</span>
+                  <select id="new-city-region" class="editorial-input">
+                    <option value="europe">Europe / 欧洲</option>
+                    <option value="asia">Asia / 亚洲</option>
+                    <option value="americas">Americas / 美洲</option>
+                    <option value="other">Other / 其他</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+
+            <label class="form-field full lang-field-zh">
               <span data-i18n="fieldTaglineZh">城市一句话印象（中）</span>
-              <input type="text" id="new-tagline-zh" class="editorial-input" autocomplete="off" placeholder="鸭川晚风与寺庙檐角" />
+              <input type="text" id="new-tagline-zh" class="editorial-input" autocomplete="off" placeholder="鸭川晚风与寺庙檐角（可选）" />
             </label>
-            <label class="form-field full">
+            <label class="form-field full lang-field-en">
               <span data-i18n="fieldTaglineEn">城市一句话印象（英 · 留空则发布时自动翻译）</span>
               <input type="text" id="new-tagline-en" class="editorial-input" autocomplete="off" placeholder="Leave blank to auto-translate from Chinese" />
             </label>
@@ -550,20 +586,20 @@
                 </label>
               </div>
 
-              <label class="form-field full">
+              <label class="form-field full admin-only-control" id="photo-src-field">
                 <span data-i18n="fieldPhotoSrc">图片路径或外链 URL *（本地照片请放入仓库 assets/images/ 目录）</span>
                 <input type="text" id="photo-src" class="editorial-input" placeholder="./assets/images/paris-01.jpg 或 https://..." />
               </label>
 
-              <label class="form-field">
+              <label class="form-field lang-field-zh">
                 <span data-i18n="fieldPhotoCaptionZh">照片图注（中文）</span>
                 <input type="text" id="photo-caption-zh" class="editorial-input" placeholder="例如：午后四点的左岸旧书摊" />
               </label>
-              <label class="form-field">
+              <label class="form-field lang-field-en">
                 <span data-i18n="fieldPhotoCaptionEn">Caption (English · 留空自动翻译)</span>
                 <input type="text" id="photo-caption-en" class="editorial-input" placeholder="Leave blank to auto-translate" />
               </label>
-              <div class="form-field full translate-inline-row">
+              <div class="form-field full translate-inline-row admin-only-control">
                 <button type="button" class="chip-btn translate-chip-btn" id="btn-auto-translate-photo">
                   <span aria-hidden="true">✨</span>
                   <span data-i18n="btnAutoTranslateCaption">一键互译补全图注</span>
@@ -574,43 +610,48 @@
                 </button>
               </div>
 
-              <label class="form-field">
-                <span data-i18n="fieldPhotoDate">拍摄日期</span>
-                <input type="date" id="photo-date" class="editorial-input" />
-              </label>
-              <label class="form-field">
-                <span data-i18n="fieldPhotoFilm">胶片型号 / 色彩风格</span>
-                <input type="text" id="photo-film" class="editorial-input" list="film-stock-list" placeholder="Kodak Portra 400" />
-                <datalist id="film-stock-list">
-                  <option value="Kodak Portra 400"></option>
-                  <option value="Kodak Gold 200"></option>
-                  <option value="Fujifilm Pro 400H"></option>
-                  <option value="Fujifilm Classic Chrome"></option>
-                  <option value="Ilford HP5 Plus 400"></option>
-                  <option value="CineStill 800T"></option>
-                </datalist>
-              </label>
+              <details class="form-field full photo-exif-details" id="photo-exif-details" open>
+                <summary class="photo-exif-summary" data-i18n="photoExifSummary">📷 拍摄日期与相机 EXIF 参数（选图后自动读取，可选展开微调）</summary>
+                <div class="form-grid photo-exif-grid">
+                  <label class="form-field">
+                    <span data-i18n="fieldPhotoDate">拍摄日期</span>
+                    <input type="date" id="photo-date" class="editorial-input" />
+                  </label>
+                  <label class="form-field">
+                    <span data-i18n="fieldPhotoFilm">胶片型号 / 色彩风格</span>
+                    <input type="text" id="photo-film" class="editorial-input" list="film-stock-list" placeholder="Kodak Portra 400" />
+                    <datalist id="film-stock-list">
+                      <option value="Kodak Portra 400"></option>
+                      <option value="Kodak Gold 200"></option>
+                      <option value="Fujifilm Pro 400H"></option>
+                      <option value="Fujifilm Classic Chrome"></option>
+                      <option value="Ilford HP5 Plus 400"></option>
+                      <option value="CineStill 800T"></option>
+                    </datalist>
+                  </label>
 
-              <label class="form-field">
-                <span data-i18n="fieldPhotoCamera">相机型号（自动读取或手动填）</span>
-                <input type="text" id="photo-camera" class="editorial-input" placeholder="Fujifilm X100VI / iPhone 16 Pro" />
-              </label>
-              <label class="form-field">
-                <span data-i18n="fieldPhotoFocal">焦段 Focal Length</span>
-                <input type="text" id="photo-focal" class="editorial-input" placeholder="35mm" />
-              </label>
+                  <label class="form-field">
+                    <span data-i18n="fieldPhotoCamera">相机型号（自动读取或手动填）</span>
+                    <input type="text" id="photo-camera" class="editorial-input" placeholder="Fujifilm X100VI / iPhone 16 Pro" />
+                  </label>
+                  <label class="form-field">
+                    <span data-i18n="fieldPhotoFocal">焦段 Focal Length</span>
+                    <input type="text" id="photo-focal" class="editorial-input" placeholder="35mm" />
+                  </label>
 
-              <label class="form-field">
-                <span data-i18n="fieldPhotoAperture">光圈 Aperture</span>
-                <input type="text" id="photo-aperture" class="editorial-input" placeholder="f/2.0" />
-              </label>
-              <label class="form-field">
-                <span data-i18n="fieldPhotoShutter">快门 / ISO</span>
-                <div class="dual-input">
-                  <input type="text" id="photo-shutter" class="editorial-input" placeholder="1/500s" />
-                  <input type="text" id="photo-iso" class="editorial-input" placeholder="ISO 400" />
+                  <label class="form-field">
+                    <span data-i18n="fieldPhotoAperture">光圈 Aperture</span>
+                    <input type="text" id="photo-aperture" class="editorial-input" placeholder="f/2.0" />
+                  </label>
+                  <label class="form-field">
+                    <span data-i18n="fieldPhotoShutter">快门 / ISO</span>
+                    <div class="dual-input">
+                      <input type="text" id="photo-shutter" class="editorial-input" placeholder="1/500s" />
+                      <input type="text" id="photo-iso" class="editorial-input" placeholder="ISO 400" />
+                    </div>
+                  </label>
                 </div>
-              </label>
+              </details>
             </div>
           </div>
 
@@ -633,28 +674,28 @@
               </div>
               <span class="cover-file-hint" id="entry-cover-hint" hidden></span>
             </div>
-            <label class="form-field">
+            <label class="form-field lang-field-zh">
               <span data-i18n="fieldTitleZh">游记标题（中文）</span>
               <input type="text" id="entry-title-zh" class="editorial-input" placeholder="例如：重返蒙马特的雨夜" />
             </label>
-            <label class="form-field">
+            <label class="form-field lang-field-en">
               <span data-i18n="fieldTitleEn">游记标题（英文）</span>
               <input type="text" id="entry-title-en" class="editorial-input" placeholder="e.g. Returning to Montmartre in the Rain" />
             </label>
-            <label class="form-field full">
+            <label class="form-field full lang-field-zh">
               <span data-i18n="fieldExcerptZh">简短导语 / 防忘碎碎念（中文）</span>
-              <input type="text" id="entry-excerpt-zh" class="editorial-input" placeholder="一句话记录这次重访最难忘的瞬间..." />
+              <input type="text" id="entry-excerpt-zh" class="editorial-input" placeholder="一句话记录这次最难忘的瞬间..." />
             </label>
-            <label class="form-field full">
+            <label class="form-field full lang-field-en">
               <span data-i18n="fieldExcerptEn">Short Excerpt (English)</span>
               <input type="text" id="entry-excerpt-en" class="editorial-input" placeholder="A brief note capturing this chapter..." />
             </label>
             <div class="form-field full">
               <div class="md-label-row">
-                <span data-i18n="fieldMarkdownDual">游记正文（只需写一种语言，自动注入城市地理语境进行杂志级双语翻译）</span>
-                <span class="context-pill" id="ai-context-pill" hidden></span>
+                <span id="field-markdown-label" data-i18n="fieldMarkdownDual">游记正文（只需写一种语言，自动注入城市地理语境进行杂志级双语翻译）</span>
+                <span class="context-pill admin-only-control" id="ai-context-pill" hidden></span>
               </div>
-              <div class="editorial-ai-toolbar" role="region" aria-label="Editorial Translation Controls">
+              <div class="editorial-ai-toolbar admin-only-control" role="region" aria-label="Editorial Translation Controls">
                 <div class="ai-toolbar-selects">
                   <label class="ai-mini-select">
                     <span data-i18n="aiStyleLabel">文风</span>
@@ -684,19 +725,19 @@
                 </div>
               </div>
               <div class="dual-md-grid">
-                <div class="md-pane">
+                <div class="md-pane lang-field-zh">
                   <div class="md-pane-head">
                     <span class="md-lang-pill" data-i18n="mdPaneZh">中文正文 · -zh.md</span>
                     <span class="md-count-badge" id="md-count-zh">0 字</span>
                   </div>
-                  <textarea id="entry-markdown-zh" rows="8" class="editorial-input editorial-textarea" placeholder="写下中文游记正文... 支持 ## 小标题、> 引用、--- 分割线"></textarea>
+                  <textarea id="entry-markdown-zh" rows="8" class="editorial-input editorial-textarea" placeholder="写下你的旅途故事或碎碎念（可选，留空也可直接寄出）..."></textarea>
                 </div>
-                <div class="md-pane">
+                <div class="md-pane lang-field-en">
                   <div class="md-pane-head">
                     <span class="md-lang-pill is-en" data-i18n="mdPaneEn">英文正文 · -en.md</span>
                     <span class="md-count-badge" id="md-count-en">0 words</span>
                   </div>
-                  <textarea id="entry-markdown-en" rows="8" class="editorial-input editorial-textarea" placeholder="Write the English essay body... Supports ## Headings, > Quotes, --- Dividers"></textarea>
+                  <textarea id="entry-markdown-en" rows="8" class="editorial-input editorial-textarea" placeholder="Write your travel note or story (optional)..."></textarea>
                 </div>
               </div>
             </div>
@@ -704,7 +745,7 @@
 
           </div>
 
-          <div class="auto-translate-bar">
+          <div class="auto-translate-bar admin-only-control">
             <label class="gh-checkbox-row auto-translate-check">
               <input type="checkbox" id="studio-auto-translate-toggle" checked />
               <span data-i18n="autoTranslateOnPublish">发布或预览时，自动翻译补全空白的另一语言（标题、导语、正文、图注）</span>
@@ -714,13 +755,13 @@
 
           <div class="studio-actions">
             <button type="button" class="primary-btn gh-publish-btn" id="btn-gh-publish">
-              <span aria-hidden="true">☁</span>
+              <span id="publish-btn-icon" aria-hidden="true">☁</span>
               <span data-i18n="studioPublishBtn">一键直接发布到 GitHub</span>
             </button>
-            <button type="submit" class="secondary-btn" data-i18n="studioPreviewBtn">仅本地实时预览</button>
+            <button type="submit" class="secondary-btn admin-only-control" id="studio-preview-btn" data-i18n="studioPreviewBtn">仅本地实时预览</button>
           </div>
 
-          <div class="studio-fallback-actions">
+          <div class="studio-fallback-actions admin-only-control">
             <span class="fallback-caption" data-i18n="studioFallbackLabel">手动备份：</span>
             <button type="button" class="text-btn" id="btn-download-json" data-i18n="studioDownloadJson">下载 travels.json</button>
             <button type="button" class="text-btn" id="btn-download-md-zh" hidden data-i18n="studioDownloadMdZh">下载中文 .md</button>
@@ -730,7 +771,57 @@
 
           <p class="studio-status" id="studio-status" aria-live="polite"></p>
         </form>
+
+        <!-- Vintage Airmail Postcard Receipt (Shown immediately after Guest submission) -->
+        <section class="postcard-receipt" id="postcard-receipt" hidden aria-live="polite">
+          <div class="postcard-card">
+            <div class="postcard-topbar">
+              <span class="postcard-airmail">LANCITO AIRMAIL · PAR AVION</span>
+              <span class="postcard-stamp" id="receipt-stamp">RECEIVED</span>
+            </div>
+
+            <div class="postcard-body">
+              <div class="postcard-visual" id="receipt-visual">
+                <img id="receipt-photo" src="" alt="Submitted memory" hidden />
+                <div class="postcard-emblem" id="receipt-emblem">
+                  <span class="emblem-compass" aria-hidden="true">✦</span>
+                  <span class="emblem-coords" id="receipt-emblem-coords"></span>
+                </div>
+              </div>
+
+              <div class="postcard-copy">
+                <div class="postcard-dest" id="receipt-destination"></div>
+                <div class="postcard-coords" id="receipt-coords"></div>
+                <h3 class="postcard-headline" id="receipt-headline"></h3>
+                <p class="postcard-note" id="receipt-note"></p>
+                <div class="postcard-signature" id="receipt-signature"></div>
+              </div>
+            </div>
+
+            <div class="postcard-footer">
+              <p class="postcard-dispatch-msg" id="receipt-dispatch-msg" data-i18n="receiptDispatchMsg">
+                你的明信片已安全寄往 Lancito 编辑部，待主编盖章收录后将正式点亮在主星图上。
+              </p>
+              <div class="postcard-actions">
+                <button type="button" class="primary-btn" id="btn-receipt-fly" data-i18n="receiptFlyBtn">🌍 在星图上看看这个位置</button>
+                <button type="button" class="secondary-btn" id="btn-receipt-another" data-i18n="receiptAnotherBtn">✉️ 再寄一张明信片</button>
+              </div>
+            </div>
+          </div>
+        </section>
       </div>
+    </div>
+  </div>
+
+  <!-- Magic Invite Welcome Toast (Auto-shown when friend opens ?invite=... link) -->
+  <div class="magic-welcome-bar" id="magic-welcome-bar" hidden role="status" aria-live="polite">
+    <div class="magic-welcome-content">
+      <span class="magic-welcome-icon" aria-hidden="true">✉️</span>
+      <span class="magic-welcome-text" id="magic-welcome-text"></span>
+    </div>
+    <div class="magic-welcome-actions">
+      <button type="button" class="primary-btn magic-open-btn" id="btn-magic-open-studio" data-i18n="magicOpenStudioBtn">写一张明信片</button>
+      <button type="button" class="magic-close-btn" id="btn-magic-close" aria-label="Dismiss">×</button>
     </div>
   </div>
 

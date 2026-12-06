@@ -75,7 +75,24 @@
       relaySwitchLegacy: '高级：使用本地 GitHub 令牌',
       relaySwitchBack: '返回云端中转模式',
       relaySecurityNote: '🛡️ 站长口令将直接发布上线；好友邀请码提交后会自动生成审核单 (Pull Request)，经站长批准后才会展示到主站。',
-      studioSubmitGuestBtn: '提交投稿等待站长审核 (PR)',
+      studioSubmitGuestBtn: '寄出旅途明信片',
+      guestStudioTitle: '寄一张旅途明信片',
+      guestStudioIntro: '选一座城市、放一张照片、写几句当时的心情——寄往 Lancito 编辑部，主编盖章收录后即刻点亮星图。',
+      guestModeUpdate: '追加城市回忆',
+      guestModeNew: '点亮一座新城市',
+      guestModePhoto: '寄一张胶片照片',
+      guestFieldMarkdown: '当时的故事或碎碎念（可选，留空也可直接寄出；系统会自动帮你翻译双语）',
+      relaySwitchAccount: '修改署名 / 切换口令',
+      adminInviteSummary: '✉️ 生成好友魔法邀请链接（微信直发，免输口令）',
+      adminInviteCodeLabel: '好友邀请码（你在 Cloudflare 设置的 GUEST_PASSCODES）',
+      adminInviteNameLabel: '好友昵称（可选，打开链接自动带入署名）',
+      btnCopyMagicLink: '📋 一键复制专属邀请链接',
+      btnTweakCoords: '微调坐标 ▾',
+      photoExifSummary: '📷 拍摄日期与相机 EXIF 参数（选图后自动读取，可选展开微调）',
+      receiptDispatchMsg: '你的明信片已安全寄往 Lancito 编辑部，待主编盖章收录后将正式点亮在主星图上。',
+      receiptFlyBtn: '🌍 在星图上看看这个位置',
+      receiptAnotherBtn: '✉️ 再寄一张明信片',
+      magicOpenStudioBtn: '写一张明信片',
       ghDisconnected: 'GitHub 云端直传：未配置（点此展开绑定）',
       ghConnected: (repo) => `已连接云端仓库：${repo}`,
       ghConfigToggle: '配置令牌 ▾',
@@ -217,7 +234,24 @@
       relaySwitchLegacy: 'Advanced: Use Local GitHub Token',
       relaySwitchBack: 'Back to Cloud Relay',
       relaySecurityNote: '🛡️ Admin passcode publishes directly; Friend invite codes submit a Pull Request for review before going live.',
-      studioSubmitGuestBtn: 'Submit for Review (Pull Request)',
+      studioSubmitGuestBtn: 'Send Travel Postcard',
+      guestStudioTitle: 'Send a Travel Postcard',
+      guestStudioIntro: 'Pick a city, attach a photo, and jot down a moment—sent to the Lancito editorial desk to be pinned onto the atlas.',
+      guestModeUpdate: 'Add a City Memory',
+      guestModeNew: 'Pin a New City',
+      guestModePhoto: 'Send a Film Photo',
+      guestFieldMarkdown: 'Your Story or Note (optional — counterpart language auto-translates on send)',
+      relaySwitchAccount: 'Edit Name / Passcode',
+      adminInviteSummary: '✉️ Generate Friend Magic Invite Link (Zero-friction direct access)',
+      adminInviteCodeLabel: 'Friend Invite Code (from Cloudflare GUEST_PASSCODES)',
+      adminInviteNameLabel: 'Friend Name (optional, auto-fills author signature)',
+      btnCopyMagicLink: '📋 Copy Magic Invite Link',
+      btnTweakCoords: 'Adjust Coords ▾',
+      photoExifSummary: '📷 Date & Camera EXIF Metadata (auto-read on upload, optional)',
+      receiptDispatchMsg: 'Your postcard has safely arrived at the Lancito editorial desk. Once stamped by the editor, it will light up on the atlas.',
+      receiptFlyBtn: '🌍 Fly to This Spot on Globe',
+      receiptAnotherBtn: '✉️ Send Another Postcard',
+      magicOpenStudioBtn: 'Write a Postcard',
       ghDisconnected: 'GitHub Cloud Sync: Not Connected (Click to Configure)',
       ghConnected: (repo) => `Connected to GitHub: ${repo}`,
       ghConfigToggle: 'Settings ▾',
@@ -317,7 +351,10 @@
     pendingCoverPreviewUrl: null,
     isPublishing: false,
     lightboxRoll: [],
-    lightboxIndex: 0
+    lightboxIndex: 0,
+    showCityTechFields: false,
+    relayBodyExpanded: false,
+    lastReceiptTarget: null
   };
 
   let globeEngine = null;
@@ -406,6 +443,7 @@
     updateRotateButtonLabel();
     updateRoutesButtonState();
     updateMapModeButtonLabel();
+    syncRelayUI();
     syncGitHubStatusUI();
     renderStats();
     renderCityRail();
@@ -449,9 +487,72 @@
     btn.setAttribute('aria-pressed', String(state.showRoutes));
   }
 
+  function isGuestPostcardMode() {
+    return Boolean(ghSync && ghSync.isRelayActive() && ghSync.getRelayRole() === 'guest');
+  }
+
+  function updateNewCityTechVisibility() {
+    const techWrap = document.getElementById('new-city-tech-fields');
+    const toggleBtn = document.getElementById('btn-toggle-city-tech');
+    if (!techWrap) return;
+    const isGuest = isGuestPostcardMode();
+    if (!isGuest) {
+      techWrap.hidden = false;
+    } else {
+      techWrap.hidden = !state.showCityTechFields;
+    }
+    if (toggleBtn) {
+      toggleBtn.textContent = state.showCityTechFields
+        ? (state.lang === 'zh' ? '收起坐标 ▴' : 'Hide Coords ▴')
+        : t('btnTweakCoords');
+    }
+  }
+
+  function applyGuestPostcardModeUI() {
+    const modal = document.getElementById('studio-modal');
+    if (!modal) return;
+    const isGuest = isGuestPostcardMode();
+    modal.classList.toggle('is-guest-mode', isGuest);
+    modal.classList.toggle('guest-lang-zh', isGuest && state.lang === 'zh');
+    modal.classList.toggle('guest-lang-en', isGuest && state.lang !== 'zh');
+
+    const kicker = document.getElementById('studio-kicker');
+    const titleEl = document.getElementById('studio-title');
+    const introEl = document.getElementById('studio-intro');
+    const mdLabel = document.getElementById('field-markdown-label');
+    const pubIcon = document.getElementById('publish-btn-icon');
+    const photoExifDetails = document.getElementById('photo-exif-details');
+
+    if (kicker) kicker.textContent = isGuest ? 'LANCITO POSTCARD STUDIO' : 'LANCITO PUBLISHING STUDIO';
+    if (titleEl) titleEl.textContent = isGuest ? t('guestStudioTitle') : t('studioTitle');
+    if (introEl) introEl.innerHTML = isGuest ? escapeHtml(t('guestStudioIntro')) : t('studioIntro');
+    if (mdLabel) mdLabel.textContent = isGuest ? t('guestFieldMarkdown') : t('fieldMarkdownDual');
+    if (pubIcon) pubIcon.textContent = isGuest ? '✉' : '☁';
+    if (photoExifDetails && !photoExifDetails.dataset.userToggled) {
+      photoExifDetails.open = !isGuest;
+    }
+
+    // Friendly mode tab labels for guests
+    const tabMap = {
+      update: isGuest ? t('guestModeUpdate') : t('studioModeUpdate'),
+      'new-city': isGuest ? t('guestModeNew') : t('studioModeNew'),
+      photo: isGuest ? t('guestModePhoto') : t('studioModePhoto')
+    };
+    document.querySelectorAll('[data-studio-mode]').forEach((btn) => {
+      const m = btn.dataset.studioMode;
+      if (tabMap[m]) btn.textContent = tabMap[m];
+    });
+
+    updateNewCityTechVisibility();
+  }
+
   function syncRelayUI() {
     if (!ghSync) return;
     const relayCard = document.getElementById('relay-auth-card');
+    const relayBody = document.getElementById('relay-auth-body');
+    const relayLabel = document.getElementById('relay-status-label');
+    const relayToggleBtn = document.getElementById('btn-relay-toggle-body');
+    const adminInvitePanel = document.getElementById('admin-invite-panel');
     const ghPanel = document.getElementById('gh-sync-panel');
     const publishBtnSpan = document.querySelector('#btn-gh-publish [data-i18n]');
     const relayAvailable = Boolean(ghSync.relayStatus && ghSync.relayStatus.relayAvailable && ghSync.relayStatus.configured);
@@ -476,7 +577,9 @@
       if (compressCheck) compressCheck.checked = ghSync.config.autoCompress;
 
       const role = ghSync.getRelayRole();
+      const authorName = (ghSync.relayAuth && ghSync.relayAuth.author) || '';
       if (dot) dot.classList.toggle('is-connected', Boolean(role));
+
       if (roleBadge) {
         if (role === 'admin') {
           roleBadge.hidden = false;
@@ -485,10 +588,37 @@
         } else if (role === 'guest') {
           roleBadge.hidden = false;
           roleBadge.className = 'relay-role-badge is-guest';
-          roleBadge.textContent = state.lang === 'zh' ? '✉️ 好友投稿 · PR 审核' : '✉️ Guest · PR Review';
+          roleBadge.textContent = state.lang === 'zh' ? '✉️ 好友明信片模式' : '✉️ Guest Postcard';
         } else {
           roleBadge.hidden = true;
         }
+      }
+
+      // Show warm compact header & collapse password form automatically for verified guests
+      if (relayLabel) {
+        if (role === 'guest') {
+          relayLabel.textContent =
+            state.lang === 'zh'
+              ? `✉️ 已以「${authorName || '旅途好友'}」身份连接`
+              : `✉️ Signed in as ${authorName || 'Travel Friend'}`;
+        } else {
+          relayLabel.textContent = t('relayDetected');
+        }
+      }
+
+      if (relayToggleBtn) {
+        relayToggleBtn.hidden = role !== 'guest';
+        relayToggleBtn.textContent = state.relayBodyExpanded
+          ? (state.lang === 'zh' ? '收起' : 'Hide')
+          : t('relaySwitchAccount');
+      }
+
+      if (relayBody) {
+        relayBody.hidden = role === 'guest' && !state.relayBodyExpanded;
+      }
+
+      if (adminInvitePanel) {
+        adminInvitePanel.hidden = role !== 'admin';
       }
 
       if (publishBtnSpan) {
@@ -497,6 +627,8 @@
     } else if (publishBtnSpan) {
       publishBtnSpan.textContent = t('studioPublishBtn');
     }
+
+    applyGuestPostcardModeUI();
   }
 
   function readRelayFormIntoConfig() {
@@ -1254,7 +1386,197 @@
     }
   }
 
+  function showPostcardReceipt(receiptData) {
+    const receiptEl = document.getElementById('postcard-receipt');
+    const formEl = document.getElementById('studio-form');
+    const tabsEl = document.querySelector('.studio-mode-switch');
+    const introEl = document.getElementById('studio-intro');
+    const relayCard = document.getElementById('relay-auth-card');
+    if (!receiptEl) return;
+
+    state.lastReceiptTarget = receiptData;
+
+    const stampEl = document.getElementById('receipt-stamp');
+    const photoEl = document.getElementById('receipt-photo');
+    const emblemEl = document.getElementById('receipt-emblem');
+    const emblemCoordsEl = document.getElementById('receipt-emblem-coords');
+    const destEl = document.getElementById('receipt-destination');
+    const coordsEl = document.getElementById('receipt-coords');
+    const headlineEl = document.getElementById('receipt-headline');
+    const noteEl = document.getElementById('receipt-note');
+    const sigEl = document.getElementById('receipt-signature');
+
+    const coordStr =
+      Number.isFinite(receiptData.lat) && Number.isFinite(receiptData.lng)
+        ? formatCoords(receiptData.lat, receiptData.lng)
+        : '';
+
+    if (stampEl) stampEl.textContent = `RECEIVED · ${receiptData.date || new Date().toISOString().slice(0, 10)}`;
+    if (destEl) {
+      const cityLabel = state.lang === 'zh' ? receiptData.cityZh : receiptData.cityEn;
+      const countryLabel = state.lang === 'zh' ? receiptData.countryZh : receiptData.countryEn;
+      destEl.textContent = [cityLabel, countryLabel].filter(Boolean).join(' · ');
+    }
+    if (coordsEl) coordsEl.textContent = coordStr;
+    if (headlineEl) {
+      headlineEl.textContent =
+        receiptData.title ||
+        (state.lang === 'zh'
+          ? `来自${receiptData.cityZh}的一枚足迹`
+          : `A memory pinned in ${receiptData.cityEn}`);
+    }
+    if (noteEl) {
+      noteEl.textContent = receiptData.note || '';
+      noteEl.hidden = !receiptData.note;
+    }
+    if (sigEl) {
+      sigEl.textContent = `From ${receiptData.author || (state.lang === 'zh' ? '旅途好友' : 'A Travel Friend')}`;
+    }
+
+    if (receiptData.photoUrl && photoEl && emblemEl) {
+      photoEl.src = receiptData.photoUrl;
+      photoEl.hidden = false;
+      emblemEl.hidden = true;
+    } else if (photoEl && emblemEl) {
+      photoEl.hidden = true;
+      emblemEl.hidden = false;
+      if (emblemCoordsEl) emblemCoordsEl.textContent = coordStr || 'LANCITO ATLAS';
+    }
+
+    if (formEl) formEl.hidden = true;
+    if (tabsEl) tabsEl.hidden = true;
+    if (introEl) introEl.hidden = true;
+    if (relayCard) relayCard.hidden = true;
+    receiptEl.hidden = false;
+  }
+
+  function hidePostcardReceipt() {
+    const receiptEl = document.getElementById('postcard-receipt');
+    const formEl = document.getElementById('studio-form');
+    const tabsEl = document.querySelector('.studio-mode-switch');
+    const introEl = document.getElementById('studio-intro');
+    if (receiptEl) receiptEl.hidden = true;
+    if (formEl) formEl.hidden = false;
+    if (tabsEl) tabsEl.hidden = false;
+    if (introEl) introEl.hidden = false;
+    syncRelayUI();
+  }
+
+  function flyGlobeToReceiptSpot() {
+    const target = state.lastReceiptTarget;
+    closeStudio();
+    if (!target || !Number.isFinite(target.lat) || !Number.isFinite(target.lng)) return;
+
+    // Temporarily render a preview pin on the globe if this was a brand-new city
+    if (target.mode === 'new-city' && target.tempCityObj) {
+      const exists = state.cities.some((c) => c.id === target.tempCityObj.id);
+      if (!exists) {
+        state.cities.push(target.tempCityObj);
+        if (globeEngine) globeEngine.renderCities(state.cities);
+      }
+    }
+
+    const hero = document.getElementById('atlas-hero');
+    if (hero) hero.scrollIntoView({ behavior: 'smooth' });
+
+    if (globeEngine) {
+      if (globeEngine.isFallback2D) {
+        globeEngine.selectCity({
+          id: target.cityId || 'temp-pin',
+          lat: target.lat,
+          lng: target.lng,
+          name: { zh: target.cityZh, en: target.cityEn }
+        });
+      } else if (globeEngine.globe) {
+        globeEngine.setAutoRotate(false, true);
+        globeEngine.globe.pointOfView({ lat: target.lat, lng: target.lng, altitude: 0.65 }, 1100);
+      }
+    }
+  }
+
+  // Foolproof safety net: if user typed a city name in lookup box and hit Submit directly without clicking "自动查坐标", resolve it automatically!
+  async function ensureNewCityGeocodedBeforeSubmit() {
+    if (state.studioMode !== 'new-city') return;
+    const latVal = document.getElementById('new-city-lat').value.trim();
+    const lngVal = document.getElementById('new-city-lng').value.trim();
+    const lookupVal = (document.getElementById('new-city-lookup') && document.getElementById('new-city-lookup').value.trim()) || '';
+    const zhVal = (document.getElementById('new-city-zh') && document.getElementById('new-city-zh').value.trim()) || '';
+    const query = lookupVal || zhVal;
+
+    if ((!latVal || !lngVal) && query) {
+      setStudioStatus(
+        state.lang === 'zh'
+          ? `⌖ 正在为「${query}」自动匹配经纬度坐标...`
+          : `⌖ Auto-locating coordinates for "${query}"...`
+      );
+      let candidates = await queryCloudflareGeocode(query);
+      if (candidates === null) {
+        candidates = await queryOpenMeteoBilingual(query);
+        if (!candidates.length) candidates = await queryNominatimFallback(query);
+      }
+      if (candidates && candidates.length > 0) {
+        await applyGeocodeCandidate(candidates[0]);
+      } else if (isGuestPostcardMode()) {
+        state.showCityTechFields = true;
+        updateNewCityTechVisibility();
+      }
+    }
+  }
+
+  async function handleMagicInviteLink() {
+    if (!ghSync || !ghSync.isRelayActive()) return;
+    let params;
+    try {
+      params = new URLSearchParams(window.location.search);
+    } catch (_) {
+      return;
+    }
+
+    const inviteCode = (params.get('invite') || '').trim();
+    const byName = (params.get('by') || params.get('name') || '').trim();
+    if (!inviteCode) return;
+
+    // Immediately scrub sensitive invite code from the browser address bar
+    try {
+      params.delete('invite');
+      params.delete('by');
+      params.delete('name');
+      const remaining = params.toString();
+      const cleanUrl = `${window.location.pathname}${remaining ? '?' + remaining : ''}${window.location.hash || ''}`;
+      window.history.replaceState({}, document.title, cleanUrl);
+    } catch (_) {}
+
+    try {
+      const v = await ghSync.verifyRelayPasscode(inviteCode);
+      const author = byName || v.label || (ghSync.relayAuth && ghSync.relayAuth.author) || '';
+      ghSync.saveRelayState({ passcode: inviteCode, role: v.role, author, forceLegacy: false });
+      state.relayBodyExpanded = false;
+      syncGitHubStatusUI();
+
+      // Show warm floating welcome bar
+      const bar = document.getElementById('magic-welcome-bar');
+      const textEl = document.getElementById('magic-welcome-text');
+      if (bar && textEl) {
+        if (v.role === 'guest') {
+          textEl.textContent =
+            state.lang === 'zh'
+              ? `欢迎${author ? ' ' + author : ''}！已为你开启 Lancito 好友寄信通道`
+              : `Welcome${author ? ', ' + author : ''}! Your Lancito postcard invite is ready.`;
+        } else {
+          textEl.textContent =
+            state.lang === 'zh'
+              ? '欢迎回来，主编！已自动进入站长直发模式'
+              : 'Welcome back! Admin direct publishing is ready.';
+        }
+        bar.hidden = false;
+      }
+    } catch (err) {
+      console.warn('Magic invite link verification failed:', err);
+    }
+  }
+
   function openStudio(mode = 'update', preselectCityId = null) {
+    hidePostcardReceipt();
     setStudioMode(mode);
     populateStudioCitySelect(preselectCityId);
     syncGitHubStatusUI();
@@ -1662,12 +1984,29 @@
       state.lang === 'zh'
         ? `${cand.nameZh}${resolvedEn && resolvedEn !== cand.nameZh ? ' · ' + resolvedEn : ''} (${cand.countryZh})`
         : `${resolvedEn || cand.nameZh} (${cand.countryEn})`;
-    setGeocodeStatus(
-      state.lang === 'zh'
-        ? `✓ 已自动填入「${displayName}」坐标：${formatCoords(cand.lat, cand.lng)}`
-        : `✓ Auto-filled "${displayName}": ${formatCoords(cand.lat, cand.lng)}`,
-      { tone: 'ok' }
-    );
+
+    const locatedPill = document.getElementById('new-city-located-pill');
+    const locatedText = document.getElementById('new-city-located-text');
+    if (locatedPill && locatedText) {
+      locatedText.textContent =
+        state.lang === 'zh'
+          ? `✓ 已定位：${cand.nameZh} · ${cand.countryZh} (${formatCoords(cand.lat, cand.lng)})`
+          : `✓ Located: ${resolvedEn || cand.nameZh} · ${cand.countryEn} (${formatCoords(cand.lat, cand.lng)})`;
+      locatedPill.hidden = false;
+    }
+
+    if (isGuestPostcardMode()) {
+      state.showCityTechFields = false;
+      updateNewCityTechVisibility();
+      setGeocodeStatus('');
+    } else {
+      setGeocodeStatus(
+        state.lang === 'zh'
+          ? `✓ 已自动填入「${displayName}」坐标：${formatCoords(cand.lat, cand.lng)}`
+          : `✓ Auto-filled "${displayName}": ${formatCoords(cand.lat, cand.lng)}`,
+        { tone: 'ok' }
+      );
+    }
   }
 
   function renderGeocodeResults(candidates) {
@@ -1676,6 +2015,10 @@
 
     if (!candidates.length) {
       resultsEl.hidden = true;
+      if (isGuestPostcardMode()) {
+        state.showCityTechFields = true;
+        updateNewCityTechVisibility();
+      }
       setGeocodeStatus(
         state.lang === 'zh'
           ? '未找到匹配地点，请尝试输入城市标准名或英文名（也可手动填入经纬度）。'
@@ -2431,9 +2774,15 @@
         syncTranslatorUI();
       }
 
-      // Step 1: Validate input & auto-translate blank counterpart language (via cloud Gemini if available)
+      // Step 0.5: Auto-geocode new city if user typed city name and clicked send directly
+      await ensureNewCityGeocodedBeforeSubmit();
+
+      // Step 1: Validate input & auto-translate blank counterpart language (always on for Guest Postcard Mode)
       collectStudioPayload();
-      if (translator && translator.config.autoOnPublish) {
+      const shouldAutoTranslate = Boolean(
+        translator && (isGuestPostcardMode() || translator.config.autoOnPublish)
+      );
+      if (shouldAutoTranslate) {
         await autoTranslateMissingStudioFields({ triggeredManually: false });
       }
       const payload = collectStudioPayload();
@@ -2463,7 +2812,7 @@
       const role = ghSync.getRelayRole();
       setStudioStatus(
         role === 'guest'
-          ? (lang === 'zh' ? '⏳ 正在通过安全中转提交好友投稿审核单 (PR)...' : '⏳ Submitting guest Pull Request via secure relay...')
+          ? (lang === 'zh' ? '✉ 正在将你的明信片寄往 Lancito 编辑部...' : '✉ Sending your postcard to the Lancito editorial desk...')
           : (lang === 'zh' ? '⏳ 正在通过云端中转发布到主站...' : '⏳ Publishing directly via Cloudflare relay...')
       );
 
@@ -2489,18 +2838,53 @@
       const cityZh = payload.cityMeta.name.zh || cityEn;
 
       if (result.role === 'guest') {
-        const prLink = result.prUrl
-          ? ` <a href="${escapeHtml(result.prUrl)}" target="_blank" rel="noopener">${lang === 'zh' ? `查看审核单 #${result.prNumber} ↗` : `View PR #${result.prNumber} ↗`}</a>`
-          : '';
+        // Capture postcard receipt snapshot before resetting inputs
+        const receiptPhotoUrl =
+          payload.mode === 'photo'
+            ? state.pendingPhotoPreviewUrl || (payload.photoRecord && payload.photoRecord.src) || ''
+            : state.pendingCoverPreviewUrl || (payload.entryRecord && payload.entryRecord.cover) || (payload.cityMeta && payload.cityMeta.cover) || '';
+
+        const receiptTitle =
+          payload.mode === 'photo' && payload.photoRecord
+            ? localize(payload.photoRecord.caption)
+            : (payload.entryRecord && localize(payload.entryRecord.title)) || '';
+
+        const receiptNote =
+          payload.mode === 'photo'
+            ? ''
+            : (payload.entryRecord && localize(payload.entryRecord.excerpt)) ||
+              (payload.newCityObj && localize(payload.newCityObj.tagline)) ||
+              '';
+
+        const receiptDate =
+          payload.mode === 'photo' && payload.photoRecord
+            ? payload.photoRecord.date
+            : (payload.entryRecord && payload.entryRecord.date) || new Date().toISOString().slice(0, 10);
+
+        const cityMetaFull = payload.newCityObj || state.cities.find((c) => c.id === payload.cityId) || payload.cityMeta;
+
+        const receiptData = {
+          mode: payload.mode,
+          cityId: payload.cityId,
+          cityZh,
+          cityEn,
+          countryZh: (cityMetaFull && cityMetaFull.country && cityMetaFull.country.zh) || '',
+          countryEn: (cityMetaFull && cityMetaFull.country && cityMetaFull.country.en) || '',
+          lat: cityMetaFull ? Number(cityMetaFull.lat) : NaN,
+          lng: cityMetaFull ? Number(cityMetaFull.lng) : NaN,
+          title: receiptTitle,
+          note: receiptNote,
+          date: receiptDate,
+          author: result.authorName || (ghSync.relayAuth && ghSync.relayAuth.author) || '',
+          photoUrl: receiptPhotoUrl,
+          tempCityObj: payload.newCityObj ? JSON.parse(JSON.stringify(payload.newCityObj)) : null
+        };
+
         state.pendingPhotoFile = null;
         state.pendingCoverFile = null;
         resetStudioTextInputs(payload.mode);
-        setStudioStatus(
-          lang === 'zh'
-            ? `✉️ 投稿已安全提交至审核队列（${escapeHtml(cityZh)}）！待站长在 GitHub 点击合并后，内容将在约 30 秒内上线主站。${prLink}`
-            : `✉️ Submitted "${escapeHtml(cityEn)}" for review! Once approved by the owner, it will go live in ~30s.${prLink}`,
-          { isSuccess: true, isHtml: true }
-        );
+        setStudioStatus('');
+        showPostcardReceipt(receiptData);
       } else {
         // Admin direct publish succeeded
         if (Array.isArray(result.cities) && result.cities.length) {
@@ -2767,6 +3151,10 @@
       updateMdCounters();
       const geoResults = document.getElementById('geocode-results');
       if (geoResults) geoResults.hidden = true;
+      const locatedPill = document.getElementById('new-city-located-pill');
+      if (locatedPill) locatedPill.hidden = true;
+      state.showCityTechFields = false;
+      updateNewCityTechVisibility();
       setGeocodeStatus('');
       const hint = document.getElementById('entry-cover-hint');
       if (hint) hint.hidden = true;
@@ -2946,6 +3334,7 @@
           const authorVal = (document.getElementById('relay-author').value || '').trim() || v.label || '';
           if (authorVal) document.getElementById('relay-author').value = authorVal;
           ghSync.saveRelayState({ role: v.role, author: authorVal });
+          if (v.role === 'guest') state.relayBodyExpanded = false;
           syncRelayUI();
           syncTranslatorUI();
           status.classList.add('is-ok');
@@ -2984,6 +3373,109 @@
       switchLegacyBtn.addEventListener('click', () => {
         ghSync.saveRelayState({ forceLegacy: true });
         syncGitHubStatusUI();
+      });
+    }
+
+    const relayToggleBodyBtn = document.getElementById('btn-relay-toggle-body');
+    if (relayToggleBodyBtn) {
+      relayToggleBodyBtn.addEventListener('click', () => {
+        state.relayBodyExpanded = !state.relayBodyExpanded;
+        syncRelayUI();
+      });
+    }
+
+    const toggleCityTechBtn = document.getElementById('btn-toggle-city-tech');
+    if (toggleCityTechBtn) {
+      toggleCityTechBtn.addEventListener('click', () => {
+        state.showCityTechFields = !state.showCityTechFields;
+        updateNewCityTechVisibility();
+      });
+    }
+
+    const photoExifDetails = document.getElementById('photo-exif-details');
+    if (photoExifDetails) {
+      photoExifDetails.addEventListener('toggle', () => {
+        photoExifDetails.dataset.userToggled = '1';
+      });
+    }
+
+    // Admin Magic Invite Link Generator
+    const copyMagicBtn = document.getElementById('btn-copy-magic-link');
+    if (copyMagicBtn) {
+      copyMagicBtn.addEventListener('click', async () => {
+        const codeEl = document.getElementById('admin-invite-code');
+        const nameEl = document.getElementById('admin-invite-name');
+        const statusEl = document.getElementById('admin-invite-status');
+        const previewEl = document.getElementById('admin-invite-preview');
+        const code = (codeEl && codeEl.value.trim()) || '';
+        const name = (nameEl && nameEl.value.trim()) || '';
+
+        if (!code) {
+          if (statusEl) statusEl.textContent = state.lang === 'zh' ? '请先输入你在 Cloudflare 设置的好友邀请码' : 'Please enter a guest invite code first';
+          if (codeEl) codeEl.focus();
+          return;
+        }
+
+        const baseUrl = `${window.location.origin}${window.location.pathname}`;
+        const qs = new URLSearchParams();
+        qs.set('invite', code);
+        if (name) qs.set('by', name);
+        const magicUrl = `${baseUrl}?${qs.toString()}`;
+
+        if (previewEl) {
+          previewEl.value = magicUrl;
+          previewEl.hidden = false;
+        }
+
+        let copied = false;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(magicUrl);
+            copied = true;
+          }
+        } catch (_) {}
+
+        if (!copied && previewEl) {
+          previewEl.select();
+          try { copied = document.execCommand('copy'); } catch (_) {}
+        }
+
+        if (statusEl) {
+          statusEl.textContent = copied
+            ? (state.lang === 'zh'
+                ? `✓ 已复制${name ? '给 ' + name + ' 的' : ''}专属链接，直接发微信即可！`
+                : `✓ Copied${name ? ' for ' + name : ''}! Ready to share.`)
+            : (state.lang === 'zh' ? '已生成链接，请直接复制下方框内网址' : 'Link generated below — copy to share');
+        }
+      });
+    }
+
+    // Postcard Receipt Actions
+    const receiptFlyBtn = document.getElementById('btn-receipt-fly');
+    if (receiptFlyBtn) {
+      receiptFlyBtn.addEventListener('click', flyGlobeToReceiptSpot);
+    }
+    const receiptAnotherBtn = document.getElementById('btn-receipt-another');
+    if (receiptAnotherBtn) {
+      receiptAnotherBtn.addEventListener('click', () => {
+        hidePostcardReceipt();
+      });
+    }
+
+    // Magic Invite Floating Welcome Bar Actions
+    const magicOpenBtn = document.getElementById('btn-magic-open-studio');
+    if (magicOpenBtn) {
+      magicOpenBtn.addEventListener('click', () => {
+        const bar = document.getElementById('magic-welcome-bar');
+        if (bar) bar.hidden = true;
+        openStudio('new-city');
+      });
+    }
+    const magicCloseBtn = document.getElementById('btn-magic-close');
+    if (magicCloseBtn) {
+      magicCloseBtn.addEventListener('click', () => {
+        const bar = document.getElementById('magic-welcome-bar');
+        if (bar) bar.hidden = true;
       });
     }
 
@@ -3211,6 +3703,7 @@
     applyTheme(state.theme);
     bindEvents();
     await Promise.all([loadTravelsData(), ghSync.probeRelay()]);
+    await handleMagicInviteLink();
 
     contactSheet = new window.LancitoContactSheet({
       getCities: () => state.cities,

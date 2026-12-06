@@ -3252,3 +3252,466 @@ button, input, select, textarea {
   color: var(--brass);
   font-style: italic;
 }
+
+
+/* ==========================================================================
+   V2.1 — GUEST POSTCARD MODE, MAGIC INVITE LINK & POSTCARD RECEIPT
+   ========================================================================== */
+
+.relay-header-right {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.relay-toggle-body-btn {
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.relay-toggle-body-btn:hover {
+  color: var(--accent);
+}
+
+/* Admin-Only Magic Invite Link Generator */
+.admin-invite-box {
+  margin-top: 0.9rem;
+  border-top: 1px dashed var(--border-strong);
+  padding-top: 0.75rem;
+}
+
+.admin-invite-summary {
+  cursor: pointer;
+  list-style: none;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.admin-invite-summary::-webkit-details-marker {
+  display: none;
+}
+
+.admin-invite-body {
+  margin-top: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.admin-invite-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.admin-invite-status {
+  font-size: 0.76rem;
+  color: #2E6B3C;
+}
+
+[data-theme="dark"] .admin-invite-status {
+  color: #8AD49B;
+}
+
+.admin-invite-preview {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.74rem;
+  background: var(--bg-elevated);
+  color: var(--ink-muted);
+}
+
+/* Located City Pill & Collapsible Technical Coordinates */
+.city-located-pill {
+  margin-top: 0.6rem;
+  padding: 0.52rem 0.78rem;
+  border-radius: 8px;
+  background: rgba(76, 140, 90, 0.11);
+  border: 1px solid rgba(76, 140, 90, 0.35);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  color: #2A5F36;
+}
+
+[data-theme="dark"] .city-located-pill {
+  background: rgba(124, 200, 141, 0.12);
+  border-color: rgba(124, 200, 141, 0.35);
+  color: #98DCA6;
+}
+
+.located-pill-toggle {
+  font-size: 0.74rem;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.new-city-tech-wrap {
+  padding-top: 0.15rem;
+}
+
+/* Collapsible Photo EXIF Details */
+.photo-exif-details {
+  border: 1px dashed var(--border-strong);
+  border-radius: 8px;
+  padding: 0.62rem 0.82rem;
+  background: color-mix(in srgb, var(--bg-elevated) 60%, transparent);
+}
+
+.photo-exif-summary {
+  cursor: pointer;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  font-weight: 500;
+}
+
+.photo-exif-grid {
+  margin-top: 0.75rem;
+}
+
+/* ---------- Guest Postcard Minimalist Mode ---------- */
+.studio-modal.is-guest-mode .studio-shell {
+  width: min(680px, 100%);
+}
+
+.studio-modal.is-guest-mode .admin-only-control {
+  display: none !important;
+}
+
+/* Hide raw cover URL input for guests, turning the cover pick label into a clean button */
+.studio-modal.is-guest-mode #entry-cover {
+  display: none !important;
+}
+
+.studio-modal.is-guest-mode .cover-pick-btn {
+  width: 100%;
+  justify-content: center;
+  padding: 0.58rem 1rem;
+  border-style: dashed;
+  border-color: var(--brass);
+  background: color-mix(in srgb, var(--brass-soft) 45%, var(--bg-card));
+  color: var(--ink);
+}
+
+/* Show only the guest's active language inputs; counterpart auto-translates silently on submit */
+.studio-modal.is-guest-mode.guest-lang-zh .lang-field-en {
+  display: none !important;
+}
+
+.studio-modal.is-guest-mode.guest-lang-en .lang-field-zh {
+  display: none !important;
+}
+
+/* Make visible single-language fields span full width cleanly in Guest Mode */
+.studio-modal.is-guest-mode .lang-field-zh,
+.studio-modal.is-guest-mode .lang-field-en {
+  grid-column: 1 / -1;
+}
+
+.studio-modal.is-guest-mode .dual-md-grid {
+  grid-template-columns: 1fr;
+}
+
+.studio-modal.is-guest-mode .md-pane {
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+
+.studio-modal.is-guest-mode .md-pane-head {
+  display: none;
+}
+
+.studio-modal.is-guest-mode .md-pane .editorial-textarea {
+  min-height: 120px;
+}
+
+/* ---------- Vintage Airmail Postcard Receipt ---------- */
+.postcard-receipt {
+  padding: 0.35rem 0 0.75rem;
+  animation: postcardReveal 0.45s ease both;
+}
+
+@keyframes postcardReveal {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.postcard-card {
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--brass) 65%, var(--border-strong));
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--bg-card) 94%, var(--brass-soft)), var(--bg-card));
+  box-shadow: 0 18px 42px rgba(34, 26, 18, 0.12);
+  overflow: hidden;
+  position: relative;
+}
+
+.postcard-card::before {
+  content: '';
+  display: block;
+  height: 5px;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--accent) 0 12px,
+    transparent 12px 20px,
+    var(--brass) 20px 32px,
+    transparent 32px 40px
+  );
+  opacity: 0.78;
+}
+
+.postcard-topbar {
+  padding: 0.9rem 1.25rem 0.65rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px dashed var(--border-strong);
+}
+
+.postcard-airmail {
+  font-size: 0.68rem;
+  letter-spacing: 0.22em;
+  color: var(--ink-subtle);
+  font-weight: 600;
+}
+
+.postcard-stamp {
+  padding: 0.22rem 0.62rem;
+  border: 1.5px solid var(--accent);
+  border-radius: 4px;
+  color: var(--accent);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  transform: rotate(-3deg);
+  text-transform: uppercase;
+}
+
+.postcard-body {
+  padding: 1.25rem;
+  display: grid;
+  grid-template-columns: minmax(150px, 0.95fr) minmax(0, 1.25fr);
+  gap: 1.2rem;
+  align-items: center;
+}
+
+.postcard-visual {
+  border-radius: 8px;
+  overflow: hidden;
+  border: 6px solid #FFFDF9;
+  box-shadow: 0 6px 18px rgba(38, 30, 22, 0.12);
+  background: var(--bg-elevated);
+  aspect-ratio: 4 / 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+[data-theme="dark"] .postcard-visual {
+  border-color: #2B2520;
+}
+
+.postcard-visual img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.postcard-emblem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--brass);
+  padding: 1rem;
+  text-align: center;
+}
+
+.emblem-compass {
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.emblem-coords {
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+}
+
+.postcard-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.postcard-dest {
+  font-size: 0.76rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.postcard-coords {
+  font-size: 0.72rem;
+  color: var(--ink-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.postcard-headline {
+  margin: 0.2rem 0 0;
+  font-family: var(--font-serif);
+  font-size: 1.35rem;
+  font-weight: 500;
+  color: var(--ink);
+  line-height: 1.35;
+}
+
+.postcard-note {
+  margin: 0.15rem 0 0;
+  font-size: 0.86rem;
+  color: var(--ink-muted);
+  line-height: 1.65;
+}
+
+.postcard-signature {
+  margin-top: 0.55rem;
+  padding-top: 0.5rem;
+  border-top: 1px dashed var(--border);
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.92rem;
+  color: var(--brass);
+}
+
+.postcard-footer {
+  padding: 0.95rem 1.25rem 1.2rem;
+  background: color-mix(in srgb, var(--bg-elevated) 68%, transparent);
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.postcard-dispatch-msg {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+  line-height: 1.6;
+}
+
+.postcard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+/* ---------- Floating Magic Invite Welcome Bar ---------- */
+.magic-welcome-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 1.35rem;
+  transform: translateX(-50%);
+  z-index: 90;
+  width: min(560px, calc(100% - 1.5rem));
+  padding: 0.75rem 0.95rem 0.75rem 1.1rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--brass) 70%, var(--border-strong));
+  background: color-mix(in srgb, var(--bg-card) 96%, var(--brass-soft));
+  box-shadow: 0 16px 38px rgba(32, 24, 16, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  animation: postcardReveal 0.4s ease both;
+}
+
+.magic-welcome-content {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+  font-size: 0.84rem;
+  color: var(--ink);
+}
+
+.magic-welcome-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.magic-welcome-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex: 0 0 auto;
+}
+
+.magic-open-btn {
+  padding: 0.44rem 0.95rem;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.magic-close-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.magic-close-btn:hover {
+  background: var(--bg-elevated);
+  color: var(--ink);
+}
+
+@media (max-width: 640px) {
+  .postcard-body {
+    grid-template-columns: 1fr;
+  }
+
+  .magic-welcome-bar {
+    border-radius: 16px;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0.85rem 1rem;
+  }
+
+  .magic-welcome-text {
+    white-space: normal;
+  }
+
+  .magic-welcome-actions {
+    justify-content: space-between;
+  }
+
+  .magic-open-btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
