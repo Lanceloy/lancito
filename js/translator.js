@@ -9,6 +9,7 @@ class LancitoTranslator {
   constructor() {
     this.storageKey = 'lancito_translator_v1';
     this.config = this.loadConfig();
+    this.relayProvider = null;
 
     this.styleGuides = {
       warm: {
@@ -77,8 +78,20 @@ class LancitoTranslator {
     return this.config;
   }
 
+  setRelayProvider(provider) {
+    this.relayProvider = provider || null;
+  }
+
+  canUseCloudRelayGemini() {
+    return Boolean(
+      this.relayProvider &&
+      typeof this.relayProvider.isAvailable === 'function' &&
+      this.relayProvider.isAvailable()
+    );
+  }
+
   hasGeminiKey() {
-    return Boolean(this.config.geminiKey && this.config.geminiKey.trim().length > 10);
+    return this.canUseCloudRelayGemini() || Boolean(this.config.geminiKey && this.config.geminiKey.trim().length > 10);
   }
 
   getStyleMeta(styleKey = this.config.style) {
@@ -96,7 +109,8 @@ class LancitoTranslator {
       const m = this.getModelShortName(this.config.model);
       const st = this.getStyleMeta(this.config.style);
       const stLabel = lang === 'zh' ? st.labelZh.split('·')[0].trim() : st.labelEn;
-      return `✨ Gemini ${m} · ${stLabel}`;
+      const prefix = this.canUseCloudRelayGemini() ? (lang === 'zh' ? '☁️ 云端 Gemini' : '☁️ Cloud Gemini') : '✨ Gemini';
+      return `${prefix} ${m} · ${stLabel}`;
     }
     return lang === 'zh' ? '⚡ 内置免配自动翻译' : '⚡ Built-in Auto Translate';
   }
@@ -343,7 +357,16 @@ ${ctxLines.join('\n')}
 
     if (!Object.keys(nonEmpty).length) return { translated: {}, engine: 'none', modelUsed: '' };
 
-    if (this.hasGeminiKey()) {
+    if (this.canUseCloudRelayGemini()) {
+      try {
+        const { parsed, modelUsed } = await this.callCloudRelay('translate', nonEmpty, null, fromLang, toLang, context);
+        return { translated: parsed, engine: 'gemini', modelUsed };
+      } catch (err) {
+        console.warn('Cloud relay Gemini failed, falling back:', err);
+      }
+    }
+
+    if (this.config.geminiKey && this.config.geminiKey.trim().length > 10) {
       try {
         const { parsed, modelUsed } = await this.translateBundleGemini(nonEmpty, fromLang, toLang, context);
         return { translated: parsed, engine: 'gemini', modelUsed };
@@ -376,6 +399,17 @@ ${ctxLines.join('\n')}
     if (!Object.keys(cleanSource).length) {
       return { translated: {}, engine: 'none', modelUsed: '' };
     }
+    if (this.canUseCloudRelayGemini()) {
+      const { parsed, modelUsed } = await this.callCloudRelay(
+        'polish',
+        cleanSource,
+        existingTargetFields,
+        fromLang,
+        toLang,
+        context
+      );
+      return { translated: parsed, engine: 'gemini', modelUsed };
+    }
     const { parsed, modelUsed } = await this.polishBundleGemini(
       cleanSource,
       existingTargetFields,
@@ -384,6 +418,30 @@ ${ctxLines.join('\n')}
       context
     );
     return { translated: parsed, engine: 'gemini', modelUsed };
+  }
+
+  async callCloudRelay(action, fields, existingTargetFields, fromLang, toLang, context) {
+    const passcode = this.relayProvider.getPasscode();
+    const res = await fetch('./api/translate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        passcode,
+        action,
+        fields,
+        existingTargetFields,
+        fromLang,
+        toLang,
+        context,
+        style: this.config.style,
+        model: this.config.model
+      })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.parsed) {
+      throw new Error(data.error || `Relay translate HTTP ${res.status}`);
+    }
+    return { parsed: data.parsed, modelUsed: data.modelUsed || this.config.model };
   }
 }
 

@@ -3184,3 +3184,71 @@ button, input, select, textarea {
     font-size: 14px;
   }
 }
+
+
+/* ==========================================================================
+   CLOUDFLARE CLOUD RELAY & GUEST COLLABORATION UI (v2.0)
+   ========================================================================== */
+
+.relay-auth-card {
+  margin-bottom: 1.35rem;
+  border: 1px solid color-mix(in srgb, var(--brass) 58%, var(--border-strong));
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  overflow: hidden;
+  box-shadow: 0 6px 20px rgba(38, 30, 22, 0.05);
+}
+
+.relay-auth-header {
+  padding: 0.8rem 1rem;
+  background: var(--bg-elevated);
+  border-bottom: 1px dashed var(--border-strong);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  font-size: 0.82rem;
+}
+
+.relay-role-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+.relay-role-badge.is-admin {
+  background: rgba(76, 140, 90, 0.16);
+  color: #2E6B3C;
+  border: 1px solid rgba(76, 140, 90, 0.4);
+}
+
+[data-theme="dark"] .relay-role-badge.is-admin {
+  color: #8AD49B;
+}
+
+.relay-role-badge.is-guest {
+  background: var(--brass-soft);
+  color: var(--ink);
+  border: 1px solid var(--brass);
+}
+
+.relay-auth-body {
+  padding: 0.95rem 1rem 1.05rem;
+}
+
+.relay-switch-legacy {
+  margin-left: auto;
+  font-size: 0.75rem;
+  color: var(--ink-subtle);
+}
+
+.author-credit {
+  color: var(--brass);
+  font-style: italic;
+}

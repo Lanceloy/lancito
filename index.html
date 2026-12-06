@@ -352,6 +352,49 @@
           配置一次 GitHub 令牌后，即可在网页端<strong>直接上传实拍照片、发布游记并同步上线</strong>，无需再手动下载替换文件。也随时支持仅本地预览或导出备份。
         </p>
 
+        <!-- Cloudflare Cloud Relay Passcode Panel (Auto-shown on Cloudflare Pages) -->
+        <div class="relay-auth-card" id="relay-auth-card" hidden>
+          <div class="relay-auth-header">
+            <div class="gh-sync-summary-left">
+              <span class="gh-dot" id="relay-status-dot" aria-hidden="true"></span>
+              <span class="gh-sync-label" id="relay-status-label" data-i18n="relayDetected">☁️ 云端安全中转已就绪（密钥已隐藏在服务端）</span>
+            </div>
+            <span class="relay-role-badge" id="relay-role-badge" hidden></span>
+          </div>
+
+          <div class="relay-auth-body">
+            <div class="form-grid">
+              <label class="form-field">
+                <span data-i18n="relayPasscodeLabel">站长发布口令 / 好友投稿邀请码 *</span>
+                <div class="token-input-wrap">
+                  <input type="password" id="relay-passcode" class="editorial-input" placeholder="输入口令或邀请码..." autocomplete="current-password" />
+                  <button type="button" class="chip-btn token-eye-btn" id="btn-relay-eye" title="Show/Hide Passcode">👁</button>
+                </div>
+              </label>
+              <label class="form-field">
+                <span data-i18n="relayAuthorLabel">作者署名（好友投稿建议填写，如：Zeqing）</span>
+                <input type="text" id="relay-author" class="editorial-input" placeholder="例如：你的昵称（可选）" autocomplete="off" />
+              </label>
+            </div>
+
+            <label class="gh-checkbox-row">
+              <input type="checkbox" id="relay-compress" checked />
+              <span data-i18n="ghCompressLabel">上传前智能压缩大图至 2K（自动保留已读取的 EXIF 焦段与光圈，加载更快）</span>
+            </label>
+
+            <div class="gh-sync-actions">
+              <button type="button" class="secondary-btn" id="btn-relay-verify" data-i18n="relayVerifyBtn">验证并保存口令</button>
+              <button type="button" class="text-btn danger-text" id="btn-relay-clear" data-i18n="relayClearBtn">清除本地口令</button>
+              <button type="button" class="text-btn relay-switch-legacy" id="btn-toggle-legacy-gh" data-i18n="relaySwitchLegacy">高级：使用本地 GitHub 令牌</button>
+            </div>
+
+            <p class="gh-security-note" data-i18n="relaySecurityNote">
+              🛡️ 站长口令将直接发布上线；好友邀请码提交后会自动生成审核单 (Pull Request)，经站长批准后才会展示到主站。
+            </p>
+            <p class="gh-test-status" id="relay-test-status" aria-live="polite"></p>
+          </div>
+        </div>
+
         <!-- GitHub Direct Publishing Configuration Drawer -->
         <details class="gh-sync-card" id="gh-sync-panel">
           <summary class="gh-sync-summary">

@@ -67,6 +67,15 @@
       csAddPhoto: '冲印照片',
       studioTitle: '足迹与游记更新工坊',
       studioIntro: '配置一次 GitHub 令牌后，即可在网页端<strong>直接上传实拍照片、发布游记并同步上线</strong>，无需再手动下载替换文件。也随时支持仅本地预览或导出备份。',
+      relayDetected: '☁️ 云端安全中转已就绪（API 密钥已隐藏在服务端）',
+      relayPasscodeLabel: '站长发布口令 / 好友投稿邀请码 *',
+      relayAuthorLabel: '作者署名（好友投稿建议填写，如：Zeqing）',
+      relayVerifyBtn: '验证并保存口令',
+      relayClearBtn: '清除本地口令',
+      relaySwitchLegacy: '高级：使用本地 GitHub 令牌',
+      relaySwitchBack: '返回云端中转模式',
+      relaySecurityNote: '🛡️ 站长口令将直接发布上线；好友邀请码提交后会自动生成审核单 (Pull Request)，经站长批准后才会展示到主站。',
+      studioSubmitGuestBtn: '提交投稿等待站长审核 (PR)',
       ghDisconnected: 'GitHub 云端直传：未配置（点此展开绑定）',
       ghConnected: (repo) => `已连接云端仓库：${repo}`,
       ghConfigToggle: '配置令牌 ▾',
@@ -200,6 +209,15 @@
       csAddPhoto: 'Add Photo',
       studioTitle: 'Memory & Film Publishing Studio',
       studioIntro: 'Connect your GitHub token once to <strong>upload photos and publish dispatches directly from this page</strong>—no manual downloads required. Local preview and JSON export remain available anytime.',
+      relayDetected: '☁️ Cloud Relay Active (API keys safely hidden on server)',
+      relayPasscodeLabel: 'Admin Passcode / Friend Invite Code *',
+      relayAuthorLabel: 'Author Name (Recommended for guest submissions)',
+      relayVerifyBtn: 'Verify & Save Passcode',
+      relayClearBtn: 'Forget Passcode',
+      relaySwitchLegacy: 'Advanced: Use Local GitHub Token',
+      relaySwitchBack: 'Back to Cloud Relay',
+      relaySecurityNote: '🛡️ Admin passcode publishes directly; Friend invite codes submit a Pull Request for review before going live.',
+      studioSubmitGuestBtn: 'Submit for Review (Pull Request)',
       ghDisconnected: 'GitHub Cloud Sync: Not Connected (Click to Configure)',
       ghConnected: (repo) => `Connected to GitHub: ${repo}`,
       ghConfigToggle: 'Settings ▾',
@@ -430,8 +448,70 @@
     btn.setAttribute('aria-pressed', String(state.showRoutes));
   }
 
+  function syncRelayUI() {
+    if (!ghSync) return;
+    const relayCard = document.getElementById('relay-auth-card');
+    const ghPanel = document.getElementById('gh-sync-panel');
+    const publishBtnSpan = document.querySelector('#btn-gh-publish [data-i18n]');
+    const relayAvailable = Boolean(ghSync.relayStatus && ghSync.relayStatus.relayAvailable && ghSync.relayStatus.configured);
+    const useRelay = ghSync.isRelayActive();
+
+    if (relayCard) relayCard.hidden = !useRelay;
+    if (ghPanel) ghPanel.hidden = useRelay;
+
+    if (relayAvailable && useRelay) {
+      const dot = document.getElementById('relay-status-dot');
+      const roleBadge = document.getElementById('relay-role-badge');
+      const passInput = document.getElementById('relay-passcode');
+      const authorInput = document.getElementById('relay-author');
+      const compressCheck = document.getElementById('relay-compress');
+
+      if (passInput && !passInput.value && ghSync.relayAuth && ghSync.relayAuth.passcode) {
+        passInput.value = ghSync.relayAuth.passcode;
+      }
+      if (authorInput && !authorInput.value && ghSync.relayAuth && ghSync.relayAuth.author) {
+        authorInput.value = ghSync.relayAuth.author;
+      }
+      if (compressCheck) compressCheck.checked = ghSync.config.autoCompress;
+
+      const role = ghSync.getRelayRole();
+      if (dot) dot.classList.toggle('is-connected', Boolean(role));
+      if (roleBadge) {
+        if (role === 'admin') {
+          roleBadge.hidden = false;
+          roleBadge.className = 'relay-role-badge is-admin';
+          roleBadge.textContent = state.lang === 'zh' ? '👑 站长直发模式' : '👑 Admin Direct';
+        } else if (role === 'guest') {
+          roleBadge.hidden = false;
+          roleBadge.className = 'relay-role-badge is-guest';
+          roleBadge.textContent = state.lang === 'zh' ? '✉️ 好友投稿 · PR 审核' : '✉️ Guest · PR Review';
+        } else {
+          roleBadge.hidden = true;
+        }
+      }
+
+      if (publishBtnSpan) {
+        publishBtnSpan.textContent = role === 'guest' ? t('studioSubmitGuestBtn') : t('studioPublishBtn');
+      }
+    } else if (publishBtnSpan) {
+      publishBtnSpan.textContent = t('studioPublishBtn');
+    }
+  }
+
+  function readRelayFormIntoConfig() {
+    if (!ghSync || !ghSync.isRelayActive()) return;
+    const passInput = document.getElementById('relay-passcode');
+    const authorInput = document.getElementById('relay-author');
+    const compressCheck = document.getElementById('relay-compress');
+    const passcode = passInput ? passInput.value.trim() : '';
+    const author = authorInput ? authorInput.value.trim() : '';
+    if (compressCheck) ghSync.saveConfig({ autoCompress: Boolean(compressCheck.checked) });
+    ghSync.saveRelayState({ passcode, author });
+  }
+
   function syncGitHubStatusUI() {
     if (!ghSync) return;
+    syncRelayUI();
     const dot = document.getElementById('gh-status-dot');
     const label = document.getElementById('gh-status-label');
     const ownerInput = document.getElementById('gh-owner');
@@ -795,7 +875,7 @@
                   <span class="journal-city-tag">${escapeHtml(cityLabel)}</span>
                   <span>·</span>
                   <span>${escapeHtml(entry.date || '')}</span>
-                  ${entry.season ? `<span>· ${escapeHtml(localize(entry.season))}</span>` : ''}
+                  ${entry.season ? `<span>· ${escapeHtml(localize(entry.season))}</span>` : ''}${entry.author ? `<span class="author-credit">· by ${escapeHtml(entry.author)}</span>` : ''}
                 </div>
                 <h3 class="journal-title" data-open-city="${escapeHtml(city.id)}" data-open-entry="${escapeHtml(entry.id)}">
                   ${escapeHtml(localize(entry.title))}
@@ -1008,7 +1088,7 @@
       <h1 class="article-title">${escapeHtml(localize(entry.title))}</h1>
       <div class="article-meta-bar">
         <span>${escapeHtml(entry.date || '')}</span>
-        ${entry.season ? `<span>${escapeHtml(localize(entry.season))}</span>` : ''}
+        ${entry.season ? `<span>${escapeHtml(localize(entry.season))}</span>` : ''}${entry.author ? `<span class="author-credit">by ${escapeHtml(entry.author)}</span>` : ''}
         <span>${formatCoords(city.lat, city.lng)}</span>
       </div>
       ${usedFallbackLang ? `<div class="article-lang-notice">${t('langFallbackNotice')}</div>` : ''}
@@ -2201,9 +2281,161 @@
     }
   }
 
-  // Direct Cloud Publish to GitHub via REST API
+  async function handleCloudflareRelayPublish() {
+    readRelayFormIntoConfig();
+    const lang = state.lang;
+
+    if (!ghSync.hasRelayPasscode()) {
+      const passEl = document.getElementById('relay-passcode');
+      if (passEl) passEl.focus();
+      setStudioStatus(
+        lang === 'zh'
+          ? '请先在上方填入「站长发布口令」或「好友投稿邀请码」。'
+          : 'Please enter your Admin Passcode or Friend Invite Code above first.'
+      );
+      return;
+    }
+
+    const publishBtn = document.getElementById('btn-gh-publish');
+    state.isPublishing = true;
+    publishBtn.disabled = true;
+
+    try {
+      // Step 0: Verify passcode role before uploading
+      if (!ghSync.getRelayRole()) {
+        setStudioStatus(lang === 'zh' ? '🔐 正在验证口令身份...' : '🔐 Verifying passcode...');
+        const v = await ghSync.verifyRelayPasscode(ghSync.relayAuth.passcode);
+        ghSync.saveRelayState({ role: v.role, author: ghSync.relayAuth.author || v.label || '' });
+        syncRelayUI();
+        syncTranslatorUI();
+      }
+
+      // Step 1: Validate input & auto-translate blank counterpart language (via cloud Gemini if available)
+      collectStudioPayload();
+      if (translator && translator.config.autoOnPublish) {
+        await autoTranslateMissingStudioFields({ triggeredManually: false });
+      }
+      const payload = collectStudioPayload();
+
+      // Step 2: Prepare compressed image base64 if a local file was picked
+      let imageUpload = null;
+      if (payload.mode === 'photo' && payload.photoFile) {
+        setStudioStatus(lang === 'zh' ? '⏳ 正在 2K 智能压缩照片准备上传...' : '⏳ Compressing photo for upload...');
+        const prepared = await ghSync.prepareImageForUpload(payload.photoFile, { prefix: payload.cityId });
+        imageUpload = {
+          repoPath: prepared.repoPath,
+          relativeSrc: prepared.relativeSrc,
+          filename: prepared.filename,
+          base64: prepared.base64
+        };
+      } else if (payload.coverFile) {
+        setStudioStatus(lang === 'zh' ? '⏳ 正在 2K 智能压缩封面图...' : '⏳ Compressing cover image...');
+        const prepared = await ghSync.prepareImageForUpload(payload.coverFile, { prefix: `${payload.cityId}-cover` });
+        imageUpload = {
+          repoPath: prepared.repoPath,
+          relativeSrc: prepared.relativeSrc,
+          filename: prepared.filename,
+          base64: prepared.base64
+        };
+      }
+
+      const role = ghSync.getRelayRole();
+      setStudioStatus(
+        role === 'guest'
+          ? (lang === 'zh' ? '⏳ 正在通过安全中转提交好友投稿审核单 (PR)...' : '⏳ Submitting guest Pull Request via secure relay...')
+          : (lang === 'zh' ? '⏳ 正在通过云端中转发布到主站...' : '⏳ Publishing directly via Cloudflare relay...')
+      );
+
+      // Strip non-serializable File handles before sending JSON
+      const cleanPayload = {
+        mode: payload.mode,
+        cityId: payload.cityId,
+        cityMeta: { id: payload.cityMeta.id, name: payload.cityMeta.name },
+        newCityObj: payload.newCityObj || null,
+        entryRecord: payload.entryRecord || null,
+        mdUploads: payload.mdUploads || [],
+        photoRecord: payload.photoRecord || null
+      };
+
+      const result = await ghSync.publishViaRelay({
+        payload: cleanPayload,
+        imageUpload,
+        contributorName: (ghSync.relayAuth && ghSync.relayAuth.author) || '',
+        lang
+      });
+
+      const cityEn = payload.cityMeta.name.en || payload.cityId;
+      const cityZh = payload.cityMeta.name.zh || cityEn;
+
+      if (result.role === 'guest') {
+        const prLink = result.prUrl
+          ? ` <a href="${escapeHtml(result.prUrl)}" target="_blank" rel="noopener">${lang === 'zh' ? `查看审核单 #${result.prNumber} ↗` : `View PR #${result.prNumber} ↗`}</a>`
+          : '';
+        state.pendingPhotoFile = null;
+        state.pendingCoverFile = null;
+        resetStudioTextInputs(payload.mode);
+        setStudioStatus(
+          lang === 'zh'
+            ? `✉️ 投稿已安全提交至审核队列（${escapeHtml(cityZh)}）！待站长在 GitHub 点击合并后，内容将在约 30 秒内上线主站。${prLink}`
+            : `✉️ Submitted "${escapeHtml(cityEn)}" for review! Once approved by the owner, it will go live in ~30s.${prLink}`,
+          { isSuccess: true, isHtml: true }
+        );
+      } else {
+        // Admin direct publish succeeded
+        if (Array.isArray(result.cities) && result.cities.length) {
+          state.cities = result.cities;
+        }
+        const liveTargetCity = state.cities.find((c) => c.id === (result.cityId || payload.cityId));
+        if (liveTargetCity) {
+          if (payload.mode === 'photo' && state.pendingPhotoPreviewUrl && liveTargetCity.photos && liveTargetCity.photos[0]) {
+            liveTargetCity.photos[0].previewDataUrl = state.pendingPhotoPreviewUrl;
+          }
+          if (payload.entryRecord && liveTargetCity.entries && liveTargetCity.entries[0]) {
+            if (payload.inlineMdObj) liveTargetCity.entries[0].inlineMarkdown = payload.inlineMdObj;
+            if (state.pendingCoverPreviewUrl) liveTargetCity.entries[0].coverPreviewUrl = state.pendingCoverPreviewUrl;
+          }
+        }
+        localStorage.removeItem(STORAGE_KEYS.drafts);
+        state.pendingPhotoFile = null;
+        state.pendingCoverFile = null;
+        resetStudioTextInputs(payload.mode);
+        renderAllViews(payload.mode === 'photo' ? null : liveTargetCity);
+        if (liveTargetCity && state.selectedCityId === liveTargetCity.id) {
+          renderCityDrawer(liveTargetCity);
+        }
+
+        const commitLink = result.commitUrl
+          ? ` <a href="${escapeHtml(result.commitUrl)}" target="_blank" rel="noopener">${lang === 'zh' ? '查看本次提交 ↗' : 'View Commit ↗'}</a>`
+          : '';
+        setStudioStatus(
+          lang === 'zh'
+            ? `✅ 已通过云端安全中转发布「${escapeHtml(cityZh)}」！Cloudflare Pages 将在约 30 秒内刷新上线。${commitLink}`
+            : `✅ Published "${escapeHtml(cityEn)}" via Cloud Relay! Live in ~30s.${commitLink}`,
+          { isSuccess: true, isHtml: true }
+        );
+        if (payload.mode === 'photo' && liveTargetCity) {
+          setTimeout(() => {
+            closeStudio();
+            if (contactSheet) contactSheet.open(liveTargetCity.id);
+          }, 1200);
+        }
+      }
+    } catch (err) {
+      setStudioStatus(`❌ ${err.message || String(err)}`, { isSuccess: false });
+    } finally {
+      state.isPublishing = false;
+      publishBtn.disabled = false;
+    }
+  }
+
+  // Direct Cloud Publish (Auto-routes via Cloudflare Secure Relay if active, else Browser Direct GitHub API)
   async function handleDirectGitHubPublish() {
     if (state.isPublishing || !ghSync) return;
+
+    if (ghSync.isRelayActive()) {
+      await handleCloudflareRelayPublish();
+      return;
+    }
 
     readGitHubFormIntoConfig();
 
@@ -2568,6 +2800,72 @@
       btn.addEventListener('click', () => setStudioMode(btn.dataset.studioMode));
     });
 
+    // Cloudflare Relay Auth Controls
+    const relayEyeBtn = document.getElementById('btn-relay-eye');
+    const relayPassInput = document.getElementById('relay-passcode');
+    if (relayEyeBtn && relayPassInput) {
+      relayEyeBtn.addEventListener('click', () => {
+        relayPassInput.type = relayPassInput.type === 'password' ? 'text' : 'password';
+      });
+    }
+
+    const relayVerifyBtn = document.getElementById('btn-relay-verify');
+    if (relayVerifyBtn) {
+      relayVerifyBtn.addEventListener('click', async () => {
+        const status = document.getElementById('relay-test-status');
+        readRelayFormIntoConfig();
+        status.classList.remove('is-ok');
+        if (!ghSync.hasRelayPasscode()) {
+          status.textContent = state.lang === 'zh' ? '请先输入口令或邀请码。' : 'Please enter a passcode first.';
+          return;
+        }
+        status.textContent = state.lang === 'zh' ? '正在验证身份...' : 'Verifying passcode...';
+        try {
+          const v = await ghSync.verifyRelayPasscode(ghSync.relayAuth.passcode);
+          const authorVal = (document.getElementById('relay-author').value || '').trim() || v.label || '';
+          if (authorVal) document.getElementById('relay-author').value = authorVal;
+          ghSync.saveRelayState({ role: v.role, author: authorVal });
+          syncRelayUI();
+          syncTranslatorUI();
+          status.classList.add('is-ok');
+          status.textContent =
+            v.role === 'admin'
+              ? (state.lang === 'zh' ? '✓ 验证成功！已进入「站长直发模式」，发布后直接上线。' : '✓ Verified as Admin! Direct publishing enabled.')
+              : (state.lang === 'zh'
+                  ? `✓ 验证成功！欢迎${authorVal ? ' ' + authorVal : ''}，已进入「好友投稿模式」，提交后将生成审核单待站长批准。`
+                  : `✓ Verified as Guest${authorVal ? ' (' + authorVal + ')' : ''}! Submissions will open a review PR.`);
+        } catch (err) {
+          ghSync.saveRelayState({ role: null });
+          syncRelayUI();
+          syncTranslatorUI();
+          status.textContent = `✕ ${err.message}`;
+        }
+      });
+    }
+
+    const relayClearBtn = document.getElementById('btn-relay-clear');
+    if (relayClearBtn) {
+      relayClearBtn.addEventListener('click', () => {
+        ghSync.clearRelayPasscode();
+        if (relayPassInput) relayPassInput.value = '';
+        syncRelayUI();
+        syncTranslatorUI();
+        const status = document.getElementById('relay-test-status');
+        if (status) {
+          status.classList.remove('is-ok');
+          status.textContent = state.lang === 'zh' ? '已清除当前设备保存的口令。' : 'Passcode cleared from this browser.';
+        }
+      });
+    }
+
+    const switchLegacyBtn = document.getElementById('btn-toggle-legacy-gh');
+    if (switchLegacyBtn) {
+      switchLegacyBtn.addEventListener('click', () => {
+        ghSync.saveRelayState({ forceLegacy: true });
+        syncGitHubStatusUI();
+      });
+    }
+
     const eyeBtn = document.getElementById('btn-gh-eye');
     const tokenInput = document.getElementById('gh-token');
     if (eyeBtn && tokenInput) {
@@ -2779,9 +3077,19 @@
   async function init() {
     ghSync = new window.LancitoGitHubSync();
     translator = new window.LancitoTranslator();
+    translator.setRelayProvider({
+      isAvailable: () => Boolean(
+        ghSync &&
+        ghSync.isRelayActive() &&
+        ghSync.relayStatus &&
+        ghSync.relayStatus.hasGemini &&
+        ghSync.hasRelayPasscode()
+      ),
+      getPasscode: () => (ghSync && ghSync.relayAuth && ghSync.relayAuth.passcode) || ''
+    });
     applyTheme(state.theme);
     bindEvents();
-    await loadTravelsData();
+    await Promise.all([loadTravelsData(), ghSync.probeRelay()]);
 
     contactSheet = new window.LancitoContactSheet({
       getCities: () => state.cities,

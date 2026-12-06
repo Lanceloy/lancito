@@ -7,7 +7,7 @@
 - Continuous per-city memory timeline allowing multiple dated updates and essays per destination.
 - Bilingual Chinese/English toggle and Light/Dark editorial reading themes.
 - Per-city Visual Contact Sheet (35mm film strip & Polaroid photo wall) with automatic EXIF extraction.
-- Browser-direct publishing studio powered by GitHub Contents REST API (uploads photos, Markdown essays, and updates travels.json directly).
+- Browser-direct publishing studio powered by GitHub Contents REST API with automatic bidirectional ZH/EN translation (uploads photos, dual-language Markdown essays, and updates travels.json directly).
 
 ## Visited Cities (22 Initial Coordinates)
 - Published Dispatches:
@@ -28,3 +28,6 @@
 ## Data & Content Structure
 - `./data/travels.json`: Master index of coordinates, bilingual metadata, and per-city timelines.
 - `./posts/*.md`: Individual Markdown travelogue dispatches in Chinese (`-zh.md`) and English (`-en.md`).
+
+## Collaboration & Security (v2.0)
+- Optional Cloudflare Pages Functions relay (`/api/status`, `/api/publish`, `/api/translate`) keeps GitHub & Gemini API keys server-side and enables guest Pull Request submissions with owner approval.

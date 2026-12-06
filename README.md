@@ -1,9 +1,11 @@
-# Lancito — 私人 3D 旅途地理志 (v1.6.1)
+# Lancito — 私人 3D 旅途地理志 (v2.0 云端中转协作版)
 
-## 核心特性
-- 暖色编辑杂志美学 + 互动 3D 复古地球仪（欧亚黄铜航线 + 移动端流畅 2D 复古地图自适应）。
-- 城市名一键自动查双语经纬度；35mm 底片与拍立得照片墙（自动读取原图 EXIF 焦段/光圈）。
-- **单语写作 · 杂志级双语精修直传**：
-  - 写游记或照片图注时只需写一种语言，支持自动注入当前城市、国家与季节语境，精准还原地标专有名词。
-  - 支持在工坊直接切换 **3 种杂志文风（Kinfolk 暖色叙事 / Cereal 克制极简 / Literary 诗意散文）** 与 **Gemini 2.5 Flash / 2.5 Pro** 模型，支持先自动互译再一键 **「✦ 按当前风格精修译文」**。
-  - 未配置 Gemini API Key 时默认使用内置免配置免费翻译；配置后所有令牌与 Key 仅保存在浏览器本地。
+## 方案二：Cloudflare Pages 安全中转环境变量清单
+在 Cloudflare Pages 项目 → `Settings` → `Variables and Secrets` 中配置以下 6 项（敏感项勾选 Encrypt）：
+- `GITHUB_OWNER`：你的 GitHub 用户名（例如 `Lanceloy`）
+- `GITHUB_REPO`：仓库名（例如 `lancito`）
+- `GITHUB_BRANCH`：分支名（填 `main`）
+- `GITHUB_TOKEN`：GitHub Fine-grained PAT（需勾选 `Contents: Read and write` 与 `Pull requests: Read and write`）
+- `ADMIN_PASSCODE`：站长专属发布口令（输入后直接推送 `main` 上线）
+- `GUEST_PASSCODES`：好友投稿邀请码（支持 `昵称:口令` 格式，逗号分隔，例如 `Zeqing:2026,Friend:8888`，提交后自动创建 PR 待审核）
+- `GEMINI_API_KEY`（可选）：填入后站长与好友均可使用云端杂志级双语翻译与精修，Key 绝不暴露到前端。

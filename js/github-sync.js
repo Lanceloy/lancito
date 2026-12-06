@@ -7,6 +7,8 @@ class LancitoGitHubSync {
     this.storageKey = 'lancito_gh_sync_v1';
     this.apiBase = 'https://api.github.com';
     this.config = this.loadConfig();
+    this.relayAuth = this.loadRelayState();
+    this.relayStatus = { relayAvailable: false, configured: false, hasGemini: false };
   }
 
   detectDefaults() {
@@ -316,6 +318,114 @@ class LancitoGitHubSync {
     const jsonStr = JSON.stringify({ cities: cleanCities }, null, 2) + '\n';
     const b64 = LancitoGitHubSync.textToBase64(jsonStr);
     return this.upsertFile('data/travels.json', b64, commitMessage, lang);
+  }
+
+  // ---------- Cloudflare Pages Cloud Relay Methods (v2.0) ----------
+  loadRelayState() {
+    try {
+      const raw = localStorage.getItem('lancito_cf_relay_v2');
+      if (!raw) return { passcode: '', author: '', role: null, forceLegacy: false };
+      const p = JSON.parse(raw);
+      return {
+        passcode: p.passcode || '',
+        author: p.author || '',
+        role: p.role || null,
+        forceLegacy: Boolean(p.forceLegacy)
+      };
+    } catch (_) {
+      return { passcode: '', author: '', role: null, forceLegacy: false };
+    }
+  }
+
+  saveRelayState(partial) {
+    this.relayAuth = { ...(this.relayAuth || this.loadRelayState()), ...partial };
+    try {
+      localStorage.setItem('lancito_cf_relay_v2', JSON.stringify(this.relayAuth));
+    } catch (_) {}
+    return this.relayAuth;
+  }
+
+  clearRelayPasscode() {
+    this.saveRelayState({ passcode: '', role: null });
+  }
+
+  async probeRelay() {
+    this.relayAuth = this.loadRelayState();
+    this.relayStatus = { relayAvailable: false, configured: false, hasGemini: false };
+    if (window.location.protocol === 'file:') return this.relayStatus;
+
+    try {
+      const res = await fetch('./api/status', { method: 'GET', cache: 'no-store' });
+      if (!res.ok) return this.relayStatus;
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) return this.relayStatus;
+      const data = await res.json();
+      if (data && data.relayAvailable) {
+        this.relayStatus = data;
+        // Re-verify saved passcode silently if present
+        if (data.configured && this.relayAuth.passcode) {
+          try {
+            const v = await this.verifyRelayPasscode(this.relayAuth.passcode);
+            this.saveRelayState({ role: v.role, author: this.relayAuth.author || v.label || '' });
+          } catch (_) {
+            this.saveRelayState({ role: null });
+          }
+        }
+      }
+    } catch (_) {
+      // Running on static GitHub Pages without Cloudflare Functions -> stay in direct mode
+    }
+    return this.relayStatus;
+  }
+
+  isRelayActive() {
+    return Boolean(
+      this.relayStatus &&
+      this.relayStatus.relayAvailable &&
+      this.relayStatus.configured &&
+      !(this.relayAuth && this.relayAuth.forceLegacy)
+    );
+  }
+
+  hasRelayPasscode() {
+    return Boolean(this.relayAuth && this.relayAuth.passcode);
+  }
+
+  getRelayRole() {
+    return (this.relayAuth && this.relayAuth.role) || null;
+  }
+
+  async verifyRelayPasscode(passcode) {
+    const res = await fetch('./api/status', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ passcode: String(passcode || '').trim() })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.valid) {
+      throw new Error(data.error || `口令校验失败 (${res.status})`);
+    }
+    return data;
+  }
+
+  async publishViaRelay({ payload, imageUpload = null, contributorName = '', lang = 'zh' }) {
+    const passcode = (this.relayAuth && this.relayAuth.passcode) || '';
+    const res = await fetch('./api/publish', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        passcode,
+        contributorName,
+        lang,
+        payload,
+        imageUpload
+      })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) {
+      throw new Error(data.error || `云端中转发布失败 (${res.status})`);
+    }
+    return data;
   }
 }
 
