@@ -724,20 +724,53 @@
                   </button>
                 </div>
               </div>
-              <div class="dual-md-grid">
-                <div class="md-pane lang-field-zh">
-                  <div class="md-pane-head">
-                    <span class="md-lang-pill" data-i18n="mdPaneZh">中文正文 · -zh.md</span>
-                    <span class="md-count-badge" id="md-count-zh">0 字</span>
+              <div class="md-studio-box" id="md-studio-box" data-md-view="write">
+                <div class="md-format-bar" role="toolbar" aria-label="Markdown Formatting Toolbar">
+                  <div class="md-format-tools">
+                    <button type="button" class="md-tool-btn" data-md-cmd="h2" title="二级小标题 (##)">H2</button>
+                    <button type="button" class="md-tool-btn admin-only-control" data-md-cmd="h3" title="三级标题 (###)">H3</button>
+                    <button type="button" class="md-tool-btn" data-md-cmd="bold" title="加粗 (Ctrl/Cmd + B)"><strong>B</strong></button>
+                    <button type="button" class="md-tool-btn" data-md-cmd="italic" title="斜体 (Ctrl/Cmd + I)"><em>I</em></button>
+                    <button type="button" class="md-tool-btn" data-md-cmd="quote" title="杂志引语 (>)">”</button>
+                    <button type="button" class="md-tool-btn" data-md-cmd="ul" title="列表 (-)">•</button>
+                    <button type="button" class="md-tool-btn" data-md-cmd="hr" title="分割线 (---)">—</button>
+                    <button type="button" class="md-tool-btn admin-only-control" data-md-cmd="link" title="插入链接 (Ctrl/Cmd + K)">🔗</button>
+                    <button type="button" class="md-tool-btn admin-only-control" data-md-cmd="image" title="插入正文配图 (![])">🖼</button>
                   </div>
-                  <textarea id="entry-markdown-zh" rows="8" class="editorial-input editorial-textarea" placeholder="写下你的旅途故事或碎碎念（可选，留空也可直接寄出）..."></textarea>
+                  <div class="md-view-controls">
+                    <div class="md-view-tabs" role="tablist" aria-label="Editor View Mode">
+                      <button type="button" class="md-view-tab is-active" data-md-view-btn="write" data-i18n="mdViewWrite">✎ 写作</button>
+                      <button type="button" class="md-view-tab md-split-btn" data-md-view-btn="split" data-i18n="mdViewSplit">◫ 分屏</button>
+                      <button type="button" class="md-view-tab" data-md-view-btn="preview" data-i18n="mdViewPreview">👁 预览</button>
+                    </div>
+                    <button type="button" class="md-tool-btn md-fullscreen-btn" id="btn-md-fullscreen" title="全屏专注写作 (Esc 退出)">
+                      <span aria-hidden="true">⛶</span>
+                      <span data-i18n="mdFullscreenEnter">专注</span>
+                    </button>
+                  </div>
                 </div>
-                <div class="md-pane lang-field-en">
-                  <div class="md-pane-head">
-                    <span class="md-lang-pill is-en" data-i18n="mdPaneEn">英文正文 · -en.md</span>
-                    <span class="md-count-badge" id="md-count-en">0 words</span>
+
+                <div class="dual-md-grid">
+                  <div class="md-pane lang-field-zh" data-md-pane="zh">
+                    <div class="md-pane-head">
+                      <span class="md-lang-pill" data-i18n="mdPaneZh">中文正文 · -zh.md</span>
+                      <span class="md-count-badge" id="md-count-zh">0 字</span>
+                    </div>
+                    <div class="md-pane-stage">
+                      <textarea id="entry-markdown-zh" rows="9" class="editorial-input editorial-textarea" placeholder="写下你的旅途故事或碎碎念（可选，支持 ## 标题、> 引语、Ctrl+B 加粗）..."></textarea>
+                      <div class="md-live-preview" id="md-preview-zh" aria-live="polite"></div>
+                    </div>
                   </div>
-                  <textarea id="entry-markdown-en" rows="8" class="editorial-input editorial-textarea" placeholder="Write your travel note or story (optional)..."></textarea>
+                  <div class="md-pane lang-field-en" data-md-pane="en">
+                    <div class="md-pane-head">
+                      <span class="md-lang-pill is-en" data-i18n="mdPaneEn">英文正文 · -en.md</span>
+                      <span class="md-count-badge" id="md-count-en">0 words</span>
+                    </div>
+                    <div class="md-pane-stage">
+                      <textarea id="entry-markdown-en" rows="9" class="editorial-input editorial-textarea" placeholder="Write your travel note or story (optional; supports ## Headings, > Quotes, Ctrl+B)..."></textarea>
+                      <div class="md-live-preview" id="md-preview-en" aria-live="polite"></div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>

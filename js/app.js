@@ -157,6 +157,12 @@
       autoTranslateOnPublish: '发布或预览时，自动翻译补全空白的另一语言（标题、导语、正文、图注）',
       mdPaneZh: '中文正文 · -zh.md',
       mdPaneEn: '英文正文 · -en.md',
+      mdViewWrite: '✎ 写作',
+      mdViewSplit: '◫ 分屏',
+      mdViewPreview: '👁 预览',
+      mdFullscreenEnter: '专注',
+      mdFullscreenExit: '退出专注',
+      mdPreviewEmpty: '开始输入正文后，这里将实时呈现 Lancito 暖纸杂志排版效果…',
       studioPublishBtn: '一键直接发布到 GitHub',
       studioPreviewBtn: '仅本地实时预览',
       studioFallbackLabel: '手动备份：',
@@ -316,6 +322,12 @@
       autoTranslateOnPublish: 'Auto-translate blank counterpart language on publish/preview (Title, Excerpt, Body, Caption)',
       mdPaneZh: 'Chinese Body · -zh.md',
       mdPaneEn: 'English Body · -en.md',
+      mdViewWrite: '✎ Write',
+      mdViewSplit: '◫ Split',
+      mdViewPreview: '👁 Preview',
+      mdFullscreenEnter: 'Focus',
+      mdFullscreenExit: 'Exit Focus',
+      mdPreviewEmpty: 'Start writing to see your live Lancito magazine typesetting here…',
       studioPublishBtn: 'Publish Directly to GitHub',
       studioPreviewBtn: 'Local Preview Only',
       studioFallbackLabel: 'Manual Backup:',
@@ -354,7 +366,10 @@
     lightboxIndex: 0,
     showCityTechFields: false,
     relayBodyExpanded: false,
-    lastReceiptTarget: null
+    lastReceiptTarget: null,
+    activeMdTextareaId: 'entry-markdown-zh',
+    mdViewMode: 'write',
+    mdFullscreen: false
   };
 
   let globeEngine = null;
@@ -543,6 +558,9 @@
       if (tabMap[m]) btn.textContent = tabMap[m];
     });
 
+    if (isGuest && state.mdViewMode === 'split') {
+      setMarkdownViewMode('write');
+    }
     updateNewCityTechVisibility();
   }
 
@@ -1593,6 +1611,7 @@
   }
 
   function closeStudio() {
+    if (state.mdFullscreen) toggleMarkdownFullscreen(false);
     const modal = document.getElementById('studio-modal');
     modal.classList.remove('is-open');
     modal.setAttribute('aria-hidden', 'true');
@@ -3120,11 +3139,290 @@
     const enBadge = document.getElementById('md-count-en');
     if (zhEl && zhBadge) {
       const zhChars = zhEl.value.replace(/\s+/g, '').length;
-      zhBadge.textContent = `${zhChars} 字`;
+      const mins = zhChars > 0 ? Math.max(1, Math.round(zhChars / 350)) : 0;
+      zhBadge.textContent = mins ? `${zhChars} 字 · 约 ${mins} 分钟` : '0 字';
     }
     if (enEl && enBadge) {
       const words = enEl.value.trim() ? enEl.value.trim().split(/\s+/).length : 0;
-      enBadge.textContent = `${words} ${words === 1 ? 'word' : 'words'}`;
+      const mins = words > 0 ? Math.max(1, Math.round(words / 200)) : 0;
+      enBadge.textContent = mins ? `${words} ${words === 1 ? 'word' : 'words'} · ~${mins}m` : '0 words';
+    }
+    if (state.mdViewMode !== 'write') {
+      renderLiveMarkdownPreviews();
+    }
+  }
+
+  // ---------- Editorial Markdown Studio: Toolbar, Smart Typing & Live Preview (v2.2) ----------
+  function sanitizePreviewHtml(html = '') {
+    return String(html || '')
+      .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')
+      .replace(/\son\w+="[^"]*"/gi, '')
+      .replace(/\son\w+='[^']*'/gi, '');
+  }
+
+  function renderSingleMarkdownPreview(langKey) {
+    const ta = document.getElementById(langKey === 'zh' ? 'entry-markdown-zh' : 'entry-markdown-en');
+    const box = document.getElementById(langKey === 'zh' ? 'md-preview-zh' : 'md-preview-en');
+    if (!ta || !box) return;
+
+    const raw = ta.value.trim();
+    const titleEl = document.getElementById(langKey === 'zh' ? 'entry-title-zh' : 'entry-title-en');
+    const excerptEl = document.getElementById(langKey === 'zh' ? 'entry-excerpt-zh' : 'entry-excerpt-en');
+    const titleVal = titleEl ? titleEl.value.trim() : '';
+    const excerptVal = excerptEl ? excerptEl.value.trim() : '';
+
+    if (!raw && !titleVal && !excerptVal) {
+      box.innerHTML = `<div class="md-preview-empty">${escapeHtml(t('mdPreviewEmpty'))}</div>`;
+      return;
+    }
+
+    const headerHtml =
+      titleVal || excerptVal
+        ? `
+          <div class="md-preview-header">
+            ${titleVal ? `<h3 class="md-preview-title">${escapeHtml(titleVal)}</h3>` : ''}
+            ${excerptVal ? `<p class="md-preview-excerpt">${escapeHtml(excerptVal)}</p>` : ''}
+          </div>
+        `
+        : '';
+
+    const parsedBody = raw
+      ? sanitizePreviewHtml(window.marked ? window.marked.parse(raw) : `<p>${escapeHtml(raw)}</p>`)
+      : `<div class="md-preview-empty">${escapeHtml(t('mdPreviewEmpty'))}</div>`;
+
+    box.innerHTML = `${headerHtml}<div class="prose">${parsedBody}</div>`;
+  }
+
+  function renderLiveMarkdownPreviews() {
+    renderSingleMarkdownPreview('zh');
+    renderSingleMarkdownPreview('en');
+  }
+
+  function setActiveMdTextarea(textareaId) {
+    state.activeMdTextareaId = textareaId;
+    document.querySelectorAll('.md-pane[data-md-pane]').forEach((pane) => {
+      const match =
+        (textareaId === 'entry-markdown-zh' && pane.dataset.mdPane === 'zh') ||
+        (textareaId === 'entry-markdown-en' && pane.dataset.mdPane === 'en');
+      pane.classList.toggle('is-active-pane', match);
+    });
+  }
+
+  function getTargetMdTextarea() {
+    if (isGuestPostcardMode()) {
+      return document.getElementById(state.lang === 'zh' ? 'entry-markdown-zh' : 'entry-markdown-en');
+    }
+    return (
+      document.getElementById(state.activeMdTextareaId) ||
+      document.getElementById('entry-markdown-zh')
+    );
+  }
+
+  function setMarkdownViewMode(mode = 'write') {
+    const safeMode = ['write', 'split', 'preview'].includes(mode) ? mode : 'write';
+    state.mdViewMode = safeMode;
+    const box = document.getElementById('md-studio-box');
+    if (box) box.dataset.mdView = safeMode;
+
+    document.querySelectorAll('[data-md-view-btn]').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.mdViewBtn === safeMode);
+    });
+
+    if (safeMode !== 'write') {
+      renderLiveMarkdownPreviews();
+    }
+  }
+
+  function toggleMarkdownFullscreen(forceState = null) {
+    const box = document.getElementById('md-studio-box');
+    const btn = document.getElementById('btn-md-fullscreen');
+    if (!box) return;
+    const next = forceState === null ? !state.mdFullscreen : Boolean(forceState);
+    state.mdFullscreen = next;
+    box.classList.toggle('is-fullscreen', next);
+
+    if (btn) {
+      const iconSpan = btn.querySelector('span[aria-hidden]');
+      const labelSpan = btn.querySelector('[data-i18n]');
+      if (iconSpan) iconSpan.textContent = next ? '✕' : '⛶';
+      if (labelSpan) labelSpan.textContent = next ? t('mdFullscreenExit') : t('mdFullscreenEnter');
+    }
+
+    if (state.mdViewMode !== 'write') {
+      renderLiveMarkdownPreviews();
+    }
+  }
+
+  function replaceTextareaSelection(ta, replacement, selectOffsetStart = 0, selectOffsetEnd = 0) {
+    ta.focus();
+    const start = ta.selectionStart;
+    const end = ta.selectionEnd;
+
+    // Prefer execCommand('insertText') so native Ctrl+Z undo works seamlessly
+    let insertedViaExec = false;
+    try {
+      insertedViaExec = document.execCommand('insertText', false, replacement);
+    } catch (_) {
+      insertedViaExec = false;
+    }
+
+    if (!insertedViaExec) {
+      if (typeof ta.setRangeText === 'function') {
+        ta.setRangeText(replacement, start, end, 'end');
+      } else {
+        ta.value = ta.value.slice(0, start) + replacement + ta.value.slice(end);
+      }
+    }
+
+    const newStart = start + selectOffsetStart;
+    const newEnd = start + replacement.length - selectOffsetEnd;
+    ta.setSelectionRange(newStart, Math.max(newStart, newEnd));
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  function applyMarkdownCommand(cmd) {
+    const ta = getTargetMdTextarea();
+    if (!ta) return;
+
+    // If currently in pure preview mode, automatically switch to split (desktop) or write (mobile/guest)
+    if (state.mdViewMode === 'preview') {
+      const useSplit = window.innerWidth > 760 && !isGuestPostcardMode();
+      setMarkdownViewMode(useSplit ? 'split' : 'write');
+    }
+
+    const isZh = ta.id === 'entry-markdown-zh';
+    const start = ta.selectionStart;
+    const end = ta.selectionEnd;
+    const selected = ta.value.slice(start, end);
+    const beforeChar = start > 0 ? ta.value[start - 1] : '';
+    const needLeadNewline = start > 0 && beforeChar !== '\n';
+
+    if (cmd === 'bold') {
+      const inner = selected || (isZh ? '重点文字' : 'bold text');
+      replaceTextareaSelection(ta, `**${inner}**`, 2, 2);
+      return;
+    }
+
+    if (cmd === 'italic') {
+      const inner = selected || (isZh ? '斜体细节' : 'italic text');
+      replaceTextareaSelection(ta, `*${inner}*`, 1, 1);
+      return;
+    }
+
+    if (cmd === 'h2' || cmd === 'h3') {
+      const prefix = cmd === 'h2' ? '## ' : '### ';
+      const inner = selected || (isZh ? '章节小标题' : 'Section Heading');
+      const lead = needLeadNewline ? '\n\n' : '';
+      replaceTextareaSelection(ta, `${lead}${prefix}${inner}`, lead.length + prefix.length, 0);
+      return;
+    }
+
+    if (cmd === 'quote') {
+      const inner = selected || (isZh ? '记下一句难忘的旅途引语或瞬间…' : 'A memorable line from the road…');
+      const quoted = inner
+        .split('\n')
+        .map((line) => (line.startsWith('> ') ? line : `> ${line}`))
+        .join('\n');
+      const lead = needLeadNewline ? '\n\n' : '';
+      replaceTextareaSelection(ta, `${lead}${quoted}`, lead.length + 2, 0);
+      return;
+    }
+
+    if (cmd === 'ul') {
+      const inner = selected || (isZh ? '旅途小记' : 'Travel note');
+      const listed = inner
+        .split('\n')
+        .map((line) => (line.startsWith('- ') ? line : `- ${line}`))
+        .join('\n');
+      const lead = needLeadNewline ? '\n' : '';
+      replaceTextareaSelection(ta, `${lead}${listed}`, lead.length + 2, 0);
+      return;
+    }
+
+    if (cmd === 'hr') {
+      const lead = start === 0 ? '' : beforeChar === '\n' ? '\n' : '\n\n';
+      const snippet = `${lead}---\n\n`;
+      replaceTextareaSelection(ta, snippet, snippet.length, 0);
+      return;
+    }
+
+    if (cmd === 'link') {
+      const label = selected || (isZh ? '链接文字' : 'link text');
+      const snippet = `[${label}](https://)`;
+      // Select "https://" so user can immediately paste URL
+      const urlStart = label.length + 3;
+      replaceTextareaSelection(ta, snippet, urlStart, 1);
+      return;
+    }
+
+    if (cmd === 'image') {
+      const alt = selected || (isZh ? '图片说明' : 'Photo caption');
+      const lead = needLeadNewline ? '\n\n' : '';
+      const snippet = `${lead}![${alt}](./assets/images/photo.jpg)\n`;
+      const pathStart = lead.length + alt.length + 4;
+      replaceTextareaSelection(ta, snippet, pathStart, 2);
+    }
+  }
+
+  function handleMarkdownTextareaKeydown(e) {
+    const ta = e.currentTarget;
+    if (!ta) return;
+
+    // Ctrl/Cmd shortcuts: Bold, Italic, Link
+    if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+      const k = e.key.toLowerCase();
+      if (k === 'b') {
+        e.preventDefault();
+        setActiveMdTextarea(ta.id);
+        applyMarkdownCommand('bold');
+        return;
+      }
+      if (k === 'i') {
+        e.preventDefault();
+        setActiveMdTextarea(ta.id);
+        applyMarkdownCommand('italic');
+        return;
+      }
+      if (k === 'k') {
+        e.preventDefault();
+        setActiveMdTextarea(ta.id);
+        applyMarkdownCommand('link');
+        return;
+      }
+    }
+
+    // Smart auto-wrap when text is selected
+    const pairMap = { '*': '*', '`': '`', '"': '"', '(': ')', '「': '」', '《': '》' };
+    if (pairMap[e.key] && ta.selectionStart !== ta.selectionEnd && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();
+      const selected = ta.value.slice(ta.selectionStart, ta.selectionEnd);
+      replaceTextareaSelection(ta, `${e.key}${selected}${pairMap[e.key]}`, 1, 1);
+      return;
+    }
+
+    // Smart Enter continuation for lists (- , * , 1. ) and blockquotes (> )
+    if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.isComposing) {
+      const pos = ta.selectionStart;
+      if (pos !== ta.selectionEnd) return;
+      const lineStart = ta.value.lastIndexOf('\n', pos - 1) + 1;
+      const currentLine = ta.value.slice(lineStart, pos);
+
+      const match = currentLine.match(/^(\s*)([-*]|>|(\d+)\.)(\s+)(.*)$/);
+      if (!match) return;
+
+      const [, indent, marker, numStr, space, rest] = match;
+      e.preventDefault();
+
+      // If user pressed Enter on an empty bullet/quote item, clear the prefix cleanly
+      if (!rest.trim()) {
+        ta.setSelectionRange(lineStart, pos);
+        replaceTextareaSelection(ta, '', 0, 0);
+        return;
+      }
+
+      const nextMarker = numStr ? `${parseInt(numStr, 10) + 1}.` : marker;
+      const insertStr = `\n${indent}${nextMarker}${space}`;
+      replaceTextareaSelection(ta, insertStr, insertStr.length, 0);
     }
   }
 
@@ -3648,8 +3946,33 @@
     }
     ['entry-markdown-zh', 'entry-markdown-en'].forEach((id) => {
       const ta = document.getElementById(id);
-      if (ta) ta.addEventListener('input', updateMdCounters);
+      if (!ta) return;
+      ta.addEventListener('input', updateMdCounters);
+      ta.addEventListener('focus', () => setActiveMdTextarea(id));
+      ta.addEventListener('keydown', handleMarkdownTextareaKeydown);
     });
+
+    ['entry-title-zh', 'entry-title-en', 'entry-excerpt-zh', 'entry-excerpt-en'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('input', () => {
+          if (state.mdViewMode !== 'write') renderLiveMarkdownPreviews();
+        });
+      }
+    });
+
+    document.querySelectorAll('[data-md-cmd]').forEach((btn) => {
+      btn.addEventListener('click', () => applyMarkdownCommand(btn.dataset.mdCmd));
+    });
+
+    document.querySelectorAll('[data-md-view-btn]').forEach((btn) => {
+      btn.addEventListener('click', () => setMarkdownViewMode(btn.dataset.mdViewBtn));
+    });
+
+    const mdFullBtn = document.getElementById('btn-md-fullscreen');
+    if (mdFullBtn) {
+      mdFullBtn.addEventListener('click', () => toggleMarkdownFullscreen());
+    }
 
     document.getElementById('btn-reset-drafts').addEventListener('click', async () => {
       localStorage.removeItem(STORAGE_KEYS.drafts);
@@ -3675,6 +3998,8 @@
         closeLightbox();
       } else if (document.getElementById('reader-modal').classList.contains('is-open')) {
         closeReader();
+      } else if (state.mdFullscreen) {
+        toggleMarkdownFullscreen(false);
       } else if (document.getElementById('studio-modal').classList.contains('is-open')) {
         closeStudio();
       } else if (contactSheet && contactSheet.isOpen()) {
