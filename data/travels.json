@@ -988,6 +988,27 @@
       },
       "entries": [],
       "photos": []
+    },
+    {
+      "id": "san-narciso",
+      "name": {
+        "zh": "菲律宾",
+        "en": "San Narciso"
+      },
+      "country": {
+        "zh": "菲律宾",
+        "en": "Philippines"
+      },
+      "region": "asia",
+      "lat": 13.4088,
+      "lng": 122.5615,
+      "cover": "",
+      "tagline": {
+        "zh": "海与海鲜",
+        "en": "The Sea and Its Catch"
+      },
+      "entries": [],
+      "photos": []
     }
   ]
 }
