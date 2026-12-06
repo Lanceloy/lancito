@@ -3628,11 +3628,13 @@ button, input, select, textarea {
 /* ---------- Floating Magic Invite Welcome Bar ---------- */
 .magic-welcome-bar {
   position: fixed;
-  left: 50%;
-  bottom: 1.35rem;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  bottom: max(1.1rem, env(safe-area-inset-bottom, 1.1rem));
+  margin-inline: auto;
   z-index: 90;
   width: min(560px, calc(100% - 1.5rem));
+  max-width: calc(100vw - 1.5rem);
   padding: 0.75rem 0.95rem 0.75rem 1.1rem;
   border-radius: 999px;
   border: 1px solid color-mix(in srgb, var(--brass) 70%, var(--border-strong));
@@ -3696,14 +3698,26 @@ button, input, select, textarea {
   }
 
   .magic-welcome-bar {
+    left: 0.75rem;
+    right: 0.75rem;
+    width: auto;
+    max-width: none;
+    margin-inline: 0;
+    bottom: max(0.85rem, env(safe-area-inset-bottom, 0.85rem));
     border-radius: 16px;
     flex-direction: column;
     align-items: stretch;
     padding: 0.85rem 1rem;
   }
 
+  .magic-welcome-content {
+    align-items: flex-start;
+  }
+
   .magic-welcome-text {
     white-space: normal;
+    line-height: 1.45;
+    word-break: break-word;
   }
 
   .magic-welcome-actions {
