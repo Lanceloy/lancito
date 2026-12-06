@@ -551,7 +551,19 @@
           }
         }
       ],
-      "photos": []
+      "photos": [
+        {
+          "id": "berlin-f-85749",
+          "src": "./assets/images/berlin-whatsapp-image-212-45-41-pm-85750.jpg",
+          "caption": {
+            "zh": "旧墙上的人和一旁的樱花树",
+            "en": "Figures against weathered brick, framed by the quiet branches of a cherry tree."
+          },
+          "date": "2026-12-06",
+          "film": "Kodak Portra 400",
+          "exif": {}
+        }
+      ]
     },
     {
       "id": "dusseldorf",
