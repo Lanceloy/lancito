@@ -967,6 +967,27 @@
       },
       "entries": [],
       "photos": []
+    },
+    {
+      "id": "zhangjiajie",
+      "name": {
+        "zh": "张家界",
+        "en": "zhangjiajie"
+      },
+      "country": {
+        "zh": "中国",
+        "en": "china"
+      },
+      "region": "asia",
+      "lat": 35.017,
+      "lng": 135.76,
+      "cover": "./assets/images/zhangjiajie-cover-img_20230703_200530-90711.jpg",
+      "tagline": {
+        "zh": "张家界，待续写的旅途坐标。",
+        "en": "zhangjiajie, a new coordinate pinned to the atlas."
+      },
+      "entries": [],
+      "photos": []
     }
   ]
 }
