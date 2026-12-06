@@ -408,7 +408,7 @@ class LancitoGitHubSync {
     return data;
   }
 
-  async publishViaRelay({ payload, imageUpload = null, contributorName = '', lang = 'zh' }) {
+  async publishViaRelay({ payload, imageUpload = null, imageUploads = null, contributorName = '', lang = 'zh' }) {
     const passcode = (this.relayAuth && this.relayAuth.passcode) || '';
     const res = await fetch('./api/publish', {
       method: 'POST',
@@ -418,7 +418,8 @@ class LancitoGitHubSync {
         contributorName,
         lang,
         payload,
-        imageUpload
+        imageUpload,
+        imageUploads
       })
     });
     const data = await res.json().catch(() => ({}));

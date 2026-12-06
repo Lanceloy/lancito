@@ -4037,3 +4037,272 @@ button, input, select, textarea {
     padding: 0 0.4rem;
   }
 }
+
+
+/* ==========================================================================
+   V2.3 — PHOTO-FIRST MULTI-UPLOAD, EXIF GPS & UNIFIED SMART DESTINATION
+   ========================================================================== */
+
+.photo-first-card,
+.smart-dest-box {
+  padding: 0.9rem 1rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: color-mix(in srgb, var(--bg-elevated) 55%, var(--bg-card));
+  margin-bottom: 0.9rem;
+}
+
+.photo-first-head,
+.smart-dest-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.photo-count-pill {
+  padding: 0.14rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+.entry-multi-dropzone {
+  padding: 0.95rem 1rem;
+}
+
+.multi-photo-strip {
+  margin-top: 0.65rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 0.55rem;
+}
+
+.multi-photo-card {
+  position: relative;
+  border-radius: 8px;
+  overflow: hidden;
+  aspect-ratio: 1 / 1;
+  border: 2px solid var(--border);
+  background: var(--bg-elevated);
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+
+.multi-photo-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--brass);
+}
+
+.multi-photo-card.is-cover {
+  border-color: var(--accent);
+}
+
+.multi-photo-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.multi-photo-cover-tag {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  padding: 0.12rem 0.38rem;
+  border-radius: 4px;
+  font-size: 0.64rem;
+  font-weight: 600;
+  background: var(--accent);
+  color: #FCF9F2;
+  letter-spacing: 0.04em;
+}
+
+.multi-photo-gps-tag {
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  padding: 0.1rem 0.32rem;
+  border-radius: 4px;
+  font-size: 0.62rem;
+  background: rgba(28, 22, 17, 0.72);
+  color: #FAF6EE;
+}
+
+.multi-photo-remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(24, 18, 14, 0.74);
+  color: #FFFFFF;
+  font-size: 0.82rem;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.multi-photo-remove:hover {
+  background: var(--accent);
+}
+
+.multi-photo-add-tile {
+  border-radius: 8px;
+  aspect-ratio: 1 / 1;
+  border: 1.5px dashed var(--border-strong);
+  background: var(--bg-card);
+  color: var(--ink-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  font-size: 0.72rem;
+  cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease;
+}
+
+.multi-photo-add-tile:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.multi-photo-add-tile span:first-child {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.gps-detect-status {
+  margin-top: 0.55rem;
+  padding: 0.45rem 0.7rem;
+  border-radius: 7px;
+  font-size: 0.76rem;
+  line-height: 1.45;
+  background: color-mix(in srgb, var(--brass-soft) 55%, var(--bg-card));
+  border: 1px solid color-mix(in srgb, var(--brass) 45%, var(--border));
+  color: var(--ink);
+}
+
+.gps-detect-status.is-gps-ok {
+  background: rgba(76, 140, 90, 0.11);
+  border-color: rgba(76, 140, 90, 0.35);
+  color: #2A5F36;
+}
+
+[data-theme="dark"] .gps-detect-status.is-gps-ok {
+  color: #98DCA6;
+}
+
+.cover-url-fallback {
+  margin-top: 0.55rem;
+}
+
+/* Unified Smart Destination Chips & Badges */
+.smart-quick-chips {
+  margin-top: 0.55rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.38rem;
+}
+
+.smart-quick-label {
+  font-size: 0.72rem;
+  color: var(--ink-subtle);
+  margin-right: 0.15rem;
+}
+
+.smart-chip {
+  padding: 0.22rem 0.62rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  color: var(--ink-muted);
+  font-size: 0.74rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.smart-chip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.smart-dest-pill {
+  margin-top: 0.55rem;
+}
+
+.smart-dest-pill.is-existing {
+  background: color-mix(in srgb, var(--accent-soft) 72%, var(--bg-card));
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  color: var(--accent);
+}
+
+.smart-pill-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-shrink: 0;
+}
+
+.geo-badge-existing {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.08rem 0.44rem;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 500;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  margin-left: 0.35rem;
+}
+
+.geo-badge-new {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.08rem 0.44rem;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 500;
+  background: var(--brass-soft);
+  color: var(--ink);
+  border: 1px solid color-mix(in srgb, var(--brass) 55%, transparent);
+  margin-left: 0.35rem;
+}
+
+.geocode-item.is-global-trigger {
+  border-style: dashed;
+  border-color: var(--brass);
+  background: color-mix(in srgb, var(--brass-soft) 35%, var(--bg-card));
+}
+
+.postcard-visual {
+  position: relative;
+}
+
+.receipt-photo-badge {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  background: rgba(24, 18, 14, 0.78);
+  color: #FAF6EE;
+  backdrop-filter: blur(4px);
+}

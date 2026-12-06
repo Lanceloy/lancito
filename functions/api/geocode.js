@@ -220,11 +220,79 @@ async function resolveWithGemini(query, existingTop, env) {
   }
 }
 
+async function handleReverseGeocode(lat, lng, env) {
+  const nomHeaders = {
+    'User-Agent': 'Lancito-Travelogue-Atlas/2.3 (https://github.com/Lanceloy/lancito)',
+    Accept: 'application/json'
+  };
+
+  const zhUrl = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&zoom=10&addressdetails=1&accept-language=zh-CN`;
+  const enUrl = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&zoom=10&addressdetails=1&accept-language=en`;
+
+  const [zhData, enData] = await Promise.all([
+    fetchJsonSafe(zhUrl, nomHeaders),
+    fetchJsonSafe(enUrl, nomHeaders)
+  ]);
+
+  const primary = enData || zhData;
+  if (!primary || primary.error) {
+    return jsonResp({ candidates: [], source: 'cloudflare-edge-reverse' }, 200, 600);
+  }
+
+  const cc = (
+    (enData && enData.address && enData.address.country_code) ||
+    (zhData && zhData.address && zhData.address.country_code) ||
+    ''
+  ).toUpperCase();
+
+  let nameEn = extractNominatimName(enData || primary, true);
+  let nameZh = extractNominatimName(zhData || primary, false) || nameEn;
+  const adminZh = (zhData && zhData.address && (zhData.address.state || zhData.address.region)) || '';
+  const adminEn = (enData && enData.address && (enData.address.state || enData.address.region)) || '';
+  const countryZh = getLocalizedCountryName(cc, zhData && zhData.address && zhData.address.country, 'zh');
+  const countryEn = getLocalizedCountryName(cc, enData && enData.address && enData.address.country, 'en');
+
+  if (!hasLatinLetters(nameEn) && env.GEMINI_API_KEY) {
+    const aiFix = await resolveWithGemini(nameZh || `${lat},${lng}`, { lat, lng, countryZh, countryEn }, env);
+    if (aiFix && hasLatinLetters(aiFix.nameEn)) {
+      nameEn = cleanEnglishCityName(aiFix.nameEn, cc);
+      if (aiFix.nameZh && !hasChineseChars(nameZh)) nameZh = cleanChineseCityName(aiFix.nameZh);
+    }
+  }
+
+  const candidate = {
+    nameZh: nameZh || nameEn || `${lat.toFixed(2)}, ${lng.toFixed(2)}`,
+    nameEn: nameEn || nameZh || '',
+    countryZh: countryZh || '',
+    countryEn: countryEn || '',
+    adminZh,
+    adminEn,
+    badgeZh: '照片 GPS 定位',
+    badgeEn: 'Photo GPS',
+    lat: Number(lat.toFixed(4)),
+    lng: Number(lng.toFixed(4)),
+    region: inferRegionFromGeo('', cc, lat, lng)
+  };
+
+  return jsonResp({ candidates: [candidate], source: 'cloudflare-edge-reverse' }, 200, 3600);
+}
+
 export async function onRequestGet({ request, env }) {
   const reqUrl = new URL(request.url);
+  const latParam = reqUrl.searchParams.get('lat');
+  const lngParam = reqUrl.searchParams.get('lng');
+  if (latParam !== null && lngParam !== null) {
+    const lat = Number(latParam);
+    const lng = Number(lngParam);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+      return jsonResp({ candidates: [], error: 'Invalid lat/lng coordinates' }, 400);
+    }
+    return handleReverseGeocode(lat, lng, env);
+  }
+
   const query = String(reqUrl.searchParams.get('q') || '').trim().slice(0, 80);
   if (!query) {
-    return jsonResp({ candidates: [], error: 'Missing query parameter q' }, 400);
+    return jsonResp({ candidates: [], error: 'Missing query parameter q or lat/lng' }, 400);
   }
 
   const enc = encodeURIComponent(query);

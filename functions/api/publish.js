@@ -237,9 +237,27 @@ export async function onRequestPost({ request, env }) {
       return jsonResp({ error: '提交数据不完整 / Missing payload.' }, 400);
     }
 
-    const imageUpload = reqBody.imageUpload || null;
-    if (imageUpload && imageUpload.base64 && imageUpload.base64.length > 12 * 1024 * 1024) {
-      return jsonResp({ error: '图片体积过大，请勾选 2K 压缩或换小一点的图片后重试。' }, 413);
+    // Support both batch imageUploads[] (up to 5 photos in one commit/PR) and legacy single imageUpload
+    const rawUploads = Array.isArray(reqBody.imageUploads)
+      ? reqBody.imageUploads
+      : reqBody.imageUpload
+        ? [reqBody.imageUpload]
+        : [];
+
+    if (rawUploads.length > 5) {
+      return jsonResp({ error: '单次最多支持上传 5 张照片，请精简后重试。' }, 400);
+    }
+
+    let totalBase64Len = 0;
+    for (const item of rawUploads) {
+      if (!item || !item.base64) continue;
+      if (item.base64.length > 9 * 1024 * 1024) {
+        return jsonResp({ error: '单张图片体积过大，请勾选 2K 压缩或换小一点的图片后重试。' }, 413);
+      }
+      totalBase64Len += item.base64.length;
+    }
+    if (totalBase64Len > 24 * 1024 * 1024) {
+      return jsonResp({ error: '本次多图总体积过大，请减少图片数量后重试。' }, 413);
     }
 
     const contributorName = String(reqBody.contributorName || auth.label || '').trim().slice(0, 40);
@@ -256,26 +274,33 @@ export async function onRequestPost({ request, env }) {
     }
 
     const uploadedFiles = [];
+    let uploadedPhotoCount = 0;
 
-    // 1. Upload image if present
-    if (imageUpload && imageUpload.base64 && imageUpload.repoPath) {
-      if (!isSafeRepoPath(imageUpload.repoPath, 'assets/images/')) {
+    // 1. Upload all images in batch
+    for (let idx = 0; idx < rawUploads.length; idx += 1) {
+      const img = rawUploads[idx];
+      if (!img || !img.base64 || !img.repoPath) continue;
+      if (!isSafeRepoPath(img.repoPath, 'assets/images/')) {
         return jsonResp({ error: 'Invalid image path.' }, 400);
       }
       const imgMsg =
         auth.role === 'guest'
-          ? `contrib(assets): upload ${cityEn} image by ${contributorName || 'friend'}`
-          : `feat(assets): upload ${cityEn} image (${imageUpload.filename || 'photo'})`;
+          ? `contrib(assets): upload ${cityEn} image ${idx + 1}/${rawUploads.length} by ${contributorName || 'friend'}`
+          : `feat(assets): upload ${cityEn} image (${img.filename || 'photo'})`;
 
-      await ghUpsertFile(owner, repo, targetBranch, imageUpload.repoPath, imageUpload.base64, imgMsg, token);
-      uploadedFiles.push(imageUpload.repoPath);
+      await ghUpsertFile(owner, repo, targetBranch, img.repoPath, img.base64, imgMsg, token);
+      uploadedFiles.push(img.repoPath);
+      uploadedPhotoCount += 1;
 
-      const relSrc = imageUpload.relativeSrc || `./${imageUpload.repoPath}`;
-      if (payload.mode === 'photo' && payload.photoRecord) {
-        payload.photoRecord.src = relSrc;
-      } else {
+      const relSrc = img.relativeSrc || `./${img.repoPath}`;
+      if (img.role === 'cover' || (idx === 0 && payload.mode !== 'photo')) {
         if (payload.entryRecord) payload.entryRecord.cover = relSrc;
         if (payload.newCityObj) payload.newCityObj.cover = relSrc;
+      }
+      if (typeof img.photoIndex === 'number' && Array.isArray(payload.photoRecords) && payload.photoRecords[img.photoIndex]) {
+        payload.photoRecords[img.photoIndex].src = relSrc;
+      } else if (idx === 0 && payload.mode === 'photo' && payload.photoRecord) {
+        payload.photoRecord.src = relSrc;
       }
     }
 
@@ -304,7 +329,7 @@ export async function onRequestPost({ request, env }) {
     repairBrokenCityIds(mergedCities);
 
     let targetCity = null;
-    if (payload.mode === 'new-city' && payload.newCityObj) {
+    if (payload.newCityObj) {
       const freshCity = JSON.parse(JSON.stringify(payload.newCityObj));
       freshCity.id = buildCitySlug(freshCity.name && freshCity.name.en, freshCity.lat, freshCity.lng, mergedCities);
       payload.cityId = freshCity.id;
@@ -318,13 +343,32 @@ export async function onRequestPost({ request, env }) {
       return jsonResp({ error: `未找到目标城市 (${payload.cityId})` }, 400);
     }
 
-    if (payload.mode === 'photo' && payload.photoRecord) {
+    // Merge batch photoRecords[] (or legacy single photoRecord) in any mode
+    const incomingPhotos = Array.isArray(payload.photoRecords)
+      ? payload.photoRecords
+      : payload.photoRecord
+        ? [payload.photoRecord]
+        : [];
+
+    if (incomingPhotos.length > 0) {
       if (!Array.isArray(targetCity.photos)) targetCity.photos = [];
-      const photoCopy = JSON.parse(JSON.stringify(payload.photoRecord));
-      delete photoCopy.previewDataUrl;
-      if (contributorName) photoCopy.author = contributorName;
-      targetCity.photos.unshift(photoCopy);
-    } else if (payload.entryRecord) {
+      const existingSrcs = new Set(targetCity.photos.map((p) => p && p.src).filter(Boolean));
+      for (let i = incomingPhotos.length - 1; i >= 0; i -= 1) {
+        const photoCopy = JSON.parse(JSON.stringify(incomingPhotos[i]));
+        delete photoCopy.previewDataUrl;
+        if (contributorName) photoCopy.author = contributorName;
+        if (photoCopy.src && !existingSrcs.has(photoCopy.src)) {
+          targetCity.photos.unshift(photoCopy);
+          existingSrcs.add(photoCopy.src);
+        }
+      }
+      if (!targetCity.cover && targetCity.photos[0] && targetCity.photos[0].src) {
+        targetCity.cover = targetCity.photos[0].src;
+      }
+    }
+
+    // Merge entryRecord if present
+    if (payload.entryRecord) {
       if (!Array.isArray(targetCity.entries)) targetCity.entries = [];
       const entryCopy = JSON.parse(JSON.stringify(payload.entryRecord));
       delete entryCopy.inlineMarkdown;
@@ -342,10 +386,10 @@ export async function onRequestPost({ request, env }) {
     const jsonStr = JSON.stringify({ cities: cleanCities }, null, 2) + '\n';
     const jsonCommitMsg =
       auth.role === 'guest'
-        ? `contrib(atlas): ${payload.mode} for ${cityEn} by ${contributorName || 'friend'}`
+        ? `contrib(atlas): ${payload.newCityObj ? 'new-city' : payload.mode} for ${cityEn} by ${contributorName || 'friend'}`
         : payload.mode === 'photo'
-          ? `feat(gallery): add film frame to ${cityEn}`
-          : payload.mode === 'new-city'
+          ? `feat(gallery): add ${incomingPhotos.length || 1} film frame(s) to ${cityEn}`
+          : payload.newCityObj
             ? `feat(atlas): pin new city ${cityEn}`
             : `feat(journal): update ${cityEn} travelogue`;
 
@@ -373,18 +417,21 @@ export async function onRequestPost({ request, env }) {
 
     // Guest opens a Pull Request for owner review & merge
     const actionLabel =
-      payload.mode === 'photo'
-        ? '胶片照片投稿'
-        : payload.mode === 'new-city'
-          ? '点亮新城市投稿'
-          : '游记更新投稿';
+      payload.newCityObj
+        ? '点亮新城市明信片'
+        : payload.mode === 'photo'
+          ? '胶片照片投稿'
+          : '城市回忆明信片';
 
     const titleDetail =
-      payload.mode === 'photo' && payload.photoRecord
-        ? (payload.photoRecord.caption && (payload.photoRecord.caption.zh || payload.photoRecord.caption.en)) || ''
-        : (payload.entryRecord && payload.entryRecord.title && (payload.entryRecord.title.zh || payload.entryRecord.title.en)) || '';
+      payload.entryRecord && payload.entryRecord.title
+        ? payload.entryRecord.title.zh || payload.entryRecord.title.en || ''
+        : incomingPhotos[0] && incomingPhotos[0].caption
+          ? incomingPhotos[0].caption.zh || incomingPhotos[0].caption.en || ''
+          : '';
 
-    const prTitle = `[好友投稿] ${cityZh}${titleDetail ? '：' + titleDetail : ` (${actionLabel})`}${contributorName ? ` — by ${contributorName}` : ''}`;
+    const photoBadge = uploadedPhotoCount > 1 ? ` [${uploadedPhotoCount} 图]` : '';
+    const prTitle = `[好友投稿] ${cityZh}${titleDetail ? '：' + titleDetail : ` (${actionLabel})`}${photoBadge}${contributorName ? ` — by ${contributorName}` : ''}`;
 
     const prBodyLines = [
       `## ✉️ Lancito 好友投稿审核单`,
@@ -392,6 +439,7 @@ export async function onRequestPost({ request, env }) {
       `- **投稿类型**：${actionLabel}`,
       `- **所属城市**：${cityZh} (${cityEn})`,
       `- **投稿署名**：${contributorName || '匿名好友'}`,
+      uploadedPhotoCount > 0 ? `- **附带实拍**：共 ${uploadedPhotoCount} 张照片（原图 GPS 隐私已在客户端压缩剥离）` : '',
       titleDetail ? `- **标题 / 图注**：${titleDetail}` : '',
       ``,
       `### 本次提交文件`,
@@ -400,7 +448,7 @@ export async function onRequestPost({ request, env }) {
       `> ✅ 站长检查上方 **Files changed** 确认照片和文字无误后，点击下方绿色按钮 **Merge pull request**，Cloudflare Pages 将在约 30 秒内自动同步上线！`
     ].filter((l) => l !== '');
 
-    const pr = await ghCreatePullRequest(
+        const pr = await ghCreatePullRequest(
       owner,
       repo,
       {

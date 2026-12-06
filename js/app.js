@@ -80,7 +80,16 @@
       guestStudioIntro: '选一座城市、放一张照片、写几句当时的心情——寄往 Lancito 编辑部，主编盖章收录后即刻点亮星图。',
       guestModeUpdate: '追加城市回忆',
       guestModeNew: '点亮一座新城市',
-      guestModePhoto: '寄一张胶片照片',
+      guestModePhoto: '寄几张胶片图',
+      studioTabJournal: '写游记 / 点亮城市',
+      studioTabPhoto: '冲印胶片照片',
+      guestTabJournal: '✉️ 寄一张明信片',
+      guestTabPhoto: '🎞 寄几张胶片图',
+      fieldEntryPhotos: '📷 先挑几张照片（最多 5 张 · 自动读取拍摄日期与 GPS 地点）',
+      entryPhotosHint: '点击选择或拖入 1–5 张照片 · 首张自动作为封面，其余收入城市胶片墙',
+      fieldSmartDest: '📍 选择或点亮一座城市（搜地名即可：已有城市自动追加，未收录自动点亮）',
+      smartDestPlaceholder: '搜城市名，如：巴黎、张家界、京都、Hallstatt...',
+      btnChangeDest: '换城市',
       guestFieldMarkdown: '当时的故事或碎碎念（可选，留空也可直接寄出；系统会自动帮你翻译双语）',
       relaySwitchAccount: '修改署名 / 切换口令',
       adminInviteSummary: '✉️ 生成好友魔法邀请链接（微信直发，免输口令）',
@@ -245,7 +254,16 @@
       guestStudioIntro: 'Pick a city, attach a photo, and jot down a moment—sent to the Lancito editorial desk to be pinned onto the atlas.',
       guestModeUpdate: 'Add a City Memory',
       guestModeNew: 'Pin a New City',
-      guestModePhoto: 'Send a Film Photo',
+      guestModePhoto: 'Send Film Photos',
+      studioTabJournal: 'Write Story / Pin City',
+      studioTabPhoto: 'Develop Film Photos',
+      guestTabJournal: '✉️ Send a Postcard',
+      guestTabPhoto: '🎞 Send Film Photos',
+      fieldEntryPhotos: '📷 Pick Photos First (Up to 5 · auto-reads date & GPS location)',
+      entryPhotosHint: 'Tap or drop 1–5 photos · First becomes cover, rest join the city gallery',
+      fieldSmartDest: '📍 Pick or Pin a City (Search any place: existing cities append, new ones pin)',
+      smartDestPlaceholder: 'Search any city, e.g. Paris, Kyoto, Hallstatt...',
+      btnChangeDest: 'Change',
       guestFieldMarkdown: 'Your Story or Note (optional — counterpart language auto-translates on send)',
       relaySwitchAccount: 'Edit Name / Passcode',
       adminInviteSummary: '✉️ Generate Friend Magic Invite Link (Zero-friction direct access)',
@@ -369,7 +387,11 @@
     lastReceiptTarget: null,
     activeMdTextareaId: 'entry-markdown-zh',
     mdViewMode: 'write',
-    mdFullscreen: false
+    mdFullscreen: false,
+    studioTab: 'journal',
+    destTarget: { type: null, cityId: null },
+    pendingEntryPhotos: [],
+    pendingFilmPhotos: []
   };
 
   let globeEngine = null;
@@ -510,17 +532,22 @@
     const techWrap = document.getElementById('new-city-tech-fields');
     const toggleBtn = document.getElementById('btn-toggle-city-tech');
     if (!techWrap) return;
-    const isGuest = isGuestPostcardMode();
-    if (!isGuest) {
-      techWrap.hidden = false;
-    } else {
-      techWrap.hidden = !state.showCityTechFields;
+    const isNewDest = state.destTarget && state.destTarget.type === 'new';
+
+    if (!isNewDest) {
+      techWrap.hidden = true;
+      if (toggleBtn) toggleBtn.hidden = true;
+      return;
     }
+
     if (toggleBtn) {
+      toggleBtn.hidden = false;
       toggleBtn.textContent = state.showCityTechFields
         ? (state.lang === 'zh' ? '收起坐标 ▴' : 'Hide Coords ▴')
         : t('btnTweakCoords');
     }
+
+    techWrap.hidden = !state.showCityTechFields;
   }
 
   function applyGuestPostcardModeUI() {
@@ -547,15 +574,11 @@
       photoExifDetails.open = !isGuest;
     }
 
-    // Friendly mode tab labels for guests
-    const tabMap = {
-      update: isGuest ? t('guestModeUpdate') : t('studioModeUpdate'),
-      'new-city': isGuest ? t('guestModeNew') : t('studioModeNew'),
-      photo: isGuest ? t('guestModePhoto') : t('studioModePhoto')
-    };
-    document.querySelectorAll('[data-studio-mode]').forEach((btn) => {
-      const m = btn.dataset.studioMode;
-      if (tabMap[m]) btn.textContent = tabMap[m];
+    // Friendly 2-tab labels for guests vs admin
+    document.querySelectorAll('[data-studio-tab]').forEach((btn) => {
+      const tab = btn.dataset.studioTab;
+      if (tab === 'journal') btn.textContent = isGuest ? t('guestTabJournal') : t('studioTabJournal');
+      if (tab === 'photo') btn.textContent = isGuest ? t('guestTabPhoto') : t('studioTabPhoto');
     });
 
     if (isGuest && state.mdViewMode === 'split') {
@@ -1451,13 +1474,24 @@
       sigEl.textContent = `From ${receiptData.author || (state.lang === 'zh' ? '旅途好友' : 'A Travel Friend')}`;
     }
 
+    const photoBadgeEl = document.getElementById('receipt-photo-badge');
     if (receiptData.photoUrl && photoEl && emblemEl) {
       photoEl.src = receiptData.photoUrl;
       photoEl.hidden = false;
       emblemEl.hidden = true;
+      if (photoBadgeEl) {
+        if (receiptData.photoCount > 1) {
+          photoBadgeEl.textContent =
+            state.lang === 'zh' ? `🎞 共 ${receiptData.photoCount} 张照片` : `🎞 ${receiptData.photoCount} Photos`;
+          photoBadgeEl.hidden = false;
+        } else {
+          photoBadgeEl.hidden = true;
+        }
+      }
     } else if (photoEl && emblemEl) {
       photoEl.hidden = true;
       emblemEl.hidden = false;
+      if (photoBadgeEl) photoBadgeEl.hidden = true;
       if (emblemCoordsEl) emblemCoordsEl.textContent = coordStr || 'LANCITO ATLAS';
     }
 
@@ -1512,32 +1546,49 @@
     }
   }
 
-  // Foolproof safety net: if user typed a city name in lookup box and hit Submit directly without clicking "自动查坐标", resolve it automatically!
+  // Foolproof safety net: if user typed a city name into Smart Destination box and hit Submit directly without clicking "定位城市", resolve it automatically!
   async function ensureNewCityGeocodedBeforeSubmit() {
-    if (state.studioMode !== 'new-city') return;
-    const latVal = document.getElementById('new-city-lat').value.trim();
-    const lngVal = document.getElementById('new-city-lng').value.trim();
-    const lookupVal = (document.getElementById('new-city-lookup') && document.getElementById('new-city-lookup').value.trim()) || '';
-    const zhVal = (document.getElementById('new-city-zh') && document.getElementById('new-city-zh').value.trim()) || '';
-    const query = lookupVal || zhVal;
+    const hasLockedExisting = state.destTarget && state.destTarget.type === 'existing' && state.destTarget.cityId;
+    const latVal = (document.getElementById('new-city-lat') && document.getElementById('new-city-lat').value.trim()) || '';
+    const lngVal = (document.getElementById('new-city-lng') && document.getElementById('new-city-lng').value.trim()) || '';
+    if (hasLockedExisting || (state.destTarget && state.destTarget.type === 'new' && latVal && lngVal)) {
+      return;
+    }
 
-    if ((!latVal || !lngVal) && query) {
-      setStudioStatus(
-        state.lang === 'zh'
-          ? `⌖ 正在为「${query}」自动匹配经纬度坐标...`
-          : `⌖ Auto-locating coordinates for "${query}"...`
+    const smartVal = (document.getElementById('smart-city-input') && document.getElementById('smart-city-input').value.trim()) || '';
+    const zhVal = (document.getElementById('new-city-zh') && document.getElementById('new-city-zh').value.trim()) || '';
+    const query = smartVal || zhVal;
+    if (!query) return;
+
+    const exact = state.cities.find((c) => {
+      const low = query.toLowerCase();
+      return (
+        (c.name && c.name.zh && c.name.zh.trim() === query) ||
+        (c.name && c.name.en && c.name.en.trim().toLowerCase() === low)
       );
-      let candidates = await queryCloudflareGeocode(query);
-      if (candidates === null) {
-        candidates = await queryOpenMeteoBilingual(query);
-        if (!candidates.length) candidates = await queryNominatimFallback(query);
-      }
-      if (candidates && candidates.length > 0) {
-        await applyGeocodeCandidate(candidates[0]);
-      } else if (isGuestPostcardMode()) {
-        state.showCityTechFields = true;
-        updateNewCityTechVisibility();
-      }
+    });
+    if (exact) {
+      selectExistingDestination(exact.id);
+      return;
+    }
+
+    setStudioStatus(
+      state.lang === 'zh'
+        ? `⌖ 正在为「${query}」自动定位坐标...`
+        : `⌖ Auto-locating coordinates for "${query}"...`
+    );
+    let candidates = await queryCloudflareGeocode(query);
+    if (candidates === null) {
+      candidates = await queryOpenMeteoBilingual(query);
+      if (!candidates.length) candidates = await queryNominatimFallback(query);
+    }
+    if (candidates && candidates.length > 0) {
+      await applyGeocodeCandidate(candidates[0]);
+    } else {
+      state.destTarget = { type: 'new', cityId: null };
+      state.showCityTechFields = true;
+      syncLegacyStudioMode();
+      updateNewCityTechVisibility();
     }
   }
 
@@ -1595,8 +1646,15 @@
 
   function openStudio(mode = 'update', preselectCityId = null) {
     hidePostcardReceipt();
-    setStudioMode(mode);
     populateStudioCitySelect(preselectCityId);
+    setStudioTab(mode === 'photo' ? 'photo' : 'journal');
+
+    if (preselectCityId && state.cities.some((c) => c.id === preselectCityId)) {
+      selectExistingDestination(preselectCityId);
+    } else if (!state.destTarget || !state.destTarget.type) {
+      clearSmartDestination({ focusInput: false });
+    }
+
     syncGitHubStatusUI();
     const today = new Date().toISOString().slice(0, 10);
     const dateInput = document.getElementById('entry-date');
@@ -1618,16 +1676,158 @@
     document.body.classList.remove('modal-open');
   }
 
-  function setStudioMode(mode) {
-    state.studioMode = mode;
-    document.querySelectorAll('[data-studio-mode]').forEach((btn) => {
-      btn.classList.toggle('is-active', btn.dataset.studioMode === mode);
-    });
-    document.getElementById('studio-existing-fields').hidden = mode !== 'update';
-    document.getElementById('studio-new-fields').hidden = mode !== 'new-city';
-    document.getElementById('studio-photo-fields').hidden = mode !== 'photo';
-    document.getElementById('studio-entry-wrapper').hidden = mode === 'photo';
+  function syncLegacyStudioMode() {
+    if (state.studioTab === 'photo') {
+      state.studioMode = 'photo';
+    } else if (state.destTarget && state.destTarget.type === 'new') {
+      state.studioMode = 'new-city';
+    } else {
+      state.studioMode = 'update';
+    }
     updateContextPill();
+  }
+
+  function setStudioTab(tab = 'journal') {
+    const safeTab = tab === 'photo' ? 'photo' : 'journal';
+    state.studioTab = safeTab;
+    document.querySelectorAll('[data-studio-tab]').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.studioTab === safeTab);
+    });
+
+    const entryPhotosSec = document.getElementById('entry-photos-section');
+    const photoFields = document.getElementById('studio-photo-fields');
+    const entryWrapper = document.getElementById('studio-entry-wrapper');
+
+    if (entryPhotosSec) entryPhotosSec.hidden = safeTab === 'photo';
+    if (photoFields) photoFields.hidden = safeTab !== 'photo';
+    if (entryWrapper) entryWrapper.hidden = safeTab === 'photo';
+
+    syncLegacyStudioMode();
+    updateNewCityTechVisibility();
+  }
+
+  function setStudioMode(mode) {
+    if (mode === 'photo') {
+      setStudioTab('photo');
+    } else if (mode === 'new-city') {
+      state.destTarget = { type: 'new', cityId: null };
+      setStudioTab('journal');
+    } else {
+      setStudioTab('journal');
+    }
+  }
+
+  function renderSmartQuickChips() {
+    const wrap = document.getElementById('smart-quick-chips');
+    if (!wrap) return;
+    if (state.destTarget && state.destTarget.type) {
+      wrap.hidden = true;
+      return;
+    }
+    const recent = [...state.cities].slice(-6).reverse();
+    if (!recent.length) {
+      wrap.hidden = true;
+      return;
+    }
+    wrap.hidden = false;
+    const label = state.lang === 'zh' ? '快捷选择：' : 'Quick pick:';
+    wrap.innerHTML =
+      `<span class="smart-quick-label">${label}</span>` +
+      recent
+        .map(
+          (c) =>
+            `<button type="button" class="smart-chip" data-quick-city="${escapeHtml(c.id)}">${escapeHtml(localize(c.name))}</button>`
+        )
+        .join('');
+
+    wrap.querySelectorAll('[data-quick-city]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectExistingDestination(btn.dataset.quickCity);
+      });
+    });
+  }
+
+  function selectExistingDestination(cityId, { viaGps = false } = {}) {
+    const city = state.cities.find((c) => c.id === cityId);
+    if (!city) return;
+
+    state.destTarget = { type: 'existing', cityId: city.id };
+    state.showCityTechFields = false;
+
+    const sel1 = document.getElementById('studio-city-select');
+    const sel2 = document.getElementById('photo-city-select');
+    if (sel1) sel1.value = city.id;
+    if (sel2) sel2.value = city.id;
+
+    const searchRow = document.getElementById('smart-dest-search-row');
+    const resultsEl = document.getElementById('geocode-results');
+    const pill = document.getElementById('smart-dest-pill');
+    const pillText = document.getElementById('smart-dest-pill-text');
+
+    if (searchRow) searchRow.hidden = true;
+    if (resultsEl) resultsEl.hidden = true;
+    setGeocodeStatus('');
+
+    if (pill && pillText) {
+      const nameStr = localize(city.name);
+      const countryStr = localize(city.country);
+      const gpsPrefix = viaGps ? (state.lang === 'zh' ? '📍 照片 GPS 匹配星图城市：' : '📍 Photo GPS matched: ') : (state.lang === 'zh' ? '✦ 已选星图城市：' : '✦ Atlas city: ');
+      const suffix = state.lang === 'zh' ? '（追加新回忆）' : ' (Append memory)';
+      pillText.textContent = `${gpsPrefix}${nameStr} · ${countryStr}${suffix}`;
+      pill.classList.add('is-existing');
+      pill.hidden = false;
+    }
+
+    renderSmartQuickChips();
+    syncLegacyStudioMode();
+    updateNewCityTechVisibility();
+  }
+
+  function clearSmartDestination({ focusInput = true } = {}) {
+    state.destTarget = { type: null, cityId: null };
+    state.showCityTechFields = false;
+
+    const searchRow = document.getElementById('smart-dest-search-row');
+    const input = document.getElementById('smart-city-input');
+    const pill = document.getElementById('smart-dest-pill');
+    const resultsEl = document.getElementById('geocode-results');
+
+    if (searchRow) searchRow.hidden = false;
+    if (pill) {
+      pill.hidden = true;
+      pill.classList.remove('is-existing');
+    }
+    if (resultsEl) resultsEl.hidden = true;
+    setGeocodeStatus('');
+    ['new-city-zh', 'new-city-en', 'new-country-zh', 'new-country-en', 'new-city-lat', 'new-city-lng', 'new-tagline-zh', 'new-tagline-en'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+
+    renderSmartQuickChips();
+    syncLegacyStudioMode();
+    updateNewCityTechVisibility();
+    if (focusInput && input) {
+      input.value = '';
+      input.focus();
+    }
+  }
+
+  function findExistingCityMatch(lat, lng, nameZh = '', nameEn = '') {
+    const validSlug = toAsciiSlug(nameEn);
+    const normZh = String(nameZh || '').trim();
+    const normEn = String(nameEn || '').trim().toLowerCase();
+    return state.cities.find((c) => {
+      const nearCoords =
+        Number.isFinite(lat) &&
+        Number.isFinite(lng) &&
+        Math.abs(c.lat - lat) < 0.25 &&
+        Math.abs(c.lng - lng) < 0.25;
+      const sameSlug = validSlug.length >= 2 && typeof c.id === 'string' && c.id === validSlug;
+      const sameZh = normZh && c.name && c.name.zh && c.name.zh.trim() === normZh;
+      const sameEn = normEn && c.name && c.name.en && c.name.en.trim().toLowerCase() === normEn;
+      return nearCoords || sameSlug || sameZh || sameEn;
+    });
   }
 
   // ---------- Safe City ID / Slug Builder & Automatic Bilingual Geocoding (v1.5.1) ----------
@@ -1932,8 +2132,60 @@
     });
   }
 
-  async function applyGeocodeCandidate(cand) {
+  async function reverseGeocodeCoords(lat, lng) {
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+
+    if (window.location.protocol !== 'file:') {
+      try {
+        const res = await fetch(`./api/geocode?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`, { cache: 'no-store' });
+        if (res.ok && (res.headers.get('content-type') || '').includes('application/json')) {
+          const data = await res.json();
+          if (data && Array.isArray(data.candidates) && data.candidates[0]) {
+            return data.candidates[0];
+          }
+        }
+      } catch (_) {}
+    }
+
+    try {
+      const [zhRes, enRes] = await Promise.allSettled([
+        fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&zoom=10&addressdetails=1&accept-language=zh-CN`).then((r) => (r.ok ? r.json() : null)),
+        fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&zoom=10&addressdetails=1&accept-language=en`).then((r) => (r.ok ? r.json() : null))
+      ]);
+      const zhData = zhRes.status === 'fulfilled' ? zhRes.value : null;
+      const enData = enRes.status === 'fulfilled' ? enRes.value : null;
+      const primary = enData || zhData;
+      if (!primary || primary.error) return null;
+      const cc = ((enData && enData.address && enData.address.country_code) || (zhData && zhData.address && zhData.address.country_code) || '').toUpperCase();
+      const nameEn = extractNominatimCityName(enData || primary, true);
+      const nameZh = extractNominatimCityName(zhData || primary, false) || nameEn;
+      return {
+        nameZh: nameZh || nameEn,
+        nameEn: nameEn || nameZh,
+        countryZh: getLocalizedCountryName(cc, zhData && zhData.address && zhData.address.country, 'zh'),
+        countryEn: getLocalizedCountryName(cc, enData && enData.address && enData.address.country, 'en'),
+        lat: Number(lat.toFixed(4)),
+        lng: Number(lng.toFixed(4)),
+        region: inferRegionFromGeo('', cc, lat, lng)
+      };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function applyGeocodeCandidate(cand, { viaGps = false } = {}) {
     if (!cand) return;
+
+    const existing = findExistingCityMatch(Number(cand.lat), Number(cand.lng), cand.nameZh, cand.nameEn);
+    if (existing) {
+      selectExistingDestination(existing.id, { viaGps });
+      if (globeEngine && globeEngine.globe) {
+        globeEngine.setAutoRotate(false, true);
+        globeEngine.globe.pointOfView({ lat: existing.lat, lng: existing.lng, altitude: 0.72 }, 900);
+      }
+      return;
+    }
+
     const latStr = Number(cand.lat).toFixed(4);
     const lngStr = Number(cand.lng).toFixed(4);
 
@@ -1949,14 +2201,6 @@
     document.getElementById('new-city-lng').value = lngStr;
     document.getElementById('new-city-region').value = cand.region || 'other';
 
-    const resultsEl = document.getElementById('geocode-results');
-    if (resultsEl) resultsEl.hidden = true;
-
-    if (globeEngine && globeEngine.globe) {
-      globeEngine.setAutoRotate(false, true);
-      globeEngine.globe.pointOfView({ lat: cand.lat, lng: cand.lng, altitude: 0.72 }, 900);
-    }
-
     if (!hasLatinLetters(resolvedEn)) {
       const revEn = await reverseLookupEnglishName(cand.lat, cand.lng);
       if (revEn) {
@@ -1966,65 +2210,104 @@
       }
     }
 
-    updateContextPill();
+    state.destTarget = { type: 'new', cityId: null };
+    state.showCityTechFields = false;
 
-    const validAsciiSlug = toAsciiSlug(resolvedEn);
-    const normZh = (cand.nameZh || '').trim();
-    const duplicate = state.cities.find((c) => {
-      const nearCoords = Math.abs(c.lat - cand.lat) < 0.12 && Math.abs(c.lng - cand.lng) < 0.12;
-      const sameValidSlug =
-        validAsciiSlug.length >= 2 &&
-        typeof c.id === 'string' &&
-        /[a-z0-9]/.test(c.id) &&
-        c.id === validAsciiSlug;
-      const sameZhName = normZh && c.name && c.name.zh && c.name.zh.trim() === normZh;
-      return nearCoords || sameValidSlug || sameZhName;
-    });
+    const searchRow = document.getElementById('smart-dest-search-row');
+    const resultsEl = document.getElementById('geocode-results');
+    const pill = document.getElementById('smart-dest-pill');
+    const pillText = document.getElementById('smart-dest-pill-text');
 
-    if (duplicate) {
-      const dupName = escapeHtml(localize(duplicate.name));
-      setGeocodeStatus(
-        state.lang === 'zh'
-          ? `⚠️ 已填入坐标（${formatCoords(cand.lat, cand.lng)}），但地球仪上似乎已点亮「${dupName}」<button type="button" class="text-btn" id="btn-switch-existing">直接给它追加更新 →</button>`
-          : `⚠️ Coords filled (${formatCoords(cand.lat, cand.lng)}), but "${dupName}" already exists on the atlas. <button type="button" class="text-btn" id="btn-switch-existing">Update it instead →</button>`,
-        { tone: 'warn', isHtml: true }
-      );
-      const switchBtn = document.getElementById('btn-switch-existing');
-      if (switchBtn) {
-        switchBtn.addEventListener('click', () => {
-          setStudioMode('update');
-          populateStudioCitySelect(duplicate.id);
-        });
-      }
+    if (searchRow) searchRow.hidden = true;
+    if (resultsEl) resultsEl.hidden = true;
+    setGeocodeStatus('');
+
+    if (pill && pillText) {
+      const gpsPrefix = viaGps ? (state.lang === 'zh' ? '📍 照片 GPS 点亮新城市：' : '📍 Photo GPS new city: ') : (state.lang === 'zh' ? '✨ 即将点亮新城市：' : '✨ New city pin: ');
+      const cityLabel = state.lang === 'zh' ? cand.nameZh : (resolvedEn || cand.nameZh);
+      const countryLabel = state.lang === 'zh' ? cand.countryZh : cand.countryEn;
+      pillText.textContent = `${gpsPrefix}${cityLabel} · ${countryLabel} (${formatCoords(cand.lat, cand.lng)})`;
+      pill.classList.remove('is-existing');
+      pill.hidden = false;
+    }
+
+    if (globeEngine && globeEngine.globe) {
+      globeEngine.setAutoRotate(false, true);
+      globeEngine.globe.pointOfView({ lat: cand.lat, lng: cand.lng, altitude: 0.72 }, 900);
+    }
+
+    renderSmartQuickChips();
+    syncLegacyStudioMode();
+    updateNewCityTechVisibility();
+  }
+
+  function renderInstantAtlasMatches(rawQuery) {
+    const resultsEl = document.getElementById('geocode-results');
+    if (!resultsEl) return;
+    const q = String(rawQuery || '').trim();
+    if (!q) {
+      resultsEl.hidden = true;
+      setGeocodeStatus('');
       return;
     }
+    const low = q.toLowerCase();
+    const matches = state.cities
+      .filter((c) => {
+        const hay = [
+          c.id,
+          c.name && c.name.zh,
+          c.name && c.name.en,
+          c.country && c.country.zh,
+          c.country && c.country.en
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        return hay.includes(low);
+      })
+      .slice(0, 4);
 
-    const displayName =
+    const existingHtml = matches
+      .map((c) => {
+        const title =
+          state.lang === 'zh'
+            ? `${c.name.zh}${c.name.en && c.name.en !== c.name.zh ? ' · ' + c.name.en : ''}`
+            : `${c.name.en || c.name.zh}`;
+        const badge = state.lang === 'zh' ? '已在星图 · 追加回忆' : 'On Atlas · Append';
+        return `
+          <button type="button" class="geocode-item" data-atlas-city="${escapeHtml(c.id)}">
+            <span class="geocode-item-main">
+              <span class="geocode-item-title">${escapeHtml(title)}<span class="geo-badge-existing">${badge}</span></span>
+              <span class="geocode-item-sub">${escapeHtml(localize(c.country))}</span>
+            </span>
+            <span class="geocode-item-coords">${formatCoords(c.lat, c.lng)}</span>
+          </button>
+        `;
+      })
+      .join('');
+
+    const globalPrompt =
       state.lang === 'zh'
-        ? `${cand.nameZh}${resolvedEn && resolvedEn !== cand.nameZh ? ' · ' + resolvedEn : ''} (${cand.countryZh})`
-        : `${resolvedEn || cand.nameZh} (${cand.countryEn})`;
+        ? `⌖ 在全球地图搜索「${escapeHtml(q)}」以点亮新城市 →`
+        : `⌖ Search world map for "${escapeHtml(q)}" to pin a new city →`;
 
-    const locatedPill = document.getElementById('new-city-located-pill');
-    const locatedText = document.getElementById('new-city-located-text');
-    if (locatedPill && locatedText) {
-      locatedText.textContent =
-        state.lang === 'zh'
-          ? `✓ 已定位：${cand.nameZh} · ${cand.countryZh} (${formatCoords(cand.lat, cand.lng)})`
-          : `✓ Located: ${resolvedEn || cand.nameZh} · ${cand.countryEn} (${formatCoords(cand.lat, cand.lng)})`;
-      locatedPill.hidden = false;
-    }
+    resultsEl.innerHTML =
+      existingHtml +
+      `
+        <button type="button" class="geocode-item is-global-trigger" id="btn-trigger-global-search">
+          <span class="geocode-item-main">
+            <span class="geocode-item-title">${globalPrompt}</span>
+          </span>
+        </button>
+      `;
+    resultsEl.hidden = false;
 
-    if (isGuestPostcardMode()) {
-      state.showCityTechFields = false;
-      updateNewCityTechVisibility();
-      setGeocodeStatus('');
-    } else {
-      setGeocodeStatus(
-        state.lang === 'zh'
-          ? `✓ 已自动填入「${displayName}」坐标：${formatCoords(cand.lat, cand.lng)}`
-          : `✓ Auto-filled "${displayName}": ${formatCoords(cand.lat, cand.lng)}`,
-        { tone: 'ok' }
-      );
+    resultsEl.querySelectorAll('[data-atlas-city]').forEach((btn) => {
+      btn.addEventListener('click', () => selectExistingDestination(btn.dataset.atlasCity));
+    });
+    const globalBtn = document.getElementById('btn-trigger-global-search');
+    if (globalBtn) {
+      globalBtn.addEventListener('click', () => handleGeocodeLookup());
     }
   }
 
@@ -2034,14 +2317,14 @@
 
     if (!candidates.length) {
       resultsEl.hidden = true;
-      if (isGuestPostcardMode()) {
-        state.showCityTechFields = true;
-        updateNewCityTechVisibility();
-      }
+      state.destTarget = { type: 'new', cityId: null };
+      state.showCityTechFields = true;
+      syncLegacyStudioMode();
+      updateNewCityTechVisibility();
       setGeocodeStatus(
         state.lang === 'zh'
-          ? '未找到匹配地点，请尝试输入城市标准名或英文名（也可手动填入经纬度）。'
-          : 'No matching location found. Try a standard city name or enter coordinates manually.',
+          ? '未找到匹配地点，请尝试输入标准城市名或英文名（下方已展开手动填坐标栏）。'
+          : 'No matching location found. Try a standard city name or fill coordinates below.',
         { tone: 'warn' }
       );
       return;
@@ -2054,17 +2337,21 @@
 
     setGeocodeStatus(
       state.lang === 'zh'
-        ? `找到 ${candidates.length} 个匹配结果，点击下方对应城市即可自动填表：`
-        : `Found ${candidates.length} matches—click one to auto-fill:`,
+        ? `找到 ${candidates.length} 个匹配地点，点击对应城市即可自动填好：`
+        : `Found ${candidates.length} matches—click one to select:`,
       { tone: 'muted' }
     );
 
     resultsEl.innerHTML = candidates
       .map((c, idx) => {
+        const existing = findExistingCityMatch(Number(c.lat), Number(c.lng), c.nameZh, c.nameEn);
         const title =
           state.lang === 'zh'
             ? `${c.nameZh}${c.nameEn && c.nameEn !== c.nameZh ? ' · ' + c.nameEn : ''}`
             : `${c.nameEn || c.nameZh}${c.nameZh && c.nameZh !== c.nameEn ? ' · ' + c.nameZh : ''}`;
+        const statusBadge = existing
+          ? `<span class="geo-badge-existing">${state.lang === 'zh' ? '已在星图' : 'On Atlas'}</span>`
+          : `<span class="geo-badge-new">${state.lang === 'zh' ? '点亮新城市' : 'New Pin'}</span>`;
         const country = state.lang === 'zh' ? c.countryZh : c.countryEn;
         const admin = state.lang === 'zh' ? (c.adminZh || c.admin || '') : (c.adminEn || c.admin || '');
         const badge = state.lang === 'zh' ? (c.badgeZh || '') : (c.badgeEn || '');
@@ -2072,7 +2359,7 @@
         return `
           <button type="button" class="geocode-item" data-geo-idx="${idx}">
             <span class="geocode-item-main">
-              <span class="geocode-item-title">${escapeHtml(title)}</span>
+              <span class="geocode-item-title">${escapeHtml(title)}${statusBadge}</span>
               <span class="geocode-item-sub">${escapeHtml(sub)}</span>
             </span>
             <span class="geocode-item-coords">${formatCoords(c.lat, c.lng)}</span>
@@ -2091,37 +2378,44 @@
   }
 
   async function handleGeocodeLookup() {
-    const lookupInput = document.getElementById('new-city-lookup');
+    const lookupInput = document.getElementById('smart-city-input');
     const zhInput = document.getElementById('new-city-zh');
-    const enInput = document.getElementById('new-city-en');
-    const btn = document.getElementById('btn-geocode-city');
+    const btn = document.getElementById('btn-smart-geocode');
     const resultsEl = document.getElementById('geocode-results');
 
     const query = (
       (lookupInput && lookupInput.value.trim()) ||
       (zhInput && zhInput.value.trim()) ||
-      (enInput && enInput.value.trim()) ||
       ''
     );
 
     if (!query) {
       setGeocodeStatus(
-        state.lang === 'zh' ? '请先输入想点亮的城市名（中/英文皆可）。' : 'Please enter a city name first.',
+        state.lang === 'zh' ? '请先输入想去的城市名（中/英文皆可）。' : 'Please enter a city name first.',
         { tone: 'warn' }
       );
       if (lookupInput) lookupInput.focus();
       return;
     }
 
+    const exactExisting = state.cities.find((c) => {
+      const low = query.toLowerCase();
+      return (
+        (c.name && c.name.zh && c.name.zh.trim() === query) ||
+        (c.name && c.name.en && c.name.en.trim().toLowerCase() === low)
+      );
+    });
+    if (exactExisting) {
+      selectExistingDestination(exactExisting.id);
+      return;
+    }
+
     if (btn) btn.disabled = true;
     if (resultsEl) resultsEl.hidden = true;
-    setGeocodeStatus(state.lang === 'zh' ? `⏳ 正在查询「${query}」的经纬度...` : `⏳ Looking up "${query}"...`);
+    setGeocodeStatus(state.lang === 'zh' ? `⏳ 正在全球定位「${query}」...` : `⏳ Locating "${query}"...`);
 
     try {
-      // Primary: Cloudflare edge /api/geocode (works reliably in mainland China & mobile browsers)
       let candidates = await queryCloudflareGeocode(query);
-
-      // Fallback: Direct browser query when running on static GitHub Pages / local preview
       if (candidates === null) {
         candidates = await queryOpenMeteoBilingual(query);
         if (!candidates.length) {
@@ -2142,79 +2436,320 @@
     }
   }
 
-    async function handleLocalPhotoSelected(file) {
-    if (!file) return;
-    state.pendingPhotoFile = file;
+  // ---------- Photo-First Multi-Photo Picker + EXIF Date & GPS Auto-Location (v2.3) ----------
+  async function tryAutoLocateFromPhotoExif(exif, statusEl, targetDateInputId) {
+    if (!exif) return;
 
+    const hints = [];
+    if (exif.date && targetDateInputId) {
+      const dateEl = document.getElementById(targetDateInputId);
+      if (dateEl) {
+        dateEl.value = exif.date;
+        hints.push(state.lang === 'zh' ? `拍摄日期 ${exif.date}` : `Date ${exif.date}`);
+      }
+    }
+
+    if (exif.gps && Number.isFinite(exif.gps.lat) && Number.isFinite(exif.gps.lng)) {
+      const hasLockedDest = Boolean(state.destTarget && state.destTarget.type);
+      if (!hasLockedDest) {
+        if (statusEl) {
+          statusEl.hidden = false;
+          statusEl.classList.remove('is-gps-ok');
+          statusEl.textContent =
+            state.lang === 'zh'
+              ? '📍 检测到照片包含拍摄 GPS，正在自动识别城市...'
+              : '📍 Photo GPS detected — identifying city...';
+        }
+
+        const existingNear = findExistingCityMatch(exif.gps.lat, exif.gps.lng);
+        if (existingNear) {
+          selectExistingDestination(existingNear.id, { viaGps: true });
+          hints.unshift(
+            state.lang === 'zh'
+              ? `已自动匹配星图城市「${localize(existingNear.name)}」`
+              : `Auto-matched "${localize(existingNear.name)}"`
+          );
+        } else {
+          const revCand = await reverseGeocodeCoords(exif.gps.lat, exif.gps.lng);
+          if (revCand) {
+            await applyGeocodeCandidate(revCand, { viaGps: true });
+            const locName = state.lang === 'zh' ? revCand.nameZh : (revCand.nameEn || revCand.nameZh);
+            hints.unshift(
+              state.lang === 'zh'
+                ? `已从照片 GPS 定位「${locName}」`
+                : `Located "${locName}" from photo GPS`
+            );
+          }
+        }
+      }
+
+      if (statusEl) {
+        statusEl.hidden = false;
+        statusEl.classList.add('is-gps-ok');
+        const privacyNote =
+          state.lang === 'zh'
+            ? '🔒 上传前会自动压缩并剥离原图精确 GPS 隐私'
+            : '🔒 Exact GPS is automatically stripped before upload';
+        statusEl.textContent = `📍 ${hints.join(' · ')} · ${privacyNote}`;
+      }
+      return;
+    }
+
+    if (hints.length && statusEl) {
+      statusEl.hidden = false;
+      statusEl.classList.remove('is-gps-ok');
+      statusEl.textContent = `📷 ${state.lang === 'zh' ? '已自动读取' : 'Auto-read'} ${hints.join(' · ')}`;
+    }
+  }
+
+  function renderMultiPhotoStrip(kind) {
+    const isEntry = kind === 'entry';
+    const list = isEntry ? state.pendingEntryPhotos : state.pendingFilmPhotos;
+    const stripEl = document.getElementById(isEntry ? 'entry-photo-strip' : 'film-photo-strip');
+    const countEl = document.getElementById(isEntry ? 'entry-photo-count' : 'film-photo-count');
+    const dropzoneEl = document.getElementById(isEntry ? 'entry-photos-dropzone' : 'photo-dropzone');
+    const fileInputId = isEntry ? 'entry-cover-file' : 'photo-file-input';
+
+    if (countEl) {
+      countEl.hidden = list.length === 0;
+      countEl.textContent = `${list.length} / 5`;
+    }
+
+    if (!stripEl) return;
+    if (list.length === 0) {
+      stripEl.hidden = true;
+      stripEl.innerHTML = '';
+      if (isEntry && dropzoneEl) dropzoneEl.hidden = false;
+      return;
+    }
+
+    if (isEntry && dropzoneEl) dropzoneEl.hidden = true;
+    stripEl.hidden = false;
+
+    const cardsHtml = list
+      .map((item, idx) => {
+        const isCover = isEntry && idx === 0;
+        const coverBadge = isCover
+          ? `<span class="multi-photo-cover-tag">${state.lang === 'zh' ? '封面' : 'Cover'}</span>`
+          : '';
+        const gpsBadge = item.exif && item.exif.gps ? `<span class="multi-photo-gps-tag">GPS</span>` : '';
+        return `
+          <div class="multi-photo-card${isCover ? ' is-cover' : ''}" data-photo-kind="${kind}" data-photo-idx="${idx}" title="${isEntry ? (state.lang === 'zh' ? '点击设为封面' : 'Click to set as cover') : escapeHtml(item.file.name)}">
+            <img src="${item.previewUrl}" alt="Selected photo ${idx + 1}" />
+            ${coverBadge}
+            ${gpsBadge}
+            <button type="button" class="multi-photo-remove" data-remove-kind="${kind}" data-remove-idx="${idx}" aria-label="Remove">×</button>
+          </div>
+        `;
+      })
+      .join('');
+
+    const addTileHtml =
+      list.length < 5
+        ? `
+          <label class="multi-photo-add-tile" for="${fileInputId}">
+            <span>+</span>
+            <span>${state.lang === 'zh' ? '添加照片' : 'Add'}</span>
+          </label>
+        `
+        : '';
+
+    stripEl.innerHTML = cardsHtml + addTileHtml;
+
+    if (isEntry) {
+      stripEl.querySelectorAll('.multi-photo-card').forEach((card) => {
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('.multi-photo-remove')) return;
+          const idx = parseInt(card.dataset.photoIdx, 10);
+          if (idx > 0 && idx < state.pendingEntryPhotos.length) {
+            const [picked] = state.pendingEntryPhotos.splice(idx, 1);
+            state.pendingEntryPhotos.unshift(picked);
+            syncEntryCoverFromMultiList();
+            renderMultiPhotoStrip('entry');
+          }
+        });
+      });
+    }
+
+    stripEl.querySelectorAll('.multi-photo-remove').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const idx = parseInt(btn.dataset.removeIdx, 10);
+        const arr = btn.dataset.removeKind === 'entry' ? state.pendingEntryPhotos : state.pendingFilmPhotos;
+        if (idx >= 0 && idx < arr.length) {
+          const [removed] = arr.splice(idx, 1);
+          if (removed && removed.previewUrl && removed.previewUrl.startsWith('blob:')) {
+            URL.revokeObjectURL(removed.previewUrl);
+          }
+          if (btn.dataset.removeKind === 'entry') {
+            syncEntryCoverFromMultiList();
+          } else {
+            syncFilmPreviewFromMultiList();
+          }
+          renderMultiPhotoStrip(btn.dataset.removeKind);
+        }
+      });
+    });
+  }
+
+  function syncEntryCoverFromMultiList() {
+    const first = state.pendingEntryPhotos[0] || null;
+    state.pendingCoverFile = first ? first.file : null;
+    state.pendingCoverPreviewUrl = first ? first.previewUrl : null;
+    const coverInput = document.getElementById('entry-cover');
+    if (coverInput) {
+      coverInput.value = first ? `./assets/images/${first.safeName}` : '';
+    }
+    if (!first) {
+      const statusEl = document.getElementById('entry-photo-exif-status');
+      if (statusEl) statusEl.hidden = true;
+    }
+  }
+
+  function syncFilmPreviewFromMultiList() {
+    const first = state.pendingFilmPhotos[0] || null;
+    state.pendingPhotoFile = first ? first.file : null;
+    state.pendingPhotoPreviewUrl = first ? first.previewUrl : null;
     const promptEl = document.getElementById('photo-dropzone-prompt');
     const previewRow = document.getElementById('photo-preview-row');
     const thumbEl = document.getElementById('photo-preview-thumb');
     const nameEl = document.getElementById('photo-preview-name');
+    const srcInput = document.getElementById('photo-src');
+
+    if (!first) {
+      if (promptEl) promptEl.hidden = false;
+      if (previewRow) previewRow.hidden = true;
+      if (srcInput) srcInput.value = '';
+      return;
+    }
+    if (promptEl) promptEl.hidden = true;
+    if (previewRow) previewRow.hidden = false;
+    if (thumbEl) thumbEl.src = first.previewUrl;
+    if (nameEl) {
+      nameEl.textContent =
+        state.pendingFilmPhotos.length > 1
+          ? (state.lang === 'zh'
+              ? `已选 ${state.pendingFilmPhotos.length} 张照片（首张：${first.file.name}）`
+              : `${state.pendingFilmPhotos.length} photos selected (first: ${first.file.name})`)
+          : `${first.file.name} (${Math.round(first.file.size / 1024)} KB)`;
+    }
+    if (srcInput) srcInput.value = `./assets/images/${first.safeName}`;
+  }
+
+  async function handleEntryPhotosSelected(fileList) {
+    const files = Array.from(fileList || []).filter((f) => f && f.type.startsWith('image/'));
+    if (!files.length) return;
+
+    const remaining = Math.max(0, 5 - state.pendingEntryPhotos.length);
+    const toAdd = files.slice(0, remaining);
+    if (!toAdd.length) {
+      setStudioStatus(state.lang === 'zh' ? '单次最多选择 5 张照片。' : 'Up to 5 photos per postcard.');
+      return;
+    }
+
+    const newItems = toAdd.map((file, i) => ({
+      file,
+      previewUrl: URL.createObjectURL(file),
+      safeName: window.LancitoGitHubSync
+        ? window.LancitoGitHubSync.sanitizeImageFilename(file.name, `post-${i + 1}`)
+        : file.name.replace(/\s+/g, '-'),
+      exif: null
+    }));
+
+    state.pendingEntryPhotos.push(...newItems);
+    syncEntryCoverFromMultiList();
+    renderMultiPhotoStrip('entry');
+
+    const statusEl = document.getElementById('entry-photo-exif-status');
+    let bestExif = null;
+    for (const item of newItems) {
+      if (contactSheet) {
+        item.exif = await contactSheet.extractExifFromFile(item.file);
+        if (item.exif && (!bestExif || (!bestExif.gps && item.exif.gps))) {
+          bestExif = item.exif;
+        }
+      }
+    }
+    renderMultiPhotoStrip('entry');
+    if (bestExif) {
+      await tryAutoLocateFromPhotoExif(bestExif, statusEl, 'entry-date');
+    }
+  }
+
+  async function handleLocalPhotosBatchSelected(fileList) {
+    const files = Array.from(fileList || []).filter((f) => f && f.type.startsWith('image/'));
+    if (!files.length) return;
+
+    const remaining = Math.max(0, 5 - state.pendingFilmPhotos.length);
+    const toAdd = files.slice(0, remaining);
+    if (!toAdd.length) {
+      setStudioStatus(state.lang === 'zh' ? '单次最多选择 5 张胶片照片。' : 'Up to 5 film photos per batch.');
+      return;
+    }
+
+    const newItems = toAdd.map((file, i) => ({
+      file,
+      previewUrl: URL.createObjectURL(file),
+      safeName: window.LancitoGitHubSync
+        ? window.LancitoGitHubSync.sanitizeImageFilename(file.name, `film-${i + 1}`)
+        : file.name.replace(/\s+/g, '-'),
+      exif: null
+    }));
+
+    state.pendingFilmPhotos.push(...newItems);
+    syncFilmPreviewFromMultiList();
+    renderMultiPhotoStrip('film');
+
     const statusEl = document.getElementById('photo-exif-status');
-
-    if (state.pendingPhotoPreviewUrl && state.pendingPhotoPreviewUrl.startsWith('blob:')) {
-      URL.revokeObjectURL(state.pendingPhotoPreviewUrl);
+    if (statusEl) {
+      statusEl.textContent = state.lang === 'zh' ? '正在解析 EXIF 与 GPS 参数...' : 'Scanning EXIF & GPS metadata...';
     }
-    state.pendingPhotoPreviewUrl = URL.createObjectURL(file);
 
-    thumbEl.src = state.pendingPhotoPreviewUrl;
-    nameEl.textContent = `${file.name} (${Math.round(file.size / 1024)} KB)`;
-    promptEl.hidden = true;
-    previewRow.hidden = false;
+    let firstCameraExif = null;
+    let firstGpsExif = null;
+    for (const item of newItems) {
+      if (contactSheet) {
+        item.exif = await contactSheet.extractExifFromFile(item.file);
+        if (item.exif && !firstCameraExif && (item.exif.camera || item.exif.focal || item.exif.aperture)) {
+          firstCameraExif = item.exif;
+        }
+        if (item.exif && !firstGpsExif && (item.exif.gps || item.exif.date)) {
+          firstGpsExif = item.exif;
+        }
+      }
+    }
 
-    const safeFilename = window.LancitoGitHubSync
-      ? window.LancitoGitHubSync.sanitizeImageFilename(file.name, 'film')
-      : file.name.replace(/\s+/g, '-');
-    document.getElementById('photo-src').value = `./assets/images/${safeFilename}`;
+    const primaryExif = firstCameraExif || firstGpsExif;
+    if (primaryExif) {
+      if (primaryExif.camera) document.getElementById('photo-camera').value = primaryExif.camera;
+      if (primaryExif.focal) document.getElementById('photo-focal').value = primaryExif.focal;
+      if (primaryExif.aperture) document.getElementById('photo-aperture').value = primaryExif.aperture;
+      if (primaryExif.shutter) document.getElementById('photo-shutter').value = primaryExif.shutter;
+      if (primaryExif.iso) document.getElementById('photo-iso').value = primaryExif.iso;
+      if (primaryExif.date) document.getElementById('photo-date').value = primaryExif.date;
 
-    statusEl.textContent = state.lang === 'zh' ? '正在解析 EXIF 参数...' : 'Scanning EXIF metadata...';
-
-    const exif = contactSheet ? await contactSheet.extractExifFromFile(file) : null;
-    if (exif) {
-      if (exif.camera) document.getElementById('photo-camera').value = exif.camera;
-      if (exif.focal) document.getElementById('photo-focal').value = exif.focal;
-      if (exif.aperture) document.getElementById('photo-aperture').value = exif.aperture;
-      if (exif.shutter) document.getElementById('photo-shutter').value = exif.shutter;
-      if (exif.iso) document.getElementById('photo-iso').value = exif.iso;
-      if (exif.date) document.getElementById('photo-date').value = exif.date;
-
-      const summary = [exif.camera, exif.focal, exif.aperture, exif.shutter, exif.iso].filter(Boolean).join(' · ');
+      const summary = [primaryExif.camera, primaryExif.focal, primaryExif.aperture, primaryExif.shutter, primaryExif.iso]
+        .filter(Boolean)
+        .join(' · ');
+      if (statusEl) {
+        statusEl.textContent = summary
+          ? (state.lang === 'zh' ? `✓ 已自动读取 EXIF：${summary}` : `✓ EXIF extracted: ${summary}`)
+          : (state.lang === 'zh' ? '✓ 已读取照片元数据' : '✓ Photo metadata extracted');
+      }
+    } else if (statusEl) {
       statusEl.textContent =
         state.lang === 'zh'
-          ? `✓ 已自动读取 EXIF：${summary}`
-          : `✓ EXIF extracted: ${summary}`;
-    } else {
-      statusEl.textContent =
-        state.lang === 'zh'
-          ? '未检测到 EXIF 参数（压缩图常会抹除），可手动补填下方焦段与光圈'
-          : 'No embedded EXIF found (compressed images strip metadata). You can enter specs below.';
+          ? '未检测到 EXIF 参数（压缩图常会抹除），可展开下方微调参数'
+          : 'No embedded EXIF found. You can enter camera specs below.';
+    }
+
+    renderMultiPhotoStrip('film');
+    if (firstGpsExif) {
+      await tryAutoLocateFromPhotoExif(firstGpsExif, statusEl, 'photo-date');
     }
   }
 
-  function handleLocalCoverSelected(file) {
-    if (!file) return;
-    state.pendingCoverFile = file;
-    if (state.pendingCoverPreviewUrl && state.pendingCoverPreviewUrl.startsWith('blob:')) {
-      URL.revokeObjectURL(state.pendingCoverPreviewUrl);
-    }
-    state.pendingCoverPreviewUrl = URL.createObjectURL(file);
-
-    const safeName = window.LancitoGitHubSync
-      ? window.LancitoGitHubSync.sanitizeImageFilename(file.name, 'cover')
-      : file.name.replace(/\s+/g, '-');
-    document.getElementById('entry-cover').value = `./assets/images/${safeName}`;
-
-    const hint = document.getElementById('entry-cover-hint');
-    if (hint) {
-      hint.hidden = false;
-      hint.textContent =
-        state.lang === 'zh'
-          ? `已选择本地封面图：${file.name}（点击发布时自动直传到 GitHub）`
-          : `Selected local cover: ${file.name} (auto-uploads on publish)`;
-    }
-  }
-
-  function downloadFile(filename, content, mimeType = 'text/plain;charset=utf-8') {
+    function downloadFile(filename, content, mimeType = 'text/plain;charset=utf-8') {
     const blob = new Blob([content], { type: mimeType });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -2243,62 +2778,162 @@
     } catch (_) {}
   }
 
-  // Collect structured form payload cleanly for both Local Preview and GitHub Direct Publish
-  function collectStudioPayload() {
-    if (state.studioMode === 'photo') {
-      const cityId = document.getElementById('photo-city-select').value;
-      const targetCity = state.cities.find((c) => c.id === cityId);
-      const src = document.getElementById('photo-src').value.trim();
+  // Collect structured form payload cleanly for Local Preview, Direct GitHub, and Cloudflare Relay (v2.3)
+  function resolveStudioDestinationOrThrow() {
+    syncLegacyStudioMode();
+    if (state.destTarget && state.destTarget.type === 'existing' && state.destTarget.cityId) {
+      const existing = state.cities.find((c) => c.id === state.destTarget.cityId);
+      if (existing) {
+        return { isNew: false, cityId: existing.id, cityMeta: existing, newCityObj: null };
+      }
+    }
 
-      if (!targetCity || (!src && !state.pendingPhotoFile)) {
+    if (state.destTarget && state.destTarget.type === 'new') {
+      const cityZh = document.getElementById('new-city-zh').value.trim();
+      const cityEn = document.getElementById('new-city-en').value.trim();
+      const countryZh = document.getElementById('new-country-zh').value.trim();
+      const countryEn = document.getElementById('new-country-en').value.trim();
+      const lat = parseFloat(document.getElementById('new-city-lat').value);
+      const lng = parseFloat(document.getElementById('new-city-lng').value);
+      const region = document.getElementById('new-city-region').value;
+      const taglineZh = document.getElementById('new-tagline-zh').value.trim();
+      const taglineEn = (document.getElementById('new-tagline-en') && document.getElementById('new-tagline-en').value.trim()) || '';
+
+      if (!cityZh || !cityEn || !countryZh || !countryEn || Number.isNaN(lat) || Number.isNaN(lng)) {
+        state.showCityTechFields = true;
+        updateNewCityTechVisibility();
         throw new Error(
           state.lang === 'zh'
-            ? '请先拖入一张本地照片，或填写图片路径/链接。'
-            : 'Please select a local photo or provide an image URL.'
+            ? '请先在地点框输入城市名并点击「⌖ 定位城市」（或展开下方微调坐标补全经纬度）。'
+            : 'Please search & locate a city above (or expand Adjust Coords to enter valid coordinates).'
+        );
+      }
+
+      const cityId = buildCitySlug(cityEn, lat, lng, state.cities);
+      const newCityObj = {
+        id: cityId,
+        name: { zh: cityZh, en: cityEn },
+        country: { zh: countryZh, en: countryEn },
+        region,
+        lat,
+        lng,
+        cover: '',
+        tagline: {
+          zh: taglineZh || taglineEn || `${cityZh}，待续写的旅途坐标。`,
+          en: taglineEn || `${cityEn}, a new coordinate pinned to the atlas.`
+        },
+        entries: [],
+        photos: []
+      };
+      return { isNew: true, cityId, cityMeta: newCityObj, newCityObj };
+    }
+
+    throw new Error(
+      state.lang === 'zh'
+        ? '请先在 📍 地点框选择或搜索一座城市（上传带定位的照片也会自动识别）。'
+        : 'Please pick or search a city in the destination box above first.'
+    );
+  }
+
+  function collectStudioPayload() {
+    const dest = resolveStudioDestinationOrThrow();
+    const { isNew, cityId, cityMeta, newCityObj } = dest;
+
+    if (state.studioTab === 'photo') {
+      const srcUrl = document.getElementById('photo-src').value.trim();
+      const batchItems = state.pendingFilmPhotos;
+
+      if (!batchItems.length && !srcUrl) {
+        throw new Error(
+          state.lang === 'zh'
+            ? '请先选择 1–5 张实拍照片，或填写图片外链。'
+            : 'Please select 1–5 local photos or provide an image URL.'
         );
       }
 
       const captionZh = document.getElementById('photo-caption-zh').value.trim();
       const captionEn = document.getElementById('photo-caption-en').value.trim();
-      const date = document.getElementById('photo-date').value || new Date().toISOString().slice(0, 10);
+      const fallbackDate = document.getElementById('photo-date').value || new Date().toISOString().slice(0, 10);
       const film = document.getElementById('photo-film').value.trim() || 'Kodak Portra 400';
 
-      const exif = {};
+      const formExif = {};
       const camera = document.getElementById('photo-camera').value.trim();
       const focal = document.getElementById('photo-focal').value.trim();
       const aperture = document.getElementById('photo-aperture').value.trim();
       const shutter = document.getElementById('photo-shutter').value.trim();
       const iso = document.getElementById('photo-iso').value.trim();
-      if (camera) exif.camera = camera;
-      if (focal) exif.focal = focal;
-      if (aperture) exif.aperture = aperture;
-      if (shutter) exif.shutter = shutter;
-      if (iso) exif.iso = iso;
+      if (camera) formExif.camera = camera;
+      if (focal) formExif.focal = focal;
+      if (aperture) formExif.aperture = aperture;
+      if (shutter) formExif.shutter = shutter;
+      if (iso) formExif.iso = iso;
 
-      const photoRecord = {
-        id: `${targetCity.id}-f-${Date.now().toString().slice(-5)}`,
-        src: src || './assets/images/photo.jpg',
-        caption: {
-          zh: captionZh || captionEn || `${targetCity.name.zh}胶片切片`,
-          en: captionEn || captionZh || `${targetCity.name.en} Film Frame`
-        },
-        date,
-        film,
-        exif
-      };
+      const stampBase = Date.now().toString().slice(-5);
+      const photoRecords = [];
+      const photoFiles = [];
+
+      if (batchItems.length > 0) {
+        batchItems.forEach((item, idx) => {
+          const itemExif = {};
+          const ex = item.exif || {};
+          if (ex.camera || formExif.camera) itemExif.camera = ex.camera || formExif.camera;
+          if (ex.focal || formExif.focal) itemExif.focal = ex.focal || formExif.focal;
+          if (ex.aperture || formExif.aperture) itemExif.aperture = ex.aperture || formExif.aperture;
+          if (ex.shutter || formExif.shutter) itemExif.shutter = ex.shutter || formExif.shutter;
+          if (ex.iso || formExif.iso) itemExif.iso = ex.iso || formExif.iso;
+
+          const suffix = batchItems.length > 1 ? ` · #${idx + 1}` : '';
+          photoRecords.push({
+            id: `${cityId}-f-${stampBase}-${idx + 1}`,
+            src: `./assets/images/${item.safeName}`,
+            caption: {
+              zh: captionZh ? `${captionZh}${idx > 0 ? suffix : ''}` : captionEn || `${cityMeta.name.zh}胶片切片${suffix}`,
+              en: captionEn ? `${captionEn}${idx > 0 ? suffix : ''}` : captionZh || `${cityMeta.name.en} Film Frame${suffix}`
+            },
+            date: ex.date || fallbackDate,
+            film,
+            exif: itemExif
+          });
+          photoFiles.push({
+            file: item.file,
+            previewUrl: item.previewUrl,
+            role: idx === 0 && isNew ? 'cover' : 'photo',
+            photoIndex: idx
+          });
+        });
+      } else {
+        photoRecords.push({
+          id: `${cityId}-f-${stampBase}`,
+          src: srcUrl,
+          caption: {
+            zh: captionZh || captionEn || `${cityMeta.name.zh}胶片切片`,
+            en: captionEn || captionZh || `${cityMeta.name.en} Film Frame`
+          },
+          date: fallbackDate,
+          film,
+          exif: formExif
+        });
+      }
+
+      if (newCityObj && photoRecords[0]) {
+        newCityObj.cover = photoRecords[0].src;
+      }
 
       return {
         mode: 'photo',
-        cityId: targetCity.id,
-        cityMeta: targetCity,
-        photoRecord,
-        photoFile: state.pendingPhotoFile
+        cityId,
+        cityMeta,
+        newCityObj,
+        photoRecord: photoRecords[0],
+        photoRecords,
+        photoFiles,
+        photoFile: photoFiles[0] ? photoFiles[0].file : null
       };
     }
 
-    // Mode: update or new-city
+    // Mode: Journal / Postcard (Unified Existing City or New City, with 0-5 photos!)
     const date = document.getElementById('entry-date').value || new Date().toISOString().slice(0, 10);
-    const cover = document.getElementById('entry-cover').value.trim();
+    const coverInputVal = document.getElementById('entry-cover').value.trim();
     const titleZh = document.getElementById('entry-title-zh').value.trim();
     const titleEn = document.getElementById('entry-title-en').value.trim();
     const excerptZh = document.getElementById('entry-excerpt-zh').value.trim();
@@ -2307,69 +2942,73 @@
     const mdEn = document.getElementById('entry-markdown-en').value.trim();
     const hasMd = Boolean(mdZh || mdEn);
 
-    let newCityObj = null;
-    let cityId = null;
-    let cityMeta = null;
+    const entryPhotos = state.pendingEntryPhotos;
+    const hasPhotos = entryPhotos.length > 0;
 
-    if (state.studioMode === 'new-city') {
-      const cityZh = document.getElementById('new-city-zh').value.trim();
-      const cityEn = document.getElementById('new-city-en').value.trim();
-      const countryZh = document.getElementById('new-country-zh').value.trim();
-      const countryEn = document.getElementById('new-country-en').value.trim();
-      const lat = parseFloat(document.getElementById('new-city-lat').value);
-      const lng = parseFloat(document.getElementById('new-city-lng').value);
-      const region = document.getElementById('new-city-region').value;
-      const taglineZh = document.getElementById('new-tagline-zh', 'new-tagline-en').value.trim();
-      const taglineEn = (document.getElementById('new-tagline-en') && document.getElementById('new-tagline-en').value.trim()) || '';
-
-      if (!cityZh || !cityEn || !countryZh || !countryEn || Number.isNaN(lat) || Number.isNaN(lng)) {
-        throw new Error(
-          state.lang === 'zh'
-            ? '请完整填写新城市的中文名、英文名、国家与经纬度。'
-            : 'Please fill in city name (ZH/EN), country, and valid coordinates.'
-        );
-      }
-
-      cityId = buildCitySlug(cityEn, lat, lng, state.cities);
-      newCityObj = {
-        id: cityId,
-        name: { zh: cityZh, en: cityEn },
-        country: { zh: countryZh, en: countryEn },
-        region,
-        lat,
-        lng,
-        cover: cover || '',
-        tagline: {
-          zh: taglineZh || taglineEn || `${cityZh}，待续写的旅途坐标。`,
-          en: taglineEn || `${cityEn}, a new coordinate pinned to the atlas.`
-        },
-        entries: [],
-        photos: []
-      };
-      cityMeta = newCityObj;
-    } else {
-      cityId = document.getElementById('studio-city-select').value;
-      cityMeta = state.cities.find((c) => c.id === cityId);
-      if (!cityMeta) {
-        throw new Error(state.lang === 'zh' ? '请先选择要更新的城市。' : 'Please select a city.');
-      }
-      if (!titleZh && !titleEn && !hasMd) {
-        throw new Error(
-          state.lang === 'zh'
-            ? '请至少填写游记标题或正文内容。'
-            : 'Please enter a story title or body text.'
-        );
-      }
+    if (!isNew && !titleZh && !titleEn && !hasMd && !hasPhotos && !excerptZh && !excerptEn) {
+      throw new Error(
+        state.lang === 'zh'
+          ? '请至少上传一张照片，或填写标题、导语或正文内容。'
+          : 'Please attach at least one photo or write a title/note.'
+      );
     }
+
+    const coverSrc = hasPhotos
+      ? `./assets/images/${entryPhotos[0].safeName}`
+      : coverInputVal || (cityMeta && cityMeta.cover) || '';
+    if (newCityObj && coverSrc) {
+      newCityObj.cover = coverSrc;
+    }
+
+    const stampBase = Date.now().toString().slice(-5);
+    const photoRecords = [];
+    const photoFiles = [];
+
+    entryPhotos.forEach((item, idx) => {
+      const ex = item.exif || {};
+      const itemExif = {};
+      if (ex.camera) itemExif.camera = ex.camera;
+      if (ex.focal) itemExif.focal = ex.focal;
+      if (ex.aperture) itemExif.aperture = ex.aperture;
+      if (ex.shutter) itemExif.shutter = ex.shutter;
+      if (ex.iso) itemExif.iso = ex.iso;
+
+      const capZhBase = titleZh || excerptZh || `${cityMeta.name.zh}旅途切片`;
+      const capEnBase = titleEn || excerptEn || `${cityMeta.name.en} Travel Frame`;
+      photoRecords.push({
+        id: `${cityId}-p-${stampBase}-${idx + 1}`,
+        src: `./assets/images/${item.safeName}`,
+        caption: {
+          zh: entryPhotos.length > 1 ? `${capZhBase} · #${idx + 1}` : capZhBase,
+          en: entryPhotos.length > 1 ? `${capEnBase} · #${idx + 1}` : capEnBase
+        },
+        date: ex.date || date,
+        film: 'Kodak Portra 400',
+        exif: itemExif
+      });
+      photoFiles.push({
+        file: item.file,
+        previewUrl: item.previewUrl,
+        role: idx === 0 ? 'cover' : 'photo',
+        photoIndex: idx
+      });
+    });
 
     let entryRecord = null;
     const mdUploads = [];
     let inlineMdObj = null;
 
-    if (titleZh || titleEn || hasMd) {
+    if (titleZh || titleEn || excerptZh || excerptEn || hasMd || (hasPhotos && !isNew)) {
       const stamp = Date.now().toString().slice(-4);
       const slug = `${cityId}-${date}-${stamp}`;
       const existingLen = Array.isArray(cityMeta.entries) ? cityMeta.entries.length : 0;
+
+      const defaultTitleZh = hasPhotos
+        ? `${cityMeta.name.zh} · ${entryPhotos.length} 张旅途切片`
+        : `${cityMeta.name.zh}游记更新`;
+      const defaultTitleEn = hasPhotos
+        ? `${cityMeta.name.en} · ${entryPhotos.length} Travel Frame${entryPhotos.length > 1 ? 's' : ''}`
+        : `${cityMeta.name.en} Journal Update`;
 
       entryRecord = {
         id: slug,
@@ -2379,14 +3018,14 @@
           en: `Update · Vol.${existingLen + 1}`
         },
         title: {
-          zh: titleZh || titleEn || `${cityMeta.name.zh}游记更新`,
-          en: titleEn || titleZh || `${cityMeta.name.en} Journal Update`
+          zh: titleZh || titleEn || defaultTitleZh,
+          en: titleEn || titleZh || defaultTitleEn
         },
         excerpt: {
-          zh: excerptZh || excerptEn || '新增旅途记录。',
-          en: excerptEn || excerptZh || 'New travelogue chapter.'
+          zh: excerptZh || excerptEn || (hasPhotos ? `收录 ${entryPhotos.length} 张实拍照片。` : '新增旅途记录。'),
+          en: excerptEn || excerptZh || (hasPhotos ? `Includes ${entryPhotos.length} film photo(s).` : 'New travelogue chapter.')
         },
-        cover: cover || cityMeta.cover || ''
+        cover: coverSrc
       };
 
       if (hasMd) {
@@ -2408,25 +3047,25 @@
     }
 
     return {
-      mode: state.studioMode,
+      mode: isNew ? 'new-city' : 'update',
       cityId,
       cityMeta,
       newCityObj,
       entryRecord,
       mdUploads,
       inlineMdObj,
-      coverFile: state.pendingCoverFile
+      photoRecords,
+      photoFiles,
+      coverFile: photoFiles[0] ? photoFiles[0].file : null
     };
   }
 
   function applyPayloadToCitiesArray(citiesArr, payload, { attachTransientPreviews = false } = {}) {
-    // Auto-heal any legacy broken city IDs (e.g., "-" from non-ASCII slugs) before matching
     repairBrokenCityIds(citiesArr);
 
     let targetCity = null;
-    if (payload.mode === 'new-city') {
+    if (payload.newCityObj) {
       const freshCity = JSON.parse(JSON.stringify(payload.newCityObj));
-      // Guarantee a unique, valid ASCII ID against the latest remote array
       freshCity.id = buildCitySlug(freshCity.name.en, freshCity.lat, freshCity.lng, citiesArr);
       payload.cityId = freshCity.id;
       citiesArr.push(freshCity);
@@ -2437,14 +3076,24 @@
 
     if (!targetCity) return null;
 
-    if (payload.mode === 'photo') {
+    const incomingPhotos = Array.isArray(payload.photoRecords)
+      ? payload.photoRecords
+      : payload.photoRecord
+        ? [payload.photoRecord]
+        : [];
+
+    if (incomingPhotos.length > 0) {
       if (!Array.isArray(targetCity.photos)) targetCity.photos = [];
-      const photoCopy = JSON.parse(JSON.stringify(payload.photoRecord));
-      if (attachTransientPreviews && state.pendingPhotoPreviewUrl) {
-        photoCopy.previewDataUrl = state.pendingPhotoPreviewUrl;
+      for (let i = incomingPhotos.length - 1; i >= 0; i -= 1) {
+        const photoCopy = JSON.parse(JSON.stringify(incomingPhotos[i]));
+        if (attachTransientPreviews && payload.photoFiles && payload.photoFiles[i] && payload.photoFiles[i].previewUrl) {
+          photoCopy.previewDataUrl = payload.photoFiles[i].previewUrl;
+        }
+        targetCity.photos.unshift(photoCopy);
       }
-      targetCity.photos.unshift(photoCopy);
-      return targetCity;
+      if (!targetCity.cover && targetCity.photos[0]) {
+        targetCity.cover = targetCity.photos[0].src;
+      }
     }
 
     if (payload.entryRecord) {
@@ -2452,14 +3101,20 @@
       const entryCopy = JSON.parse(JSON.stringify(payload.entryRecord));
       if (attachTransientPreviews) {
         if (payload.inlineMdObj) entryCopy.inlineMarkdown = payload.inlineMdObj;
-        if (state.pendingCoverPreviewUrl) entryCopy.coverPreviewUrl = state.pendingCoverPreviewUrl;
+        if (payload.photoFiles && payload.photoFiles[0] && payload.photoFiles[0].previewUrl) {
+          entryCopy.coverPreviewUrl = payload.photoFiles[0].previewUrl;
+        }
       }
       targetCity.entries.unshift(entryCopy);
+      if (!targetCity.cover && entryCopy.cover) {
+        targetCity.cover = entryCopy.cover;
+      }
     }
+
     return targetCity;
   }
 
-  // ---------- Smart Context-Aware Auto-Translation & Editorial Re-Polish (v1.6.1) ----------
+    // ---------- Smart Context-Aware Auto-Translation & Editorial Re-Polish (v1.6.1) ----------
   function setTranslateButtonsDisabled(disabled) {
     ['btn-auto-translate', 'btn-polish-translation', 'btn-auto-translate-photo', 'btn-polish-photo'].forEach((id) => {
       const el = document.getElementById(id);
@@ -2716,6 +3371,7 @@
     const downloadEnBtn = document.getElementById('btn-download-md-en');
 
     try {
+      await ensureNewCityGeocodedBeforeSubmit();
       readTranslatorConfigFromForm();
       if (translator && translator.config.autoOnPublish) {
         await autoTranslateMissingStudioFields({ triggeredManually: false });
@@ -2806,26 +3462,27 @@
       }
       const payload = collectStudioPayload();
 
-      // Step 2: Prepare compressed image base64 if a local file was picked
-      let imageUpload = null;
-      if (payload.mode === 'photo' && payload.photoFile) {
-        setStudioStatus(lang === 'zh' ? '⏳ 正在 2K 智能压缩照片准备上传...' : '⏳ Compressing photo for upload...');
-        const prepared = await ghSync.prepareImageForUpload(payload.photoFile, { prefix: payload.cityId });
-        imageUpload = {
+      // Step 2: Compress all selected photos (1-5) to 2K (automatically strips exact GPS privacy!)
+      const photoFiles = Array.isArray(payload.photoFiles) ? payload.photoFiles : [];
+      const imageUploads = [];
+      for (let i = 0; i < photoFiles.length; i += 1) {
+        const pf = photoFiles[i];
+        if (!pf || !pf.file) continue;
+        setStudioStatus(
+          lang === 'zh'
+            ? `⏳ 正在优化压缩照片 (${i + 1}/${photoFiles.length}) 并剥离原图定位隐私...`
+            : `⏳ Optimizing photo (${i + 1}/${photoFiles.length}) & stripping GPS privacy...`
+        );
+        const prefix = pf.role === 'cover' ? `${payload.cityId}-cover` : `${payload.cityId}-${i + 1}`;
+        const prepared = await ghSync.prepareImageForUpload(pf.file, { prefix });
+        imageUploads.push({
+          role: pf.role || 'photo',
+          photoIndex: pf.photoIndex,
           repoPath: prepared.repoPath,
           relativeSrc: prepared.relativeSrc,
           filename: prepared.filename,
           base64: prepared.base64
-        };
-      } else if (payload.coverFile) {
-        setStudioStatus(lang === 'zh' ? '⏳ 正在 2K 智能压缩封面图...' : '⏳ Compressing cover image...');
-        const prepared = await ghSync.prepareImageForUpload(payload.coverFile, { prefix: `${payload.cityId}-cover` });
-        imageUpload = {
-          repoPath: prepared.repoPath,
-          relativeSrc: prepared.relativeSrc,
-          filename: prepared.filename,
-          base64: prepared.base64
-        };
+        });
       }
 
       const role = ghSync.getRelayRole();
@@ -2843,12 +3500,13 @@
         newCityObj: payload.newCityObj || null,
         entryRecord: payload.entryRecord || null,
         mdUploads: payload.mdUploads || [],
-        photoRecord: payload.photoRecord || null
+        photoRecord: payload.photoRecord || null,
+        photoRecords: payload.photoRecords || []
       };
 
       const result = await ghSync.publishViaRelay({
         payload: cleanPayload,
-        imageUpload,
+        imageUploads,
         contributorName: (ghSync.relayAuth && ghSync.relayAuth.author) || '',
         lang
       });
@@ -2859,9 +3517,12 @@
       if (result.role === 'guest') {
         // Capture postcard receipt snapshot before resetting inputs
         const receiptPhotoUrl =
-          payload.mode === 'photo'
-            ? state.pendingPhotoPreviewUrl || (payload.photoRecord && payload.photoRecord.src) || ''
-            : state.pendingCoverPreviewUrl || (payload.entryRecord && payload.entryRecord.cover) || (payload.cityMeta && payload.cityMeta.cover) || '';
+          (payload.photoFiles && payload.photoFiles[0] && payload.photoFiles[0].previewUrl) ||
+          (payload.entryRecord && payload.entryRecord.cover) ||
+          (payload.photoRecord && payload.photoRecord.src) ||
+          (payload.cityMeta && payload.cityMeta.cover) ||
+          '';
+        const receiptPhotoCount = payload.photoFiles ? payload.photoFiles.length : (receiptPhotoUrl ? 1 : 0);
 
         const receiptTitle =
           payload.mode === 'photo' && payload.photoRecord
@@ -2896,6 +3557,7 @@
           date: receiptDate,
           author: result.authorName || (ghSync.relayAuth && ghSync.relayAuth.author) || '',
           photoUrl: receiptPhotoUrl,
+          photoCount: receiptPhotoCount,
           tempCityObj: payload.newCityObj ? JSON.parse(JSON.stringify(payload.newCityObj)) : null
         };
 
@@ -2980,7 +3642,8 @@
 
     let payload;
     try {
-      // Step 0: Validate minimal input, then auto-translate any blank counterpart language fields!
+      // Step 0: Auto-locate city if typed, validate input, then auto-translate blanks!
+      await ensureNewCityGeocodedBeforeSubmit();
       collectStudioPayload();
       if (translator && translator.config.autoOnPublish) {
         await autoTranslateMissingStudioFields({ triggeredManually: false });
@@ -2999,40 +3662,37 @@
       const cityZh = payload.cityMeta.name.zh || cityEn;
 
       const mdUploads = Array.isArray(payload.mdUploads) ? payload.mdUploads : [];
-      const hasImageUpload = Boolean((payload.mode === 'photo' && payload.photoFile) || payload.coverFile);
-      const totalSteps = (hasImageUpload ? 1 : 0) + mdUploads.length + 1;
+      const photoFiles = Array.isArray(payload.photoFiles) ? payload.photoFiles : [];
+      const totalSteps = photoFiles.length + mdUploads.length + 1;
       let stepIdx = 0;
 
-      // Step 1: Upload Photo or Cover Image if local file was selected
-      if (payload.mode === 'photo' && payload.photoFile) {
+      // Step 1: Upload all local photos (1-5) cleanly
+      for (let i = 0; i < photoFiles.length; i += 1) {
+        const pf = photoFiles[i];
+        if (!pf || !pf.file) continue;
         stepIdx += 1;
         setStudioStatus(
-          lang === 'zh' ? `⏳ [${stepIdx}/${totalSteps}] 正在优化并上传实拍照片至 GitHub...` : `⏳ [${stepIdx}/${totalSteps}] Optimizing & uploading photo to GitHub...`
+          lang === 'zh'
+            ? `⏳ [${stepIdx}/${totalSteps}] 正在优化并上传照片 (${i + 1}/${photoFiles.length}) 至 GitHub...`
+            : `⏳ [${stepIdx}/${totalSteps}] Optimizing & uploading photo (${i + 1}/${photoFiles.length})...`
         );
-        const prepared = await ghSync.prepareImageForUpload(payload.photoFile, { prefix: payload.cityId });
+        const prefix = pf.role === 'cover' ? `${payload.cityId}-cover` : `${payload.cityId}-${i + 1}`;
+        const prepared = await ghSync.prepareImageForUpload(pf.file, { prefix });
         await ghSync.upsertFile(
           prepared.repoPath,
           prepared.base64,
-          `feat(photos): upload ${cityEn} film frame (${prepared.filename})`,
+          `feat(assets): upload ${cityEn} image (${prepared.filename})`,
           lang
         );
-        payload.photoRecord.src = prepared.relativeSrc;
-        document.getElementById('photo-src').value = prepared.relativeSrc;
-      } else if (payload.coverFile) {
-        stepIdx += 1;
-        setStudioStatus(
-          lang === 'zh' ? `⏳ [${stepIdx}/${totalSteps}] 正在上传封面图片至 GitHub...` : `⏳ [${stepIdx}/${totalSteps}] Uploading cover image to GitHub...`
-        );
-        const prepared = await ghSync.prepareImageForUpload(payload.coverFile, { prefix: `${payload.cityId}-cover` });
-        await ghSync.upsertFile(
-          prepared.repoPath,
-          prepared.base64,
-          `feat(assets): upload cover photo for ${cityEn}`,
-          lang
-        );
-        if (payload.entryRecord) payload.entryRecord.cover = prepared.relativeSrc;
-        if (payload.newCityObj) payload.newCityObj.cover = prepared.relativeSrc;
-        document.getElementById('entry-cover').value = prepared.relativeSrc;
+        if (pf.role === 'cover' || (i === 0 && payload.mode !== 'photo')) {
+          if (payload.entryRecord) payload.entryRecord.cover = prepared.relativeSrc;
+          if (payload.newCityObj) payload.newCityObj.cover = prepared.relativeSrc;
+          const coverEl = document.getElementById('entry-cover');
+          if (coverEl) coverEl.value = prepared.relativeSrc;
+        }
+        if (typeof pf.photoIndex === 'number' && payload.photoRecords && payload.photoRecords[pf.photoIndex]) {
+          payload.photoRecords[pf.photoIndex].src = prepared.relativeSrc;
+        }
       }
 
       // Step 2: Upload Bilingual Markdown Posts (ZH and/or EN)
@@ -3432,32 +4092,30 @@
         const el = document.getElementById(id);
         if (el) el.value = '';
       });
-      const promptEl = document.getElementById('photo-dropzone-prompt');
-      const previewRow = document.getElementById('photo-preview-row');
-      if (promptEl) promptEl.hidden = false;
-      if (previewRow) previewRow.hidden = true;
+      state.pendingFilmPhotos = [];
+      state.pendingPhotoFile = null;
+      syncFilmPreviewFromMultiList();
+      renderMultiPhotoStrip('film');
       const input = document.getElementById('photo-file-input');
       if (input) input.value = '';
     } else {
       [
         'entry-title-zh', 'entry-title-en', 'entry-excerpt-zh', 'entry-excerpt-en', 'entry-markdown-zh', 'entry-markdown-en', 'entry-cover',
-        'new-city-lookup', 'new-city-zh', 'new-city-en', 'new-country-zh', 'new-country-en', 'new-city-lat', 'new-city-lng', 'new-tagline-zh'
+        'smart-city-input', 'new-city-zh', 'new-city-en', 'new-country-zh', 'new-country-en', 'new-city-lat', 'new-city-lng', 'new-tagline-zh', 'new-tagline-en'
       ].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.value = '';
       });
-      updateMdCounters();
-      const geoResults = document.getElementById('geocode-results');
-      if (geoResults) geoResults.hidden = true;
-      const locatedPill = document.getElementById('new-city-located-pill');
-      if (locatedPill) locatedPill.hidden = true;
-      state.showCityTechFields = false;
-      updateNewCityTechVisibility();
-      setGeocodeStatus('');
-      const hint = document.getElementById('entry-cover-hint');
-      if (hint) hint.hidden = true;
+      state.pendingEntryPhotos = [];
+      state.pendingCoverFile = null;
+      syncEntryCoverFromMultiList();
+      renderMultiPhotoStrip('entry');
       const coverInput = document.getElementById('entry-cover-file');
       if (coverInput) coverInput.value = '';
+      const hint = document.getElementById('entry-cover-hint');
+      if (hint) hint.hidden = true;
+      updateMdCounters();
+      clearSmartDestination({ focusInput: false });
     }
   }
 
@@ -3603,9 +4261,14 @@
       if (e.target.id === 'studio-modal') closeStudio();
     });
 
-    document.querySelectorAll('[data-studio-mode]').forEach((btn) => {
-      btn.addEventListener('click', () => setStudioMode(btn.dataset.studioMode));
+    document.querySelectorAll('[data-studio-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => setStudioTab(btn.dataset.studioTab));
     });
+
+    const changeDestBtn = document.getElementById('btn-change-dest');
+    if (changeDestBtn) {
+      changeDestBtn.addEventListener('click', () => clearSmartDestination({ focusInput: true }));
+    }
 
     // Cloudflare Relay Auth Controls
     const relayEyeBtn = document.getElementById('btn-relay-eye');
@@ -3766,7 +4429,7 @@
       magicOpenBtn.addEventListener('click', () => {
         const bar = document.getElementById('magic-welcome-bar');
         if (bar) bar.hidden = true;
-        openStudio('new-city');
+        openStudio('update');
       });
     }
     const magicCloseBtn = document.getElementById('btn-magic-close');
@@ -3874,13 +4537,14 @@
 
     document.getElementById('btn-gh-publish').addEventListener('click', handleDirectGitHubPublish);
 
-    // Local Photo Dropzone & Entry Cover Picker
+    // Multi-Photo Dropzones (Photo-First Entry Photos + Film Photo Batch)
     const photoInput = document.getElementById('photo-file-input');
     const dropzone = document.getElementById('photo-dropzone');
     if (photoInput) {
       photoInput.addEventListener('change', (e) => {
-        if (e.target.files && e.target.files[0]) {
-          handleLocalPhotoSelected(e.target.files[0]);
+        if (e.target.files && e.target.files.length) {
+          handleLocalPhotosBatchSelected(e.target.files);
+          e.target.value = '';
         }
       });
     }
@@ -3898,27 +4562,53 @@
         });
       });
       dropzone.addEventListener('drop', (e) => {
-        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-        if (file) handleLocalPhotoSelected(file);
-      });
-    }
-
-    const coverInput = document.getElementById('entry-cover-file');
-    if (coverInput) {
-      coverInput.addEventListener('change', (e) => {
-        if (e.target.files && e.target.files[0]) {
-          handleLocalCoverSelected(e.target.files[0]);
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+          handleLocalPhotosBatchSelected(e.dataTransfer.files);
         }
       });
     }
 
-    const geocodeBtn = document.getElementById('btn-geocode-city');
+    const coverInput = document.getElementById('entry-cover-file');
+    const entryDropzone = document.getElementById('entry-photos-dropzone');
+    if (coverInput) {
+      coverInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files.length) {
+          handleEntryPhotosSelected(e.target.files);
+          e.target.value = '';
+        }
+      });
+    }
+    if (entryDropzone) {
+      ['dragenter', 'dragover'].forEach((evt) => {
+        entryDropzone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          entryDropzone.classList.add('is-dragover');
+        });
+      });
+      ['dragleave', 'drop'].forEach((evt) => {
+        entryDropzone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          entryDropzone.classList.remove('is-dragover');
+        });
+      });
+      entryDropzone.addEventListener('drop', (e) => {
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+          handleEntryPhotosSelected(e.dataTransfer.files);
+        }
+      });
+    }
+
+    // Unified Smart Destination Search & Instant Atlas Autocomplete
+    const geocodeBtn = document.getElementById('btn-smart-geocode');
     if (geocodeBtn) {
       geocodeBtn.addEventListener('click', handleGeocodeLookup);
     }
-    const geocodeInput = document.getElementById('new-city-lookup');
-    if (geocodeInput) {
-      geocodeInput.addEventListener('keydown', (e) => {
+    const smartInput = document.getElementById('smart-city-input');
+    if (smartInput) {
+      smartInput.addEventListener('input', (e) => {
+        renderInstantAtlasMatches(e.target.value);
+      });
+      smartInput.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
           e.preventDefault();
           handleGeocodeLookup();

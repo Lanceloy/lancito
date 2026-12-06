@@ -104,15 +104,36 @@ class LancitoContactSheet {
 
   async extractExifFromFile(file) {
     if (!file || typeof window.exifr === 'undefined') return null;
+    let normalized = null;
+    let gps = null;
+
     try {
       const raw = await window.exifr.parse(file, {
         pick: ['Make', 'Model', 'FocalLength', 'FocalLengthIn35mmFormat', 'FNumber', 'ExposureTime', 'ISO', 'DateTimeOriginal', 'CreateDate']
       });
-      return LancitoContactSheet.normalizeExif(raw);
+      normalized = LancitoContactSheet.normalizeExif(raw);
     } catch (err) {
-      console.warn('EXIF local parse skipped:', err);
-      return null;
+      console.warn('EXIF camera parse skipped:', err);
     }
+
+    try {
+      if (typeof window.exifr.gps === 'function') {
+        const g = await window.exifr.gps(file);
+        if (g && Number.isFinite(g.latitude) && Number.isFinite(g.longitude)) {
+          if (!(Math.abs(g.latitude) < 0.0001 && Math.abs(g.longitude) < 0.0001)) {
+            gps = { lat: Number(g.latitude), lng: Number(g.longitude) };
+          }
+        }
+      }
+    } catch (_) {
+      // Many photos do not embed GPS; ignore silently
+    }
+
+    if (!normalized && !gps) return null;
+    return {
+      ...(normalized || { autoParsed: true }),
+      gps
+    };
   }
 
   async extractExifFromUrl(url) {
