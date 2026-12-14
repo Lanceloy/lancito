@@ -4877,3 +4877,339 @@ img.img-progressive.is-loaded {
     font-size: 0.74rem;
   }
 }
+
+
+/* ==========================================================================
+   V2.6 — COMPACT GAZETTEER: COUNTRY ACCORDION INDEX + CLAMPED CARD WALL
+   ========================================================================== */
+
+.gazetteer-view-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  gap: 2px;
+}
+
+.gazetteer-view-btn {
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  padding: 0.34rem 0.72rem;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.gazetteer-view-btn:hover {
+  color: var(--ink);
+}
+
+.gazetteer-view-btn.is-active {
+  background: var(--ink);
+  color: var(--bg-card);
+  font-weight: 500;
+}
+
+.gazetteer-ledger-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  margin-bottom: 0.9rem;
+  padding: 0.45rem 0.15rem 0.6rem;
+  border-bottom: 1px dashed var(--border);
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.gazetteer-ledger-summary {
+  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.gazetteer-toggle-all {
+  font-size: 0.78rem;
+  color: var(--accent);
+}
+
+/* ---------- View A: Country Accordion + 1-Row Editorial Index ---------- */
+.gazetteer-grid.is-country-view {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.gazetteer-country-group {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  overflow: hidden;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.gazetteer-country-group:hover {
+  border-color: var(--border-strong);
+}
+
+.gazetteer-country-group[open] {
+  border-color: color-mix(in srgb, var(--brass) 52%, var(--border-strong));
+  box-shadow: 0 8px 22px rgba(38, 30, 22, 0.045);
+}
+
+.gazetteer-country-summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 0.85rem 1.15rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  background: color-mix(in srgb, var(--bg-elevated) 42%, var(--bg-card));
+  user-select: none;
+  transition: background 0.18s ease;
+}
+
+.gazetteer-country-summary::-webkit-details-marker {
+  display: none;
+}
+
+.gazetteer-country-summary:hover {
+  background: color-mix(in srgb, var(--bg-elevated) 78%, var(--bg-card));
+}
+
+.gazetteer-country-head-left {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.55rem 0.8rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.gazetteer-country-name {
+  font-family: var(--font-serif);
+  font-size: 1.06rem;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.gazetteer-country-stats {
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+  padding: 0.12rem 0.52rem;
+  border-radius: 999px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.gazetteer-country-stats.has-published {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 32%, var(--border));
+  background: color-mix(in srgb, var(--accent-soft) 55%, var(--bg-card));
+}
+
+.gazetteer-country-preview {
+  font-size: 0.8rem;
+  color: var(--ink-subtle);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 46ch;
+}
+
+.gazetteer-country-group[open] .gazetteer-country-preview {
+  display: none;
+}
+
+.gazetteer-country-chevron {
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+  flex: 0 0 auto;
+  transition: transform 0.22s ease;
+}
+
+.gazetteer-country-group[open] .gazetteer-country-chevron {
+  transform: rotate(180deg);
+  color: var(--accent);
+}
+
+.gazetteer-index-list {
+  border-top: 1px dashed var(--border);
+  display: flex;
+  flex-direction: column;
+}
+
+.gazetteer-index-row {
+  display: grid;
+  grid-template-columns: minmax(128px, 0.95fr) minmax(0, 2.15fr) auto auto;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.68rem 1.15rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 62%, transparent);
+  cursor: pointer;
+  transition: background 0.16s ease;
+}
+
+.gazetteer-index-row:last-child {
+  border-bottom: none;
+}
+
+.gazetteer-index-row:hover {
+  background: color-mix(in srgb, var(--brass-soft) 34%, var(--bg-card));
+}
+
+.gazetteer-index-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.gazetteer-index-city {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.gazetteer-index-city .dot {
+  flex: 0 0 auto;
+}
+
+.gazetteer-index-city-name {
+  font-family: var(--font-serif);
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gazetteer-index-tagline {
+  font-size: 0.83rem;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.gazetteer-index-coords {
+  font-size: 0.72rem;
+  color: var(--ink-subtle);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.gazetteer-index-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.gazetteer-index-meta.is-published {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+/* ---------- View B: Clamped Card Wall + Warm Paper Fade Foldout ---------- */
+.gazetteer-stage {
+  position: relative;
+}
+
+.gazetteer-stage.is-clamped::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 3.1rem;
+  height: 82px;
+  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--bg) 96%, transparent));
+  pointer-events: none;
+}
+
+.gazetteer-fade-footer {
+  position: relative;
+  z-index: 2;
+  margin-top: 1.35rem;
+  display: flex;
+  justify-content: center;
+}
+
+.gazetteer-expand-btn {
+  padding: 0.58rem 1.45rem;
+  font-size: 0.82rem;
+  border-color: color-mix(in srgb, var(--brass) 58%, var(--border-strong));
+  background: var(--bg-card);
+  color: var(--ink);
+  box-shadow: 0 8px 22px rgba(38, 30, 22, 0.07);
+}
+
+.gazetteer-expand-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  transform: translateY(-1px);
+}
+
+@media (max-width: 820px) {
+  .gazetteer-index-row {
+    grid-template-columns: minmax(110px, 1fr) minmax(0, 1.5fr) auto;
+    gap: 0.6rem;
+    padding: 0.68rem 0.95rem;
+  }
+
+  .gazetteer-index-coords {
+    display: none;
+  }
+
+  .gazetteer-country-preview {
+    max-width: 24ch;
+  }
+}
+
+@media (max-width: 600px) {
+  .gazetteer-country-summary {
+    padding: 0.78rem 0.9rem;
+  }
+
+  .gazetteer-country-preview {
+    display: none;
+  }
+
+  .gazetteer-index-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    gap: 0.25rem 0.55rem;
+    padding: 0.65rem 0.9rem;
+  }
+
+  .gazetteer-index-city {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .gazetteer-index-actions {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .gazetteer-index-tagline {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    padding-left: 1.05rem;
+    font-size: 0.78rem;
+  }
+}

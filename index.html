@@ -252,10 +252,26 @@
               <button type="button" class="filter-tab" data-status="published" data-i18n="statusPublished">已成文</button>
               <button type="button" class="filter-tab" data-status="footprint" data-i18n="statusFootprint">待续写</button>
             </div>
+            <div class="gazetteer-view-switch" id="gazetteer-view-switch" role="group" aria-label="Gazetteer View Mode">
+              <button type="button" class="gazetteer-view-btn is-active" data-gazetteer-view="country" data-i18n="gazViewCountry">☰ 按国归档</button>
+              <button type="button" class="gazetteer-view-btn" data-gazetteer-view="cards" data-i18n="gazViewCards">⊞ 卡片墙</button>
+            </div>
           </div>
         </div>
 
-        <div class="gazetteer-grid" id="gazetteer-grid"></div>
+        <!-- Gazetteer Ledger Sub-Bar (Summary + Expand/Collapse All Countries) -->
+        <div class="gazetteer-ledger-bar" id="gazetteer-ledger-bar" hidden>
+          <span class="gazetteer-ledger-summary" id="gazetteer-ledger-summary"></span>
+          <button type="button" class="text-btn gazetteer-toggle-all" id="btn-gazetteer-toggle-all" hidden></button>
+        </div>
+
+        <!-- Dual-View Stage: Country Accordion Index OR Clamped Card Wall -->
+        <div class="gazetteer-stage" id="gazetteer-stage">
+          <div class="gazetteer-grid" id="gazetteer-grid"></div>
+          <div class="gazetteer-fade-footer" id="gazetteer-fade-footer" hidden>
+            <button type="button" class="secondary-btn gazetteer-expand-btn" id="btn-gazetteer-expand"></button>
+          </div>
+        </div>
       </div>
     </section>
   </main>

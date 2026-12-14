@@ -7,7 +7,8 @@
     theme: 'lancito_theme',
     routes: 'lancito_show_routes',
     drafts: 'lancito_local_travels_draft_v1',
-    composerAutosave: 'lancito_composer_autosave_v1'
+    composerAutosave: 'lancito_composer_autosave_v1',
+    gazetteerView: 'lancito_gazetteer_view_v1'
   };
 
   const I18N = {
@@ -49,6 +50,8 @@
       statusAll: '全部',
       statusPublished: '已成文',
       statusFootprint: '待续写',
+      gazViewCountry: '☰ 按国归档',
+      gazViewCards: '⊞ 卡片墙',
       footerNote: '一部持续生长的个人旅行杂志与地理记忆库。每一次重返，都会留下新的页码。',
       backToTop: '返回地球仪 ↑',
       readerBack: '返回地球仪',
@@ -248,6 +251,8 @@
       statusAll: 'All',
       statusPublished: 'Published',
       statusFootprint: 'Footprint',
+      gazViewCountry: '☰ By Country',
+      gazViewCards: '⊞ Card Wall',
       footerNote: 'An ever-growing personal travel magazine and memory atlas. Every return adds a new page.',
       backToTop: 'Back to Globe ↑',
       readerBack: 'Back to Globe',
@@ -424,6 +429,9 @@
     journalFilter: 'all',
     gazetteerStatus: 'all',
     gazetteerSearch: '',
+    gazetteerView: localStorage.getItem(STORAGE_KEYS.gazetteerView) === 'cards' ? 'cards' : 'country',
+    gazetteerOpenCountries: null,
+    gazetteerCardsExpanded: false,
     studioMode: 'update',
     lastGeneratedMds: { zh: null, en: null },
     pendingPhotoFile: null,
@@ -1397,9 +1405,110 @@
     });
   }
 
+  function syncGazetteerViewSwitchUI() {
+    document.querySelectorAll('[data-gazetteer-view]').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.gazetteerView === state.gazetteerView);
+    });
+  }
+
+  function bindGazetteerItemInteractions(container) {
+    if (!container) return;
+
+    container.querySelectorAll('[data-gallery-city]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (contactSheet) contactSheet.open(btn.dataset.galleryCity);
+      });
+    });
+
+    container.querySelectorAll('[data-gazetteer-city]').forEach((el) => {
+      const activate = () => {
+        const city = state.cities.find((c) => c.id === el.dataset.gazetteerCity);
+        if (city && globeEngine) {
+          document.getElementById('atlas-hero').scrollIntoView({ behavior: 'smooth' });
+          setTimeout(() => globeEngine.selectCity(city), 350);
+        }
+      };
+      el.addEventListener('click', activate);
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          activate();
+        }
+      });
+    });
+  }
+
+  function buildCountryGroups(cities) {
+    const map = new Map();
+    cities.forEach((city) => {
+      const key =
+        (city.country && (city.country.en || city.country.zh)) ||
+        'Other';
+      if (!map.has(key)) {
+        map.set(key, {
+          key,
+          label: localize(city.country, key),
+          cities: [],
+          publishedCount: 0
+        });
+      }
+      const grp = map.get(key);
+      grp.cities.push(city);
+      if (isCityPublished(city)) grp.publishedCount += 1;
+    });
+
+    const groups = Array.from(map.values());
+    groups.forEach((grp) => {
+      grp.cities.sort((a, b) => {
+        const pubDiff = Number(isCityPublished(b)) - Number(isCityPublished(a));
+        if (pubDiff !== 0) return pubDiff;
+        const eDiff = (Array.isArray(b.entries) ? b.entries.length : 0) - (Array.isArray(a.entries) ? a.entries.length : 0);
+        if (eDiff !== 0) return eDiff;
+        const pDiff = (contactSheet ? contactSheet.getPhotoCount(b) : 0) - (contactSheet ? contactSheet.getPhotoCount(a) : 0);
+        if (pDiff !== 0) return pDiff;
+        return localize(a.name).localeCompare(localize(b.name));
+      });
+    });
+
+    groups.sort((a, b) => {
+      if (b.publishedCount !== a.publishedCount) return b.publishedCount - a.publishedCount;
+      if (b.cities.length !== a.cities.length) return b.cities.length - a.cities.length;
+      return a.label.localeCompare(b.label);
+    });
+
+    return groups;
+  }
+
+  function updateGazetteerToggleAllLabel(groups, forceOpenAll) {
+    const toggleAllBtn = document.getElementById('btn-gazetteer-toggle-all');
+    if (!toggleAllBtn) return;
+    if (state.gazetteerView !== 'country' || groups.length <= 1) {
+      toggleAllBtn.hidden = true;
+      return;
+    }
+    toggleAllBtn.hidden = false;
+    const allOpen =
+      forceOpenAll ||
+      (state.gazetteerOpenCountries instanceof Set &&
+        groups.every((g) => state.gazetteerOpenCountries.has(g.key)));
+    toggleAllBtn.dataset.nextAction = allOpen ? 'collapse' : 'expand';
+    toggleAllBtn.textContent = allOpen
+      ? (state.lang === 'zh' ? '全部收起 ▴' : 'Collapse All ▴')
+      : (state.lang === 'zh' ? '全部展开 ▾' : 'Expand All ▾');
+  }
+
   function renderGazetteer() {
     const grid = document.getElementById('gazetteer-grid');
+    const stage = document.getElementById('gazetteer-stage');
+    const ledgerBar = document.getElementById('gazetteer-ledger-bar');
+    const ledgerSummary = document.getElementById('gazetteer-ledger-summary');
+    const toggleAllBtn = document.getElementById('btn-gazetteer-toggle-all');
+    const fadeFooter = document.getElementById('gazetteer-fade-footer');
+    const expandBtn = document.getElementById('btn-gazetteer-expand');
     if (!grid) return;
+
+    syncGazetteerViewSwitchUI();
 
     const query = state.gazetteerSearch.trim().toLowerCase();
     const filtered = getFilteredCities().filter((city) => {
@@ -1408,24 +1517,153 @@
       if (state.gazetteerStatus === 'footprint' && published) return false;
       if (!query) return true;
       const haystack = [
-        city.name.zh,
-        city.name.en,
-        city.country.zh,
-        city.country.en,
+        city.name && city.name.zh,
+        city.name && city.name.en,
+        city.country && city.country.zh,
+        city.country && city.country.en,
         city.tagline && city.tagline.zh,
         city.tagline && city.tagline.en
       ]
+        .filter(Boolean)
         .join(' ')
         .toLowerCase();
       return haystack.includes(query);
     });
 
     if (!filtered.length) {
+      grid.classList.remove('is-country-view');
+      if (stage) stage.classList.remove('is-clamped');
+      if (ledgerBar) ledgerBar.hidden = true;
+      if (fadeFooter) fadeFooter.hidden = true;
       grid.innerHTML = `<p class="timeline-excerpt">${t('noResults')}</p>`;
       return;
     }
 
-    grid.innerHTML = filtered
+    const groups = buildCountryGroups(filtered);
+    const hasActiveFilter = Boolean(
+      query ||
+        state.gazetteerStatus !== 'all' ||
+        state.atlasYearFilter !== 'all' ||
+        state.atlasAuthorFilter !== 'all'
+    );
+
+    if (ledgerBar && ledgerSummary) {
+      ledgerBar.hidden = false;
+      const publishedTotal = filtered.filter((c) => isCityPublished(c)).length;
+      ledgerSummary.textContent =
+        state.lang === 'zh'
+          ? `共 ${groups.length} 个国家 · ${filtered.length} 座城市（${publishedTotal} 座已成文）`
+          : `${groups.length} ${groups.length === 1 ? 'Country' : 'Countries'} · ${filtered.length} ${filtered.length === 1 ? 'City' : 'Cities'} (${publishedTotal} published)`;
+    }
+
+    // ---------- View A: Country Accordion + Compact 1-Row Editorial Index ----------
+    if (state.gazetteerView === 'country') {
+      grid.classList.add('is-country-view');
+      if (stage) stage.classList.remove('is-clamped');
+      if (fadeFooter) fadeFooter.hidden = true;
+
+      const defaultOpenKeys = new Set(groups.slice(0, 2).map((g) => g.key));
+      const isGroupOpen = (key) => {
+        if (hasActiveFilter) return true;
+        if (state.gazetteerOpenCountries instanceof Set) {
+          return state.gazetteerOpenCountries.has(key);
+        }
+        return defaultOpenKeys.has(key);
+      };
+
+      grid.innerHTML = groups
+        .map((grp) => {
+          const openAttr = isGroupOpen(grp.key) ? ' open' : '';
+          const cityNamesPreview = grp.cities.map((c) => localize(c.name)).join(' · ');
+          const statsText =
+            state.lang === 'zh'
+              ? grp.publishedCount > 0
+                ? `${grp.cities.length} 座城市 · ${grp.publishedCount} 已成文`
+                : `${grp.cities.length} 座城市`
+              : grp.publishedCount > 0
+                ? `${grp.cities.length} ${grp.cities.length === 1 ? 'city' : 'cities'} · ${grp.publishedCount} published`
+                : `${grp.cities.length} ${grp.cities.length === 1 ? 'city' : 'cities'}`;
+
+          const rowsHtml = grp.cities
+            .map((city) => {
+              const published = isCityPublished(city);
+              const count = Array.isArray(city.entries) ? city.entries.length : 0;
+              const photoCount = contactSheet ? contactSheet.getPhotoCount(city) : 0;
+              return `
+                <div class="gazetteer-index-row" data-gazetteer-city="${escapeHtml(city.id)}" tabindex="0" role="button">
+                  <div class="gazetteer-index-city">
+                    <span class="dot ${published ? 'dot-published' : 'dot-footprint'}"></span>
+                    <span class="gazetteer-index-city-name">${escapeHtml(localize(city.name))}</span>
+                  </div>
+                  <div class="gazetteer-index-tagline">${escapeHtml(localize(city.tagline))}</div>
+                  <div class="gazetteer-index-coords">${formatCoords(city.lat, city.lng)}</div>
+                  <div class="gazetteer-index-actions">
+                    <button type="button" class="gazetteer-film-btn${photoCount > 0 ? ' has-photos' : ''}" data-gallery-city="${escapeHtml(city.id)}" title="${t('drawerOpenGallery')}">
+                      <span>🎞</span>
+                      <span>${photoCount > 0 ? photoCount : '+'}</span>
+                    </button>
+                    <span class="gazetteer-index-meta${published ? ' is-published' : ''}">${count > 0 ? t('updatesCount', count) : '→'}</span>
+                  </div>
+                </div>
+              `;
+            })
+            .join('');
+
+          return `
+            <details class="gazetteer-country-group" data-country-key="${escapeHtml(grp.key)}"${openAttr}>
+              <summary class="gazetteer-country-summary">
+                <div class="gazetteer-country-head-left">
+                  <span class="gazetteer-country-name">${escapeHtml(grp.label)}</span>
+                  <span class="gazetteer-country-stats${grp.publishedCount > 0 ? ' has-published' : ''}">${escapeHtml(statsText)}</span>
+                  <span class="gazetteer-country-preview">${escapeHtml(cityNamesPreview)}</span>
+                </div>
+                <span class="gazetteer-country-chevron" aria-hidden="true">▾</span>
+              </summary>
+              <div class="gazetteer-index-list">
+                ${rowsHtml}
+              </div>
+            </details>
+          `;
+        })
+        .join('');
+
+      updateGazetteerToggleAllLabel(groups, hasActiveFilter);
+
+      // Sync user manual open/close toggles cleanly into state
+      grid.querySelectorAll('.gazetteer-country-group').forEach((det) => {
+        det.addEventListener('toggle', () => {
+          if (hasActiveFilter) return;
+          if (!(state.gazetteerOpenCountries instanceof Set)) {
+            state.gazetteerOpenCountries = new Set(defaultOpenKeys);
+          }
+          const k = det.dataset.countryKey;
+          if (det.open) state.gazetteerOpenCountries.add(k);
+          else state.gazetteerOpenCountries.delete(k);
+          updateGazetteerToggleAllLabel(groups, false);
+        });
+      });
+
+      bindGazetteerItemInteractions(grid);
+      return;
+    }
+
+    // ---------- View B: Card Wall with Default 2-Row Clamp + Warm Paper Fade ----------
+    grid.classList.remove('is-country-view');
+    if (toggleAllBtn) toggleAllBtn.hidden = true;
+
+    const sortedCards = [...filtered].sort((a, b) => {
+      const pubDiff = Number(isCityPublished(b)) - Number(isCityPublished(a));
+      if (pubDiff !== 0) return pubDiff;
+      const eDiff = (Array.isArray(b.entries) ? b.entries.length : 0) - (Array.isArray(a.entries) ? a.entries.length : 0);
+      if (eDiff !== 0) return eDiff;
+      return (contactSheet ? contactSheet.getPhotoCount(b) : 0) - (contactSheet ? contactSheet.getPhotoCount(a) : 0);
+    });
+
+    const clampLimit = window.innerWidth <= 720 ? 4 : 8;
+    const shouldClamp = !hasActiveFilter && !state.gazetteerCardsExpanded && sortedCards.length > clampLimit;
+    const visibleCards = shouldClamp ? sortedCards.slice(0, clampLimit) : sortedCards;
+
+    grid.innerHTML = visibleCards
       .map((city) => {
         const published = isCityPublished(city);
         const count = Array.isArray(city.entries) ? city.entries.length : 0;
@@ -1459,32 +1697,28 @@
       })
       .join('');
 
-    grid.querySelectorAll('[data-gallery-city]').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        if (contactSheet) contactSheet.open(btn.dataset.galleryCity);
-      });
-    });
+    if (stage) stage.classList.toggle('is-clamped', shouldClamp);
 
-    grid.querySelectorAll('.gazetteer-card').forEach((card) => {
-      const activate = () => {
-        const city = state.cities.find((c) => c.id === card.dataset.gazetteerCity);
-        if (city && globeEngine) {
-          document.getElementById('atlas-hero').scrollIntoView({ behavior: 'smooth' });
-          setTimeout(() => globeEngine.selectCity(city), 350);
-        }
-      };
-      card.addEventListener('click', activate);
-      card.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          activate();
-        }
-      });
-    });
+    if (fadeFooter && expandBtn) {
+      if (!hasActiveFilter && sortedCards.length > clampLimit) {
+        fadeFooter.hidden = false;
+        const hiddenCount = sortedCards.length - clampLimit;
+        expandBtn.textContent = shouldClamp
+          ? state.lang === 'zh'
+            ? `展开其余 ${hiddenCount} 座城市档案 ▾`
+            : `Show ${hiddenCount} More Cities ▾`
+          : state.lang === 'zh'
+            ? `收起档案（仅显示前 ${clampLimit} 座）▴`
+            : `Collapse to Top ${clampLimit} ▴`;
+      } else {
+        fadeFooter.hidden = true;
+      }
+    }
+
+    bindGazetteerItemInteractions(grid);
   }
 
-  function getAllPublishedStoriesSorted() {
+    function getAllPublishedStoriesSorted() {
     const list = [];
     state.cities.forEach((city) => {
       if (!Array.isArray(city.entries)) return;
@@ -5579,6 +5813,47 @@
         renderGazetteer();
       });
     });
+
+    document.querySelectorAll('[data-gazetteer-view]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.gazetteerView === 'cards' ? 'cards' : 'country';
+        state.gazetteerView = mode;
+        try {
+          localStorage.setItem(STORAGE_KEYS.gazetteerView, mode);
+        } catch (_) {}
+        renderGazetteer();
+      });
+    });
+
+    const gazToggleAllBtn = document.getElementById('btn-gazetteer-toggle-all');
+    if (gazToggleAllBtn) {
+      gazToggleAllBtn.addEventListener('click', () => {
+        const action = gazToggleAllBtn.dataset.nextAction;
+        if (action === 'collapse') {
+          state.gazetteerOpenCountries = new Set();
+        } else {
+          const allKeys = new Set();
+          getFilteredCities().forEach((c) => {
+            allKeys.add((c.country && (c.country.en || c.country.zh)) || 'Other');
+          });
+          state.gazetteerOpenCountries = allKeys;
+        }
+        renderGazetteer();
+      });
+    }
+
+    const gazExpandBtn = document.getElementById('btn-gazetteer-expand');
+    if (gazExpandBtn) {
+      gazExpandBtn.addEventListener('click', () => {
+        const wasExpanded = state.gazetteerCardsExpanded;
+        state.gazetteerCardsExpanded = !wasExpanded;
+        renderGazetteer();
+        if (wasExpanded) {
+          const sec = document.getElementById('footprints-section');
+          if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    }
 
     document.getElementById('reader-close').addEventListener('click', closeReader);
     document.getElementById('reader-modal').addEventListener('click', (e) => {
