@@ -72,6 +72,19 @@ class LancitoGlobe {
         arcFlight: ['rgba(184, 93, 59, 0.92)', 'rgba(181, 142, 82, 0.9)'],
         arcRail: ['rgba(181, 142, 82, 0.9)', 'rgba(154, 114, 56, 0.72)']
       },
+      emerald: {
+        stageBg: '#101E19',
+        ocean: '#132B24',
+        oceanEmissive: '#0B1A15',
+        land: '#28453A',
+        landHover: '#34574A',
+        landSide: '#1C332B',
+        stroke: '#5E7C6B',
+        graticule: 'rgba(201, 173, 112, 0.11)',
+        atmosphere: '#2D5244',
+        arcFlight: ['rgba(229, 146, 107, 0.95)', 'rgba(218, 190, 124, 0.94)'],
+        arcRail: ['rgba(218, 190, 124, 0.9)', 'rgba(182, 152, 92, 0.76)']
+      },
       dark: {
         stageBg: '#1D1916',
         ocean: '#1C2225',

@@ -188,26 +188,26 @@ class LancitoGitHubSync {
     const apiMsg = (body && body.message) || '';
     if (status === 401) {
       return lang === 'zh'
-        ? '身份验证失败 (401)：访问令牌无效或已过期，请重新检查 Token。'
+        ? '身份验证失败 (401)：访问密钥无效或已过期，请重新检查。'
         : 'Authentication failed (401): Token is invalid or expired.';
     }
     if (status === 403) {
       return lang === 'zh'
-        ? '权限不足 (403)：请确认令牌已勾选该仓库的 Contents → Read and write 权限。'
+        ? '权限不足 (403)：请确认密钥已开启存储库的读写权限。'
         : 'Permission denied (403): Ensure token has Contents (Read and write) permission.';
     }
     if (status === 404) {
       return lang === 'zh'
-        ? `未找到仓库或分支 (404)：请检查用户名「${this.config.owner}」、仓库名「${this.config.repo}」及分支「${this.config.branch}」。`
+        ? `未找到仓库或分支 (404)：请检查账号用户名「${this.config.owner}」、存储库名称「${this.config.repo}」及分支「${this.config.branch}」。`
         : `Not found (404): Check owner "${this.config.owner}", repo "${this.config.repo}", and branch "${this.config.branch}".`;
     }
     if (status === 409) {
       return lang === 'zh'
-        ? '文件版本冲突 (409)：仓库刚被更新过，请重新点击发布按钮重试一次。'
+        ? '文件版本冲突 (409)：线上内容刚有更新，请重新点击发布按钮重试一次。'
         : 'Version conflict (409): Repository changed recently—please click publish again.';
     }
     return lang === 'zh'
-      ? `GitHub 接口报错 (${status})：${apiMsg || '请检查网络连接或配置'}`
+      ? `直连通道报错 (${status})：${apiMsg || '请检查网络连接或密钥配置'}`
       : `GitHub API Error (${status}): ${apiMsg || 'Check network or settings.'}`;
   }
 
@@ -215,7 +215,7 @@ class LancitoGitHubSync {
     if (!this.isConfigured()) {
       throw new Error(
         lang === 'zh'
-          ? '请先填写 GitHub 用户名、仓库名与访问令牌。'
+          ? '请先填写账号用户名、存储库名称与访问密钥。'
           : 'Please enter your GitHub username, repository name, and token.'
       );
     }
@@ -424,7 +424,7 @@ class LancitoGitHubSync {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.ok) {
-      throw new Error(data.error || `云端中转发布失败 (${res.status})`);
+      throw new Error(data.error || `云端发布失败 (${res.status})`);
     }
     return data;
   }

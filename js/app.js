@@ -70,15 +70,15 @@
       csModePolaroid: '拍立得照片墙',
       csAddPhoto: '冲印照片',
       studioTitle: '足迹与游记更新工坊',
-      studioIntro: '配置一次 GitHub 令牌后，即可在网页端<strong>直接上传实拍照片、发布游记并同步上线</strong>，无需再手动下载替换文件。也随时支持仅本地预览或导出备份。',
-      relayDetected: '☁️ 云端安全中转已就绪（API 密钥已隐藏在服务端）',
+      studioIntro: '已接入云端发布通道，可直接在网页端<strong>上传实拍照片、排印双语游记并实时上线</strong>；也支持暂存本地预览或导出文稿备份。',
+      relayDetected: '☁️ 云端安全发布通道已就绪（私密存储 · 零平台留存）',
       relayPasscodeLabel: '站长发布口令 / 好友投稿邀请码 *',
       relayAuthorLabel: '作者署名（好友投稿建议填写，如：Zeqing）',
       relayVerifyBtn: '验证并保存口令',
       relayClearBtn: '清除本地口令',
-      relaySwitchLegacy: '高级：使用本地 GitHub 令牌',
-      relaySwitchBack: '返回云端中转模式',
-      relaySecurityNote: '🛡️ 站长口令将直接发布上线；好友邀请码提交后会自动生成审核单 (Pull Request)，经站长批准后才会展示到主站。',
+      relaySwitchLegacy: '高级：使用直连密钥发布',
+      relaySwitchBack: '返回云端发布通道',
+      relaySecurityNote: '🛡️ 主编口令将直接发布上线；好友通过邀请码寄出的明信片会先进入主编审阅队列，确认收录后即刻点亮主星图。',
       studioSubmitGuestBtn: '寄出旅途明信片',
       guestStudioTitle: '寄一张旅途明信片',
       guestStudioIntro: '选一座城市、放一张照片、写几句当时的心情——寄往 Lancito 编辑部，主编盖章收录后即刻点亮星图。',
@@ -112,6 +112,7 @@
       btnSharePoster: '生成海报',
       posterModalTitle: '杂志明信片海报',
       posterStyleWarm: '暖纸杂志 · Kinfolk',
+      posterStyleEmerald: '复古墨绿 · Emerald',
       posterStyleFilm: '暗房胶片 · Film',
       posterGenerating: '正在排印高清杂志明信片...',
       posterWechatHint: '📱 微信 / 手机端可直接长按上方海报保存或转发给好友，扫码即直达地球仪对应城市。',
@@ -131,19 +132,19 @@
       receiptFlyBtn: '🌍 在星图上看看这个位置',
       receiptAnotherBtn: '✉️ 再寄一张明信片',
       magicOpenStudioBtn: '写一张明信片',
-      ghDisconnected: 'GitHub 云端直传：未配置（点此展开绑定）',
-      ghConnected: (repo) => `已连接云端仓库：${repo}`,
-      ghConfigToggle: '配置令牌 ▾',
-      ghOwner: 'GitHub 用户名',
-      ghRepo: '仓库名 Repository',
-      ghBranch: '分支 Branch',
-      ghTokenLabel: 'Fine-grained 访问令牌 (Personal Access Token)',
+      ghDisconnected: '高级直连发布通道：未配置（点此展开）',
+      ghConnected: (repo) => `直连存储库已就绪：${repo}`,
+      ghConfigToggle: '连接设置 ▾',
+      ghOwner: '存储账号用户名',
+      ghRepo: '存储库名称',
+      ghBranch: '发布分支',
+      ghTokenLabel: '个人访问密钥 (Access Token)',
       aiKeyLabel: '杂志风 AI 润色翻译 Key（Gemini API Key · 可选，不填默认用内置免费自动翻译）',
       ghCompressLabel: '上传前智能压缩大图至 2K（自动保留已读取的 EXIF 焦段与光圈，加载更快）',
       ghTestBtn: '保存并测试连接',
-      ghPullBtn: '拉取云端最新数据',
-      ghClearBtn: '清除本地令牌',
-      ghSecurityNote: '🔒 令牌仅保存在你当前设备的浏览器本地，绝不会上传至代码库或任何第三方服务器。',
+      ghPullBtn: '同步最新线上内容',
+      ghClearBtn: '清除本地密钥',
+      ghSecurityNote: '🔒 访问密钥仅保存在当前设备的浏览器本地，绝不会上传至任何第三方服务器。',
       studioModeUpdate: '给已有城市追加更新',
       studioModeNew: '点亮一座新城市',
       studioModePhoto: '冲印胶片照片',
@@ -201,17 +202,17 @@
       mdFullscreenEnter: '专注',
       mdFullscreenExit: '退出专注',
       mdPreviewEmpty: '开始输入正文后，这里将实时呈现 Lancito 暖纸杂志排版效果…',
-      studioPublishBtn: '一键直接发布到 GitHub',
-      studioPreviewBtn: '仅本地实时预览',
-      studioFallbackLabel: '手动备份：',
-      studioDownloadJson: '下载 travels.json',
-      studioDownloadMdZh: '下载中文 .md',
-      studioDownloadMdEn: '下载英文 .md',
-      studioResetDrafts: '清除本地预览草稿',
+      studioPublishBtn: '发布并同步上线',
+      studioPreviewBtn: '暂存本地预览',
+      studioFallbackLabel: '文稿备份：',
+      studioDownloadJson: '导出全站数据 (.json)',
+      studioDownloadMdZh: '导出中文文稿 (.md)',
+      studioDownloadMdEn: '导出英文文稿 (.md)',
+      studioResetDrafts: '重置本地预览',
       langFallbackNotice: '提示：该篇游记当前提供原文版本，双语译文持续补充中。',
       sameCitySeries: '同城更多更新记录',
       noResults: '暂无符合条件的记录。',
-      fileProtocolWarn: '检测到当前通过本地 file:// 直接打开，浏览器会拦截 Markdown 读取。请上传至 GitHub Pages 后即可完整浏览正文。'
+      fileProtocolWarn: '检测到当前通过本地文件直接打开，浏览器会拦截本地文稿读取。部署上线后即可完整浏览全文。'
     },
     en: {
       brandIssue: 'ATLAS · VOL. I',
@@ -271,15 +272,15 @@
       csModePolaroid: 'Polaroid Wall',
       csAddPhoto: 'Add Photo',
       studioTitle: 'Memory & Film Publishing Studio',
-      studioIntro: 'Connect your GitHub token once to <strong>upload photos and publish dispatches directly from this page</strong>—no manual downloads required. Local preview and JSON export remain available anytime.',
-      relayDetected: '☁️ Cloud Relay Active (API keys safely hidden on server)',
+      studioIntro: 'Publish <strong>photos and bilingual travel dispatches directly from this studio</strong>—or preview locally and export backups anytime.',
+      relayDetected: '☁️ Secure Cloud Publishing Active (Private Storage · Zero Platform Retention)',
       relayPasscodeLabel: 'Admin Passcode / Friend Invite Code *',
       relayAuthorLabel: 'Author Name (Recommended for guest submissions)',
       relayVerifyBtn: 'Verify & Save Passcode',
       relayClearBtn: 'Forget Passcode',
-      relaySwitchLegacy: 'Advanced: Use Local GitHub Token',
-      relaySwitchBack: 'Back to Cloud Relay',
-      relaySecurityNote: '🛡️ Admin passcode publishes directly; Friend invite codes submit a Pull Request for review before going live.',
+      relaySwitchLegacy: 'Advanced: Direct Token Mode',
+      relaySwitchBack: 'Back to Cloud Publishing',
+      relaySecurityNote: '🛡️ Admin passcode publishes live immediately; friend postcards enter the editor review queue before lighting up on the atlas.',
       studioSubmitGuestBtn: 'Send Travel Postcard',
       guestStudioTitle: 'Send a Travel Postcard',
       guestStudioIntro: 'Pick a city, attach a photo, and jot down a moment—sent to the Lancito editorial desk to be pinned onto the atlas.',
@@ -313,6 +314,7 @@
       btnSharePoster: 'Share Poster',
       posterModalTitle: 'Editorial Postcard Poster',
       posterStyleWarm: 'Warm Paper · Kinfolk',
+      posterStyleEmerald: 'Botanical · Emerald',
       posterStyleFilm: 'Darkroom · Film',
       posterGenerating: 'Typesetting high-res postcard poster...',
       posterWechatHint: '📱 On mobile / WeChat, long-press the poster above to save or share directly.',
@@ -332,17 +334,17 @@
       receiptFlyBtn: '🌍 Fly to This Spot on Globe',
       receiptAnotherBtn: '✉️ Send Another Postcard',
       magicOpenStudioBtn: 'Write a Postcard',
-      ghDisconnected: 'GitHub Cloud Sync: Not Connected (Click to Configure)',
-      ghConnected: (repo) => `Connected to GitHub: ${repo}`,
+      ghDisconnected: 'Direct Publishing Channel: Not Configured',
+      ghConnected: (repo) => `Direct Channel Ready: ${repo}`,
       ghConfigToggle: 'Settings ▾',
-      ghOwner: 'GitHub Username',
+      ghOwner: 'Account Username',
       ghRepo: 'Repository Name',
       ghBranch: 'Branch',
       ghTokenLabel: 'Fine-grained Personal Access Token',
       aiKeyLabel: 'Editorial AI Translation Key (Gemini API Key · Optional; uses built-in free translator if blank)',
       ghCompressLabel: 'Smart-compress large photos to 2K before upload (keeps extracted EXIF intact)',
       ghTestBtn: 'Save & Test Connection',
-      ghPullBtn: 'Pull Latest from Cloud',
+      ghPullBtn: 'Sync Latest Online Content',
       ghClearBtn: 'Forget Token',
       ghSecurityNote: '🔒 Your token is stored only in this browser locally and is never sent to any third-party server.',
       studioModeUpdate: 'Update City',
@@ -402,17 +404,17 @@
       mdFullscreenEnter: 'Focus',
       mdFullscreenExit: 'Exit Focus',
       mdPreviewEmpty: 'Start writing to see your live Lancito magazine typesetting here…',
-      studioPublishBtn: 'Publish Directly to GitHub',
-      studioPreviewBtn: 'Local Preview Only',
-      studioFallbackLabel: 'Manual Backup:',
-      studioDownloadJson: 'Download travels.json',
-      studioDownloadMdZh: 'Download ZH .md',
-      studioDownloadMdEn: 'Download EN .md',
-      studioResetDrafts: 'Reset Local Drafts',
+      studioPublishBtn: 'Publish & Go Live',
+      studioPreviewBtn: 'Preview on This Device',
+      studioFallbackLabel: 'Backup:',
+      studioDownloadJson: 'Export Atlas (.json)',
+      studioDownloadMdZh: 'Export ZH (.md)',
+      studioDownloadMdEn: 'Export EN (.md)',
+      studioResetDrafts: 'Reset Local Preview',
       langFallbackNotice: 'Note: Displaying available original edition while bilingual translation is in progress.',
       sameCitySeries: 'More Updates From This City',
       noResults: 'No matching entries found.',
-      fileProtocolWarn: 'Local file:// mode detected. Browsers block fetch() for local Markdown files—publish on GitHub Pages to read full articles.'
+      fileProtocolWarn: 'Local file:// mode detected. Browsers block local file reads—deploy online to read full articles.'
     }
   };
 
@@ -420,7 +422,7 @@
 
   const state = {
     lang: localStorage.getItem(STORAGE_KEYS.lang) || 'zh',
-    theme: localStorage.getItem(STORAGE_KEYS.theme) || 'light',
+    theme: ['light', 'emerald', 'dark'].includes(localStorage.getItem(STORAGE_KEYS.theme)) ? localStorage.getItem(STORAGE_KEYS.theme) : 'light',
     showRoutes: savedRoutesPref === null ? true : savedRoutesPref === 'true',
     cities: [],
     remoteFingerprint: '',
@@ -534,14 +536,27 @@
   }
 
   function applyTheme(theme) {
-    state.theme = theme;
-    document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem(STORAGE_KEYS.theme, theme);
-    const icon = document.getElementById('theme-icon');
-    if (icon) icon.textContent = theme === 'light' ? '☽' : '☀';
+    const safeTheme = ['light', 'emerald', 'dark'].includes(theme) ? theme : 'light';
+    state.theme = safeTheme;
+    document.documentElement.setAttribute('data-theme', safeTheme);
+    try {
+      localStorage.setItem(STORAGE_KEYS.theme, safeTheme);
+    } catch (_) {}
+
+    document.querySelectorAll('[data-theme-choice]').forEach((btn) => {
+      const active = btn.dataset.themeChoice === safeTheme;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+
+    const metaColors = {
+      light: '#F7F3EB',
+      emerald: '#12211B',
+      dark: '#171411'
+    };
     const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) metaTheme.setAttribute('content', theme === 'light' ? '#F7F3EB' : '#171411');
-    if (globeEngine) globeEngine.setTheme(theme);
+    if (metaTheme) metaTheme.setAttribute('content', metaColors[safeTheme] || '#F7F3EB');
+    if (globeEngine) globeEngine.setTheme(safeTheme);
   }
 
   function applyLanguage(lang) {
@@ -4196,8 +4211,8 @@
         if (state.selectedCityId === targetCity.id) renderCityDrawer(targetCity);
         setStudioStatus(
           state.lang === 'zh'
-            ? `已本地预览至「${targetCity.name.zh}」胶片墙！若要全网生效，请点击左侧「一键直接发布到 GitHub」。`
-            : `Previewed locally in ${targetCity.name.en}'s Contact Sheet! Click "Publish Directly to GitHub" to push live.`,
+            ? `已暂存本地预览至「${targetCity.name.zh}」胶片墙！确认无误后点击「发布并同步上线」即可全网生效。`
+            : `Previewed locally in ${targetCity.name.en}'s Contact Sheet! Click "Publish & Go Live" to make it live.`,
           { isSuccess: true }
         );
         setTimeout(() => {
@@ -4207,8 +4222,8 @@
       } else {
         setStudioStatus(
           state.lang === 'zh'
-            ? `已本地预览到地球仪（${targetCity.name.zh}）！若要永久上线，请点击左侧「一键直接发布到 GitHub」。`
-            : `Previewed locally on the globe (${targetCity.name.en})! Click "Publish Directly to GitHub" to publish live.`,
+            ? `已暂存本地预览到地球仪（${targetCity.name.zh}）！确认无误后点击「发布并同步上线」即可永久上线。`
+            : `Previewed locally on the globe (${targetCity.name.en})! Click "Publish & Go Live" to make it live.`,
           { isSuccess: true }
         );
       }
@@ -4289,7 +4304,7 @@
       setStudioStatus(
         role === 'guest'
           ? (lang === 'zh' ? '✉ 正在将你的明信片寄往 Lancito 编辑部...' : '✉ Sending your postcard to the Lancito editorial desk...')
-          : (lang === 'zh' ? '⏳ 正在通过云端中转发布到主站...' : '⏳ Publishing directly via Cloudflare relay...')
+          : (lang === 'zh' ? '⏳ 正在同步发布到主站...' : '⏳ Publishing directly to your live site...')
       );
 
       // Strip non-serializable File handles before sending JSON
@@ -4392,12 +4407,12 @@
         }
 
         const commitLink = result.commitUrl
-          ? ` <a href="${escapeHtml(result.commitUrl)}" target="_blank" rel="noopener">${lang === 'zh' ? '查看本次提交 ↗' : 'View Commit ↗'}</a>`
+          ? ` <a href="${escapeHtml(result.commitUrl)}" target="_blank" rel="noopener">${lang === 'zh' ? '查看更新记录 ↗' : 'View Commit ↗'}</a>`
           : '';
         setStudioStatus(
           lang === 'zh'
-            ? `✅ 已通过云端安全中转发布「${escapeHtml(cityZh)}」！Cloudflare Pages 将在约 30 秒内刷新上线。${commitLink}`
-            : `✅ Published "${escapeHtml(cityEn)}" via Cloud Relay! Live in ~30s.${commitLink}`,
+            ? `✅ 已发布「${escapeHtml(cityZh)}」！网站将在约 30 秒内自动刷新上线。${commitLink}`
+            : `✅ Published "${escapeHtml(cityEn)}"! Site refreshes in ~30s.${commitLink}`,
           { isSuccess: true, isHtml: true }
         );
         if (payload.mode === 'photo' && liveTargetCity) {
@@ -4431,7 +4446,7 @@
       if (panel) panel.open = true;
       setStudioStatus(
         state.lang === 'zh'
-          ? '请先在上方展开的「GitHub 云端直传」面板中填入用户名、仓库名和访问令牌（Token）。'
+          ? '请先在上方展开的「高级直连发布通道」中填入账号用户名、存储库名称与访问密钥。'
           : 'Please enter your GitHub username, repository, and token in the Cloud Sync panel above first.'
       );
       return;
@@ -4474,7 +4489,7 @@
         stepIdx += 1;
         setStudioStatus(
           lang === 'zh'
-            ? `⏳ [${stepIdx}/${totalSteps}] 正在优化并上传照片 (${i + 1}/${photoFiles.length}) 至 GitHub...`
+            ? `⏳ [${stepIdx}/${totalSteps}] 正在优化并上传照片 (${i + 1}/${photoFiles.length})...`
             : `⏳ [${stepIdx}/${totalSteps}] Optimizing & uploading photo (${i + 1}/${photoFiles.length})...`
         );
         const prefix = pf.role === 'cover' ? `${payload.cityId}-cover` : pf.role === 'inline' ? `${payload.cityId}-inline` : `${payload.cityId}-${i + 1}`;
@@ -4522,8 +4537,8 @@
       stepIdx += 1;
       setStudioStatus(
         lang === 'zh'
-          ? `⏳ [${stepIdx}/${totalSteps}] 正在同步并更新云端 data/travels.json...`
-          : `⏳ [${stepIdx}/${totalSteps}] Merging & committing data/travels.json...`
+          ? `⏳ [${stepIdx}/${totalSteps}] 正在保存并同步全站目录...`
+          : `⏳ [${stepIdx}/${totalSteps}] Saving & syncing atlas catalog...`
       );
       const remoteCities = await ghSync.fetchLatestTravels(lang);
       const mergedCities = Array.isArray(remoteCities) && remoteCities.length > 0
@@ -4568,7 +4583,7 @@
       }
 
       const linkHtml = commitResult.commitUrl
-        ? ` <a href="${escapeHtml(commitResult.commitUrl)}" target="_blank" rel="noopener">${lang === 'zh' ? '查看本次提交 ↗' : 'View Commit ↗'}</a>`
+        ? ` <a href="${escapeHtml(commitResult.commitUrl)}" target="_blank" rel="noopener">${lang === 'zh' ? '查看更新记录 ↗' : 'View Commit ↗'}</a>`
         : '';
 
       const bilingualTag =
@@ -4578,8 +4593,8 @@
 
       setStudioStatus(
         lang === 'zh'
-          ? `✅ 已直接发布「${escapeHtml(cityZh)}」${bilingualTag}到 GitHub！GitHub Pages 将在 30–60 秒后自动刷新上线。${linkHtml}`
-          : `✅ Published "${escapeHtml(cityEn)}"${bilingualTag} directly to GitHub! GitHub Pages will refresh in 30–60s.${linkHtml}`,
+          ? `✅ 已直接发布「${escapeHtml(cityZh)}」${bilingualTag}！网站将在约 30 秒后自动刷新上线。${linkHtml}`
+          : `✅ Published "${escapeHtml(cityEn)}"${bilingualTag}! Site refreshes in ~30s.${linkHtml}`,
         { isSuccess: true, isHtml: true }
       );
 
@@ -5726,8 +5741,10 @@
       applyLanguage(state.lang === 'zh' ? 'en' : 'zh');
     });
 
-    document.getElementById('btn-theme-toggle').addEventListener('click', () => {
-      applyTheme(state.theme === 'light' ? 'dark' : 'light');
+    document.querySelectorAll('[data-theme-choice]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        applyTheme(btn.dataset.themeChoice);
+      });
     });
 
     const mobileBtn = document.getElementById('btn-mobile-menu');
@@ -6007,8 +6024,8 @@
             v.role === 'admin'
               ? (state.lang === 'zh' ? '✓ 验证成功！已进入「站长直发模式」，发布后直接上线。' : '✓ Verified as Admin! Direct publishing enabled.')
               : (state.lang === 'zh'
-                  ? `✓ 验证成功！欢迎${authorVal ? ' ' + authorVal : ''}，已进入「好友投稿模式」，提交后将生成审核单待站长批准。`
-                  : `✓ Verified as Guest${authorVal ? ' (' + authorVal + ')' : ''}! Submissions will open a review PR.`);
+                  ? `✓ 验证成功！欢迎${authorVal ? ' ' + authorVal : ''}，已进入「好友投稿模式」，寄出后将进入主编审阅队列。`
+                  : `✓ Verified as Guest${authorVal ? ' (' + authorVal + ')' : ''}! Postcards enter the editor review queue.`);
         } catch (err) {
           ghSync.saveRelayState({ role: null });
           syncRelayUI();
@@ -6195,13 +6212,13 @@
       const status = document.getElementById('gh-test-status');
       readGitHubFormIntoConfig();
       status.classList.remove('is-ok');
-      status.textContent = state.lang === 'zh' ? '正在验证 GitHub 仓库与令牌权限...' : 'Verifying repository & token...';
+      status.textContent = state.lang === 'zh' ? '正在验证存储库与访问密钥权限...' : 'Verifying repository & token...';
       try {
         const info = await ghSync.testConnection(state.lang);
         status.classList.add('is-ok');
         status.textContent =
           state.lang === 'zh'
-            ? `✓ 连接成功！已锁定仓库 ${info.fullName}（分支 ${ghSync.config.branch}），现在可以直接点击下方按钮一键发布了。`
+            ? `✓ 连接成功！已绑定存储库 ${info.fullName}（分支 ${ghSync.config.branch}），现在可以直接点击下方按钮发布上线。`
             : `✓ Connected to ${info.fullName} (${ghSync.config.branch}). Ready for direct publishing!`;
         syncGitHubStatusUI();
       } catch (err) {
@@ -6213,10 +6230,10 @@
       const status = document.getElementById('gh-test-status');
       readGitHubFormIntoConfig();
       status.classList.remove('is-ok');
-      status.textContent = state.lang === 'zh' ? '正在从 GitHub 拉取最新 travels.json...' : 'Pulling latest travels.json from GitHub...';
+      status.textContent = state.lang === 'zh' ? '正在同步线上最新内容...' : 'Syncing latest online content...';
       try {
         const remoteCities = await ghSync.fetchLatestTravels(state.lang);
-        if (!remoteCities) throw new Error(state.lang === 'zh' ? '云端未找到 data/travels.json' : 'data/travels.json not found');
+        if (!remoteCities) throw new Error(state.lang === 'zh' ? '线上暂未找到全站目录数据' : 'data/travels.json not found');
         localStorage.removeItem(STORAGE_KEYS.drafts);
         state.cities = remoteCities;
         renderAllViews();
@@ -6236,7 +6253,7 @@
       syncGitHubStatusUI();
       const status = document.getElementById('gh-test-status');
       status.classList.remove('is-ok');
-      status.textContent = state.lang === 'zh' ? '已从当前浏览器清除访问令牌。' : 'Token cleared from this browser.';
+      status.textContent = state.lang === 'zh' ? '已从当前浏览器清除访问密钥。' : 'Token cleared from this browser.';
     });
 
     document.getElementById('btn-gh-publish').addEventListener('click', handleDirectGitHubPublish);
@@ -6461,7 +6478,7 @@
       await loadTravelsData();
       renderAllViews();
       setStudioStatus(
-        state.lang === 'zh' ? '已恢复为仓库中的原始 travels.json 数据。' : 'Restored original repository travels.json data.'
+        state.lang === 'zh' ? '已重置为线上最新发布的正式内容。' : 'Reset to latest published online content.'
       );
     });
 

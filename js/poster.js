@@ -447,6 +447,7 @@
       const ctx = canvas.getContext('2d');
 
       const isFilm = style === 'film';
+      const isEmerald = style === 'emerald';
       const palette = isFilm
         ? {
             bg: '#191613',
@@ -460,18 +461,31 @@
             qrDark: '#191613',
             qrLight: '#F7F3EB'
           }
-        : {
-            bg: '#F6F1E7',
-            card: '#FCF9F2',
-            ink: '#26221E',
-            muted: '#6E655D',
-            subtle: '#9A9086',
-            accent: '#B85D3B',
-            brass: '#B58E52',
-            border: 'rgba(38, 34, 30, 0.14)',
-            qrDark: '#26221E',
-            qrLight: '#FFFFFF'
-          };
+        : isEmerald
+          ? {
+              bg: '#12211B',
+              card: '#1D342B',
+              ink: '#ECEEE6',
+              muted: '#A8B9AF',
+              subtle: '#7B9185',
+              accent: '#D9845B',
+              brass: '#C9AD70',
+              border: 'rgba(201, 173, 112, 0.28)',
+              qrDark: '#12211B',
+              qrLight: '#F4F5EE'
+            }
+          : {
+              bg: '#F6F1E7',
+              card: '#FCF9F2',
+              ink: '#26221E',
+              muted: '#6E655D',
+              subtle: '#9A9086',
+              accent: '#B85D3B',
+              brass: '#B58E52',
+              border: 'rgba(38, 34, 30, 0.14)',
+              qrDark: '#26221E',
+              qrLight: '#FFFFFF'
+            };
 
       const serifFont = '"Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", Georgia, serif';
       const sansFont = '"PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif';
@@ -501,7 +515,7 @@
           ctx.fillStyle = sx % 108 === 0 ? 'rgba(184, 93, 59, 0.68)' : 'rgba(181, 142, 82, 0.62)';
           ctx.fillRect(sx, 0, 32, 10);
         }
-        ctx.strokeStyle = 'rgba(181, 142, 82, 0.45)';
+        ctx.strokeStyle = isEmerald ? 'rgba(201, 173, 112, 0.48)' : 'rgba(181, 142, 82, 0.45)';
         ctx.lineWidth = 2;
         ctx.strokeRect(44, 44, W - 88, H - 88);
       }
@@ -511,7 +525,7 @@
 
       ctx.fillStyle = palette.accent;
       ctx.font = `600 22px ${sansFont}`;
-      ctx.fillText(isFilm ? 'LANCITO 400 · ARCHIVE ROLL' : 'LANCITO · POSTCARD EDITION', padX, 112);
+      ctx.fillText(isFilm ? 'LANCITO 400 · ARCHIVE ROLL' : isEmerald ? 'LANCITO · BOTANICAL FOLIO' : 'LANCITO · POSTCARD EDITION', padX, 112);
 
       ctx.fillStyle = palette.subtle;
       ctx.font = `500 20px ${sansFont}`;

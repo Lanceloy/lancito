@@ -51,6 +51,25 @@
   --overlay: rgba(8, 7, 6, 0.78);
 }
 
+[data-theme="emerald"] {
+  --bg: #12211B;
+  --bg-elevated: #182B23;
+  --bg-card: #1D342B;
+  --ink: #ECEEE6;
+  --ink-muted: #A3B4AA;
+  --ink-subtle: #73887C;
+  --border: rgba(236, 238, 230, 0.13);
+  --border-strong: rgba(201, 173, 112, 0.32);
+  --accent: #D68058;
+  --accent-hover: #E5926B;
+  --accent-soft: rgba(214, 128, 88, 0.16);
+  --brass: #C9AD70;
+  --brass-soft: rgba(201, 173, 112, 0.18);
+  --shadow-soft: 0 20px 50px rgba(6, 14, 11, 0.45);
+  --shadow-card: 0 12px 32px rgba(6, 14, 11, 0.32);
+  --overlay: rgba(8, 16, 13, 0.68);
+}
+
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -2176,7 +2195,8 @@ button, input, select, textarea {
   flex-direction: column;
 }
 
-[data-theme="dark"] .polaroid-card {
+[data-theme="dark"] .polaroid-card,
+[data-theme="emerald"] .polaroid-card {
   background: #F4EFE4;
   color: #231F1B;
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.52);
@@ -2600,7 +2620,8 @@ button, input, select, textarea {
   color: #3D7A4A;
 }
 
-[data-theme="dark"] .gh-test-status.is-ok {
+[data-theme="dark"] .gh-test-status.is-ok,
+[data-theme="emerald"] .gh-test-status.is-ok {
   color: #7CC88D;
 }
 
@@ -2673,7 +2694,8 @@ button, input, select, textarea {
   color: #3D7A4A;
 }
 
-[data-theme="dark"] .studio-status.is-success {
+[data-theme="dark"] .studio-status.is-success,
+[data-theme="emerald"] .studio-status.is-success {
   color: #7CC88D;
 }
 
@@ -2737,7 +2759,8 @@ button, input, select, textarea {
   color: #3D7A4A;
 }
 
-[data-theme="dark"] .geocode-status.is-ok {
+[data-theme="dark"] .geocode-status.is-ok,
+[data-theme="emerald"] .geocode-status.is-ok {
   color: #7CC88D;
 }
 
@@ -3228,7 +3251,8 @@ button, input, select, textarea {
   border: 1px solid rgba(76, 140, 90, 0.4);
 }
 
-[data-theme="dark"] .relay-role-badge.is-admin {
+[data-theme="dark"] .relay-role-badge.is-admin,
+[data-theme="emerald"] .relay-role-badge.is-admin {
   color: #8AD49B;
 }
 
@@ -3316,7 +3340,8 @@ button, input, select, textarea {
   color: #2E6B3C;
 }
 
-[data-theme="dark"] .admin-invite-status {
+[data-theme="dark"] .admin-invite-status,
+[data-theme="emerald"] .admin-invite-status {
   color: #8AD49B;
 }
 
@@ -3343,7 +3368,8 @@ button, input, select, textarea {
   color: #2A5F36;
 }
 
-[data-theme="dark"] .city-located-pill {
+[data-theme="dark"] .city-located-pill,
+[data-theme="emerald"] .city-located-pill {
   background: rgba(124, 200, 141, 0.12);
   border-color: rgba(124, 200, 141, 0.35);
   color: #98DCA6;
@@ -3524,7 +3550,8 @@ button, input, select, textarea {
   justify-content: center;
 }
 
-[data-theme="dark"] .postcard-visual {
+[data-theme="dark"] .postcard-visual,
+[data-theme="emerald"] .postcard-visual {
   border-color: #2B2520;
 }
 
@@ -4201,7 +4228,8 @@ button, input, select, textarea {
   color: #2A5F36;
 }
 
-[data-theme="dark"] .gps-detect-status.is-gps-ok {
+[data-theme="dark"] .gps-detect-status.is-gps-ok,
+[data-theme="emerald"] .gps-detect-status.is-gps-ok {
   color: #98DCA6;
 }
 
@@ -5211,5 +5239,66 @@ img.img-progressive.is-loaded {
     grid-row: 2;
     padding-left: 1.05rem;
     font-size: 0.78rem;
+  }
+}
+
+
+/* ==========================================================================
+   3-PRESET EDITORIAL THEME SWATCH SWITCHER (Warm Paper / Botanical Emerald / Darkroom)
+   ========================================================================== */
+
+.theme-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.34rem;
+  padding: 0.28rem 0.44rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  box-shadow: 0 2px 8px rgba(32, 24, 16, 0.04);
+}
+
+.theme-swatch {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(128, 120, 110, 0.45);
+  padding: 0;
+  cursor: pointer;
+  position: relative;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.theme-swatch:hover {
+  transform: scale(1.12);
+}
+
+.theme-swatch.is-active {
+  transform: scale(1.1);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--bg-card), 0 0 0 3.5px var(--accent);
+}
+
+.theme-swatch[data-theme-choice="light"] {
+  background: linear-gradient(135deg, #F7F3EB 52%, #B85D3B 53%);
+}
+
+.theme-swatch[data-theme-choice="emerald"] {
+  background: linear-gradient(135deg, #163026 52%, #C9AD70 53%);
+}
+
+.theme-swatch[data-theme-choice="dark"] {
+  background: linear-gradient(135deg, #171411 52%, #D67652 53%);
+}
+
+@media (max-width: 420px) {
+  .theme-switcher {
+    gap: 0.26rem;
+    padding: 0.24rem 0.36rem;
+  }
+
+  .theme-swatch {
+    width: 18px;
+    height: 18px;
   }
 }

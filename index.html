@@ -72,9 +72,11 @@
         <button type="button" class="icon-btn" id="btn-lang-toggle" aria-label="Switch Language">
           <span id="lang-label">EN</span>
         </button>
-        <button type="button" class="icon-btn" id="btn-theme-toggle" aria-label="Toggle Color Theme">
-          <span id="theme-icon" aria-hidden="true">☽</span>
-        </button>
+        <div class="theme-switcher" id="theme-switcher" role="group" aria-label="Editorial Theme Presets">
+          <button type="button" class="theme-swatch is-active" data-theme-choice="light" title="暖纸手稿 · Warm Paper" aria-label="Warm Paper Theme"></button>
+          <button type="button" class="theme-swatch" data-theme-choice="emerald" title="复古墨绿 · Botanical Emerald" aria-label="Botanical Emerald Theme"></button>
+          <button type="button" class="theme-swatch" data-theme-choice="dark" title="暗房胶片 · Darkroom Film" aria-label="Darkroom Film Theme"></button>
+        </div>
         <button type="button" class="icon-btn mobile-menu-btn" id="btn-mobile-menu" aria-label="Toggle Menu" aria-expanded="false">
           <span>☰</span>
         </button>
@@ -291,7 +293,7 @@
           <a href="./llms.txt" target="_blank" rel="noopener">llms.txt</a>
           <button type="button" class="text-btn" id="btn-footer-studio" data-i18n="btnStudio">记录更新</button>
         </div>
-        <p class="copyright">© <span id="current-year">2026</span> Lancito Travelogue. Crafted for GitHub Pages.</p>
+        <p class="copyright">© <span id="current-year">2026</span> Lancito Travelogue. Private 3D Travelogue & Memory Atlas.</p>
       </div>
     </div>
   </footer>
@@ -379,7 +381,7 @@
 
       <div class="studio-body">
         <p class="studio-intro" id="studio-intro" data-i18n="studioIntro">
-          配置一次 GitHub 令牌后，即可在网页端<strong>直接上传实拍照片、发布游记并同步上线</strong>，无需再手动下载替换文件。也随时支持仅本地预览或导出备份。
+          已接入云端发布通道，可直接在网页端<strong>上传实拍照片、排印双语游记并实时上线</strong>；也支持暂存本地预览或导出文稿备份。
         </p>
 
         <!-- Cloudflare Cloud Relay Passcode Panel (Auto-shown on Cloudflare Pages) -->
@@ -387,7 +389,7 @@
           <div class="relay-auth-header">
             <div class="gh-sync-summary-left">
               <span class="gh-dot" id="relay-status-dot" aria-hidden="true"></span>
-              <span class="gh-sync-label" id="relay-status-label" data-i18n="relayDetected">☁️ 云端安全中转已就绪（密钥已隐藏在服务端）</span>
+              <span class="gh-sync-label" id="relay-status-label" data-i18n="relayDetected">☁️ 云端安全发布通道已就绪（私密存储 · 零平台留存）</span>
             </div>
             <div class="relay-header-right">
               <span class="relay-role-badge" id="relay-role-badge" hidden></span>
@@ -418,11 +420,11 @@
             <div class="gh-sync-actions">
               <button type="button" class="secondary-btn" id="btn-relay-verify" data-i18n="relayVerifyBtn">验证并保存口令</button>
               <button type="button" class="text-btn danger-text" id="btn-relay-clear" data-i18n="relayClearBtn">清除本地口令</button>
-              <button type="button" class="text-btn relay-switch-legacy admin-only-control" id="btn-toggle-legacy-gh" data-i18n="relaySwitchLegacy">高级：使用本地 GitHub 令牌</button>
+              <button type="button" class="text-btn relay-switch-legacy admin-only-control" id="btn-toggle-legacy-gh" data-i18n="relaySwitchLegacy">高级：使用直连密钥发布</button>
             </div>
 
             <p class="gh-security-note" id="relay-security-note" data-i18n="relaySecurityNote">
-              🛡️ 站长口令将直接发布上线；好友邀请码提交后会自动生成审核单 (Pull Request)，经站长批准后才会展示到主站。
+              🛡️ 主编口令将直接发布上线；好友通过邀请码寄出的明信片会先进入主编审阅队列，确认收录后即刻点亮主星图。
             </p>
             <p class="gh-test-status" id="relay-test-status" aria-live="polite"></p>
 
@@ -455,27 +457,27 @@
           <summary class="gh-sync-summary">
             <div class="gh-sync-summary-left">
               <span class="gh-dot" id="gh-status-dot" aria-hidden="true"></span>
-              <span class="gh-sync-label" id="gh-status-label" data-i18n="ghDisconnected">GitHub 云端直传：未配置（点此展开绑定）</span>
+              <span class="gh-sync-label" id="gh-status-label" data-i18n="ghDisconnected">高级直连发布通道：未配置（点此展开）</span>
             </div>
-            <span class="gh-sync-toggle-hint" data-i18n="ghConfigToggle">配置令牌 ▾</span>
+            <span class="gh-sync-toggle-hint" data-i18n="ghConfigToggle">连接设置 ▾</span>
           </summary>
 
           <div class="gh-sync-body">
             <div class="form-grid gh-grid-3">
               <label class="form-field">
-                <span data-i18n="ghOwner">GitHub 用户名</span>
+                <span data-i18n="ghOwner">存储账号用户名</span>
                 <input type="text" id="gh-owner" class="editorial-input" placeholder="例如：Lanceloy" autocomplete="off" />
               </label>
               <label class="form-field">
-                <span data-i18n="ghRepo">仓库名 Repository</span>
+                <span data-i18n="ghRepo">存储库名称</span>
                 <input type="text" id="gh-repo" class="editorial-input" placeholder="lancito" autocomplete="off" />
               </label>
               <label class="form-field">
-                <span data-i18n="ghBranch">分支 Branch</span>
+                <span data-i18n="ghBranch">发布分支</span>
                 <input type="text" id="gh-branch" class="editorial-input" value="main" autocomplete="off" />
               </label>
               <label class="form-field full">
-                <span data-i18n="ghTokenLabel">Fine-grained 访问令牌 (Personal Access Token)</span>
+                <span data-i18n="ghTokenLabel">个人访问密钥 (Access Token)</span>
                 <div class="token-input-wrap">
                   <input type="password" id="gh-token" class="editorial-input" placeholder="github_pat_..." autocomplete="new-password" />
                   <button type="button" class="chip-btn token-eye-btn" id="btn-gh-eye" title="Show/Hide Token">👁</button>
@@ -497,12 +499,12 @@
 
             <div class="gh-sync-actions">
               <button type="button" class="secondary-btn" id="btn-gh-test" data-i18n="ghTestBtn">保存并测试连接</button>
-              <button type="button" class="secondary-btn" id="btn-gh-pull" data-i18n="ghPullBtn">拉取云端最新数据</button>
-              <button type="button" class="text-btn danger-text" id="btn-gh-clear" data-i18n="ghClearBtn">清除本地令牌</button>
+              <button type="button" class="secondary-btn" id="btn-gh-pull" data-i18n="ghPullBtn">同步最新线上内容</button>
+              <button type="button" class="text-btn danger-text" id="btn-gh-clear" data-i18n="ghClearBtn">清除本地密钥</button>
             </div>
 
             <p class="gh-security-note" data-i18n="ghSecurityNote">
-              🔒 令牌仅保存在你当前设备的浏览器本地，绝不会上传至代码库或任何第三方服务器。
+              🔒 访问密钥仅保存在当前设备的浏览器本地，绝不会上传至任何第三方服务器。
             </p>
             <p class="gh-test-status" id="gh-test-status" aria-live="polite"></p>
           </div>
@@ -857,17 +859,17 @@
           <div class="studio-actions">
             <button type="button" class="primary-btn gh-publish-btn" id="btn-gh-publish">
               <span id="publish-btn-icon" aria-hidden="true">☁</span>
-              <span data-i18n="studioPublishBtn">一键直接发布到 GitHub</span>
+              <span data-i18n="studioPublishBtn">发布并同步上线</span>
             </button>
-            <button type="submit" class="secondary-btn admin-only-control" id="studio-preview-btn" data-i18n="studioPreviewBtn">仅本地实时预览</button>
+            <button type="submit" class="secondary-btn admin-only-control" id="studio-preview-btn" data-i18n="studioPreviewBtn">暂存本地预览</button>
           </div>
 
           <div class="studio-fallback-actions admin-only-control">
-            <span class="fallback-caption" data-i18n="studioFallbackLabel">手动备份：</span>
-            <button type="button" class="text-btn" id="btn-download-json" data-i18n="studioDownloadJson">下载 travels.json</button>
-            <button type="button" class="text-btn" id="btn-download-md-zh" hidden data-i18n="studioDownloadMdZh">下载中文 .md</button>
-            <button type="button" class="text-btn" id="btn-download-md-en" hidden data-i18n="studioDownloadMdEn">下载英文 .md</button>
-            <button type="button" class="text-btn danger-text" id="btn-reset-drafts" data-i18n="studioResetDrafts">清除本地预览草稿</button>
+            <span class="fallback-caption" data-i18n="studioFallbackLabel">文稿备份：</span>
+            <button type="button" class="text-btn" id="btn-download-json" data-i18n="studioDownloadJson">导出全站数据 (.json)</button>
+            <button type="button" class="text-btn" id="btn-download-md-zh" hidden data-i18n="studioDownloadMdZh">导出中文文稿 (.md)</button>
+            <button type="button" class="text-btn" id="btn-download-md-en" hidden data-i18n="studioDownloadMdEn">导出英文文稿 (.md)</button>
+            <button type="button" class="text-btn danger-text" id="btn-reset-drafts" data-i18n="studioResetDrafts">重置本地预览</button>
           </div>
 
           <p class="studio-status" id="studio-status" aria-live="polite"></p>
@@ -1032,6 +1034,7 @@
         <div class="poster-controls">
           <div class="poster-style-switch" role="group" aria-label="Poster Style">
             <button type="button" class="chip-btn is-active" data-poster-style="warm" data-i18n="posterStyleWarm">暖纸杂志 · Kinfolk</button>
+            <button type="button" class="chip-btn" data-poster-style="emerald" data-i18n="posterStyleEmerald">复古墨绿 · Emerald</button>
             <button type="button" class="chip-btn" data-poster-style="film" data-i18n="posterStyleFilm">暗房胶片 · Film</button>
           </div>
           <button type="button" class="chip-btn" id="poster-lang-toggle" title="Toggle Poster Language">EN</button>
