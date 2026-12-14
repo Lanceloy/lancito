@@ -920,27 +920,6 @@
       ]
     },
     {
-      "id": "city-2912n-11015e",
-      "name": {
-        "zh": "云南",
-        "en": "云南"
-      },
-      "country": {
-        "zh": "中国",
-        "en": "China"
-      },
-      "region": "asia",
-      "lat": 29.1231,
-      "lng": 110.1469,
-      "cover": "",
-      "tagline": {
-        "zh": "云之南",
-        "en": "云南, a new coordinate pinned to the atlas."
-      },
-      "entries": [],
-      "photos": []
-    },
-    {
       "id": "yun-nan",
       "name": {
         "zh": "云南",
